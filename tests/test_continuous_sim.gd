@@ -1395,5 +1395,16 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 		if not _chk(vf.dot(tf) > 0.995, "180-deg facing turn converges without antipodal lock", "start=%s target=%s got=%s" % [str(tp[0]), str(tf), str(vf)]):
 			return false
 
-	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1/2/3/4/5/6/8/9/10/11/13/14, G3-2, 500-step undo & 180-deg turn verified!)")
+	# Post-clear & banner in-world Space/Q prompt persistence regression
+	var cw_src := str(cw_script.source_code)
+	if not _chk(cw_src.find("and not bool(act_st.get(\"cleared\", false))") < 0, "CourtyardWorld keeps in-world prompts after chapter clear"):
+		return false
+	var wpr_script := load("res://scripts/render/world_prompt_resolver.gd") as GDScript
+	var wpr_src := str(wpr_script.source_code)
+	if not _chk(wpr_src.find("\tif not cleared:\n\t\tmatch mode:") < 0, "WorldPromptResolver keeps contextual Space/Q prompts after clear"):
+		return false
+	if not _chk(hud_src.find("if on_bridge and not _in_summit:") >= 0, "GameplayHUD keeps Space/Q keycaps inside cleared courtyard"):
+		return false
+
+	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1/2/3/4/5/6/8/9/10/11/13/14, G3-2, 500-step undo, 180-deg turn & post-clear prompts verified!)")
 	return true

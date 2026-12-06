@@ -320,6 +320,7 @@ func resume_paused_play() -> void:
 	_mode = "playing"
 	title_ui.set_paused_context(false, "")
 	title_ui.hide_all()
+	world.suppress_inworld_prompts = false
 	var ep_open := hud.is_modal_open()
 	if ep_open:
 		world.set_summit_epilogue_camera(true)
@@ -344,6 +345,7 @@ func start_chapter(chapter_id: int) -> void:
 	_paused_in_play = false
 	title_ui.set_paused_context(false, "")
 	title_ui.hide_all()
+	world.suppress_inworld_prompts = false
 	if forge_ui != null:
 		forge_ui.hide_forge()
 	world.set_side_pan(0.0, true, 1.0)

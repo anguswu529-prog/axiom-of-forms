@@ -1623,12 +1623,12 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([p_pg - ux_p - uy_p, p_pg + ux_p - uy_p, p_pg + ux_p + uy_p, p_pg - ux_p + uy_p]), Color(1.0, 0.97, 0.89, pa_pg))
 		draw_line(p_pg - ux_p * 0.5, p_pg + ux_p * 0.5, Color(0.80, 0.34, 0.24, pa_pg * 0.72), 1.2, true)
 
-	# PASS 3：場景內極簡立體鍵帽浮標（複用單幀 _frame_probe，雲頂首次登頂後漫步時於壇心顯示重讀終卷提示）
+	# PASS 3：場景內極簡立體鍵帽浮標（複用單幀 _frame_probe；過關後在境內尋隱藏殘頁或剛入新境顯示橫幅時仍維持即時互動提示，僅在雲橋與彈窗時自動收起）
 	if interactive and not suppress_inworld_prompts:
 		if _in_summit_zone and not custom_mode:
 			if bool(wstate.get("summit_reached", false)):
 				WorldPromptResolver.draw_summit_stele_prompt(self, gp, act_pal, _time_sec)
-		elif not banner_active and _celebration_t >= 0.99 and not bool(act_st.get("cleared", false)):
+		else:
 			WorldPromptResolver.draw_contextual_prompts(self, act_lv, act_st, gp, _frame_probe, _time_sec, _vis_well_r, _vis_wu_blend)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

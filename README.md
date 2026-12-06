@@ -10,7 +10,7 @@
 
 - **發布下載頁**：https://github.com/anguswu529-prog/axiom-of-forms/releases/latest
 - **單檔直開版**：下載 `AxiomOfForms.exe`，雙擊即可開始遊玩。
-- **輕量壓縮版**：下載 `AxiomOfForms-v1.8.0-Win64.zip`，解壓縮後雙擊 `AxiomOfForms.exe` 即可遊玩。
+- **輕量壓縮版**：下載 `AxiomOfForms-Win64.zip`，解壓縮後雙擊 `AxiomOfForms.exe` 即可遊玩。
 
 > 提醒：因本試玩版為個人獨立作品未購置商業程式碼簽章憑證，首次開啟時 Windows Defender SmartScreen 可能會跳出藍色「Windows 已保護您的電腦」提示，點選 **「其他資訊」→「仍要執行」** 即可正常進入遊戲。存檔會自動保存在本機使用者目錄，不需管理者權限。
 

@@ -574,8 +574,9 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 			cast_cached = fp_cast if not fp_cast.is_empty() else SpatialRulesExt.get_portal_cast_target(_level, state)
 			mode_sig = "%s|%s|%s|%s|%s" % [str(hs_s), str(hm_s), str(on_ring_cached), str(bool(recast_cached.get("recast", false))), str(bool(cast_cached.get("valid", false)))]
 
-	var hud_sig := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
-		mode, cid, str(cleared), str(_in_summit), str(GameState.use_gamepad_prompts),
+	var on_bridge := not (_level["bounds"] as Rect2).has_point(ppos)
+	var hud_sig := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
+		mode, cid, str(cleared), str(on_bridge), str(_in_summit), str(GameState.use_gamepad_prompts),
 		str(int(state.get("q_uses", 0)) == 0), str(int(state.get("carry_uses", 0)) == 0),
 		str(pickable.get("id", "")), str(near_blk.get("id", "")), mode_sig
 	]
@@ -583,14 +584,14 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 		return
 	_last_hud_sig = hud_sig
 
-	if cleared and not _in_summit:
+	if on_bridge and not _in_summit:
 		_set_extra_keycaps_visible(false)
 		_lbl_move_desc.text = "北行渡雲橋"
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, true)
 	elif not _in_summit:
 		_set_extra_keycaps_visible(true)
-		_lbl_move_desc.text = "移動"
-		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, false)
+		_lbl_move_desc.text = "移動・北行渡雲橋" if cleared else "移動"
+		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, cleared)
 
 	var hold_txt := "空手"
 	if cid != "":

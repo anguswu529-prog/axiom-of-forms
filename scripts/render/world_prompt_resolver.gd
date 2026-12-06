@@ -158,86 +158,85 @@ static func draw_contextual_prompts(
 
 	var gs_ctx := _gs()
 	var explicit_mode := gs_ctx != null and str(gs_ctx.get("rule_hint_mode")) == "explicit"
-	if not cleared:
-		match mode:
-			"fang_yuan", "grand_synthesis":
-				var ju_rot_on := bool(st.get("ju_rotated", false))
-				var ju_a := SpatialRules.find_artifact(st, "ju")
-				var gpos_l: Vector2 = lv["goal_pos"]
-				if not ju_rot_on:
-					var ju_near_goal := carry_id != "ju" and not ju_a.is_empty() and SpatialRules.point_in_rotated_square(gpos_l, ju_a["pos"] as Vector2, float(ju_a["half_size"]), 0.0)
-					if ju_near_goal:
-						q_prompts.append({"pos": gpos_l + off_y + Vector2(0.0, 14.0), "key": k_q, "txt": "轉 45°"})
-					elif explicit_mode and carry_id == "ju":
-						q_prompts.append({"pos": gp + Vector2(0.0, -24.0), "key": k_q, "txt": "轉曲尺"})
-			"well_sky":
-				var is_wide := bool(st.get("well_wide", false))
-				var wc_l := SpatialRules.get_well_center(st)
-				if not is_wide and wc_l.y < 380.0 and (explicit_mode or q_uses == 0):
-					var rim_anchor := wc_l + off_y + Vector2(0.0, -vis_well_r + 24.0)
-					q_prompts.append({"pos": rim_anchor, "key": k_q, "txt": "展闊", "dark": true})
-			"mirror_moon":
-				if explicit_mode or q_uses == 0:
-					var m_anchor := _resolve_law_anchor(lv, p_local, Vector2(616.0, 286.0), Vector2(548.0, 280.0))
-					q_prompts.append({"pos": m_anchor + off_y, "key": k_q, "txt": "轉鏡", "dark": true})
-			"yin_yang":
-				var on_any_th := false
-				for th in lv.get("thresholds", []):
-					var tr_l: Rect2 = th
-					if tr_l.has_point(p_local):
-						var dy_th := 94.0 if tr_l.position.y > 310.0 else -8.0
-						q_prompts.append({"pos": tr_l.get_center() + off_y + Vector2(0.0, dy_th), "key": k_q, "txt": "翻轉", "dark": false})
-						on_any_th = true
-						break
-				if not on_any_th and explicit_mode and q_uses == 0 and carry_id == "":
-					var ths: Array = lv.get("thresholds", [])
-					if not ths.is_empty():
-						var th0: Rect2 = ths[0]
-						q_prompts.append({"pos": th0.get_center() + off_y + Vector2(0.0, 94.0), "key": k_q, "txt": "踏此翻轉", "dark": false})
-			"leaf_blind":
-				if explicit_mode or q_uses == 0:
-					var is_east := str(st.get("sun_side", "east")) == "east"
-					var sun_anchor := SpatialRulesExt.get_sun_pos(st) + off_y + Vector2(-46.0 if is_east else 46.0, -28.0)
-					q_prompts.append({"pos": sun_anchor, "key": k_q, "txt": "轉日"})
-			"winding_path":
-				if explicit_mode or q_uses == 0:
-					var w_cust := (lv.get("start_pos", Vector2(480.0, 440.0)) as Vector2) + Vector2(68.0, -34.0)
-					var w_arts: Array = st.get("artifacts", [])
-					if not w_arts.is_empty():
-						w_cust = (w_arts[0]["pos"] as Vector2) + Vector2(64.0, -28.0)
-					var w_anchor := _resolve_law_anchor(lv, p_local, Vector2(548.0, 422.0), w_cust)
-					q_prompts.append({"pos": w_anchor + off_y, "key": k_q, "txt": "轉弧", "dark": true})
-			"tide_stones":
-				var is_low := bool(st.get("tide_low", false))
-				if explicit_mode or q_uses == 0:
-					var t_cust := (lv.get("start_pos", Vector2(480.0, 440.0)) as Vector2) + Vector2(0.0, -48.0)
-					var t_anchor := _resolve_law_anchor(lv, p_local, Vector2(480.0, 412.0), t_cust)
-					q_prompts.append({"pos": t_anchor + off_y, "key": k_q, "txt": "退潮" if not is_low else "漲潮", "dark": true})
-			"split_unite":
-				if explicit_mode or q_uses == 0:
-					var s_cust := Vector2(480.0, clampf(p_local.y - 36.0, 92.0, 452.0))
-					var s_anchor := _resolve_law_anchor(lv, p_local, Vector2(480.0, 290.0), s_cust)
-					q_prompts.append({"pos": s_anchor + off_y, "key": k_q, "txt": "合一" if bool(st.get("split_active", false)) else "分身"})
-			"wormhole_fold":
-				var has_sun := bool(st.get("has_sun", false))
-				var has_moon := bool(st.get("has_moon", false))
-				var pr := float(lv.get("portal_radius", 32.0))
-				if has_sun and has_moon:
-					var recast: Dictionary = probe.get("recast_intent", {})
-					if bool(recast.get("recast", false)):
-						ArtifactDrawKit.draw_world_key_prompt(canvas, (recast["pos"] as Vector2) + off_y, k_q, "新月環", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
-						return
-					if p_local.distance_to(st["portal_sun"] as Vector2) <= pr or p_local.distance_to(st["portal_moon"] as Vector2) <= pr:
-						ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_q, "折躍", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
-						return
-				elif not has_sun and (explicit_mode or q_uses == 0):
-					ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_sp, "定陽環", pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, true)
+	match mode:
+		"fang_yuan", "grand_synthesis":
+			var ju_rot_on := bool(st.get("ju_rotated", false))
+			var ju_a := SpatialRules.find_artifact(st, "ju")
+			var gpos_l: Vector2 = lv["goal_pos"]
+			var ju_near_goal := (not cleared) and (not ju_rot_on) and carry_id != "ju" and not ju_a.is_empty() and SpatialRules.point_in_rotated_square(gpos_l, ju_a["pos"] as Vector2, float(ju_a["half_size"]), 0.0)
+			if ju_near_goal:
+				q_prompts.append({"pos": gpos_l + off_y + Vector2(0.0, 14.0), "key": k_q, "txt": "轉 45°"})
+			elif carry_id == "ju":
+				q_prompts.append({"pos": gp + Vector2(0.0, -24.0), "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
+		"well_sky":
+			var is_wide := bool(st.get("well_wide", false))
+			var wc_l := SpatialRules.get_well_center(st)
+			if not is_wide and wc_l.y < 380.0 and (explicit_mode or (q_uses == 0 and not cleared)):
+				var rim_anchor := wc_l + off_y + Vector2(0.0, -vis_well_r + 24.0)
+				q_prompts.append({"pos": rim_anchor, "key": k_q, "txt": "展闊", "dark": true})
+		"mirror_moon":
+			if explicit_mode or (q_uses == 0 and not cleared):
+				var m_anchor := _resolve_law_anchor(lv, p_local, Vector2(616.0, 286.0), Vector2(548.0, 280.0))
+				q_prompts.append({"pos": m_anchor + off_y, "key": k_q, "txt": "轉鏡", "dark": true})
+		"yin_yang":
+			var on_any_th := false
+			for th in lv.get("thresholds", []):
+				var tr_l: Rect2 = th
+				if tr_l.has_point(p_local):
+					var dy_th := 94.0 if tr_l.position.y > 310.0 else -8.0
+					q_prompts.append({"pos": tr_l.get_center() + off_y + Vector2(0.0, dy_th), "key": k_q, "txt": "翻轉", "dark": false})
+					on_any_th = true
+					break
+			if not on_any_th and explicit_mode and q_uses == 0 and carry_id == "" and not cleared:
+				var ths: Array = lv.get("thresholds", [])
+				if not ths.is_empty():
+					var th0: Rect2 = ths[0]
+					q_prompts.append({"pos": th0.get_center() + off_y + Vector2(0.0, 94.0), "key": k_q, "txt": "踏此翻轉", "dark": false})
+		"leaf_blind":
+			if explicit_mode or (q_uses == 0 and not cleared):
+				var is_east := str(st.get("sun_side", "east")) == "east"
+				var sun_anchor := SpatialRulesExt.get_sun_pos(st) + off_y + Vector2(-46.0 if is_east else 46.0, -28.0)
+				q_prompts.append({"pos": sun_anchor, "key": k_q, "txt": "轉日"})
+		"winding_path":
+			if explicit_mode or (q_uses == 0 and not cleared):
+				var w_cust := (lv.get("start_pos", Vector2(480.0, 440.0)) as Vector2) + Vector2(68.0, -34.0)
+				var w_arts: Array = st.get("artifacts", [])
+				if not w_arts.is_empty():
+					w_cust = (w_arts[0]["pos"] as Vector2) + Vector2(64.0, -28.0)
+				var w_anchor := _resolve_law_anchor(lv, p_local, Vector2(548.0, 422.0), w_cust)
+				q_prompts.append({"pos": w_anchor + off_y, "key": k_q, "txt": "轉弧", "dark": true})
+		"tide_stones":
+			var is_low := bool(st.get("tide_low", false))
+			if explicit_mode or (q_uses == 0 and not cleared):
+				var t_cust := (lv.get("start_pos", Vector2(480.0, 440.0)) as Vector2) + Vector2(0.0, -48.0)
+				var t_anchor := _resolve_law_anchor(lv, p_local, Vector2(480.0, 412.0), t_cust)
+				q_prompts.append({"pos": t_anchor + off_y, "key": k_q, "txt": "退潮" if not is_low else "漲潮", "dark": true})
+		"split_unite":
+			var sp_on := bool(st.get("split_active", false))
+			if sp_on or explicit_mode or (q_uses == 0 and not cleared):
+				var s_cust := Vector2(480.0, clampf(p_local.y - 36.0, 92.0, 452.0))
+				var s_anchor := _resolve_law_anchor(lv, p_local, Vector2(480.0, 290.0), s_cust)
+				q_prompts.append({"pos": s_anchor + off_y, "key": k_q, "txt": "合一" if sp_on else "分身"})
+		"wormhole_fold":
+			var has_sun := bool(st.get("has_sun", false))
+			var has_moon := bool(st.get("has_moon", false))
+			var pr := float(lv.get("portal_radius", 32.0))
+			if has_sun and has_moon:
+				var recast: Dictionary = probe.get("recast_intent", {})
+				if bool(recast.get("recast", false)):
+					ArtifactDrawKit.draw_world_key_prompt(canvas, (recast["pos"] as Vector2) + off_y, k_q, "新月環", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
 					return
-				elif has_sun and not has_moon:
-					var cast: Dictionary = probe.get("portal_cast", {})
-					if bool(cast.get("valid", false)):
-						ArtifactDrawKit.draw_world_key_prompt(canvas, (cast["pos"] as Vector2) + off_y, k_q, "投月環", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+				if p_local.distance_to(st["portal_sun"] as Vector2) <= pr or p_local.distance_to(st["portal_moon"] as Vector2) <= pr:
+					ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_q, "折躍", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+					return
+			elif not has_sun:
+				ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_sp, "定陽環", pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, true)
 				return
+			elif has_sun and not has_moon:
+				var cast: Dictionary = probe.get("portal_cast", {})
+				if bool(cast.get("valid", false)):
+					ArtifactDrawKit.draw_world_key_prompt(canvas, (cast["pos"] as Vector2) + off_y, k_q, "投月環", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+			return
 
 	var suppress_space := (mode == "yin_yang" and SpatialRules.point_in_any_rect(p_local, lv.get("thresholds", [])))
 	if not suppress_space:
