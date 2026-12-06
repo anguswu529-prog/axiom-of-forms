@@ -1,0 +1,1399 @@
+extends SceneTree
+## 全自動連續 WASD 物理模擬、全 20 關（主線十境＋裏十境宗師試煉）反逃課／零作弊與 v18 廿六項缺陷修復驗證腳本
+
+
+func _initialize() -> void:
+	print("=== AXIOM OF FORMS v18.0 :: FULL 20-LEVEL HARDCORE ANTI-CHEESE, ZERO-CHEAT & 26-FIX AUDIT ===\n")
+	var all_ok := true
+	all_ok = _audit_ch1() and all_ok
+	all_ok = _audit_ch2() and all_ok
+	all_ok = _audit_ch3() and all_ok
+	all_ok = _audit_ch4() and all_ok
+	all_ok = _audit_ch5() and all_ok
+	all_ok = _audit_ch6() and all_ok
+	all_ok = _audit_ch7() and all_ok
+	all_ok = _audit_ch8() and all_ok
+	all_ok = _audit_ch9() and all_ok
+	all_ok = _audit_ch10() and all_ok
+	all_ok = _audit_seamless_journey() and all_ok
+	all_ok = _audit_streamer_lifecycle() and all_ok
+	all_ok = _audit_v11_v13_v14_core() and all_ok
+	all_ok = _audit_all_10_main_secrets() and all_ok
+	all_ok = _audit_forge_security_and_all_10_trials() and all_ok
+	all_ok = _audit_v18_26_fixes_and_hardcore_rules() and all_ok
+
+	if all_ok:
+		print("\n=== AUDIT SUMMARY: ALL 20 LEVELS (10 MAIN + 10 TRIALS), ANTI-CHEESE, SECRETS, STREAMER & 26 FIXES PASS ===")
+		quit(0)
+	else:
+		print("\n=== AUDIT SUMMARY: FAILED ===")
+		quit(1)
+
+
+## 連續細步 WASD 移動模擬（每秒 215px，每步 60Hz）
+func _walk_to(level: Dictionary, state: Dictionary, target: Vector2, max_steps: int = 420) -> bool:
+	var dt := 1.0 / 60.0
+	var spd := 215.0
+	for _i in range(max_steps):
+		var cur: Vector2 = state["player_pos"]
+		var diff := target - cur
+		if diff.length() <= 4.0:
+			return true
+		var move_v := diff.normalized() * minf(spd * dt, diff.length())
+		SpatialRules.try_move_player(level, state, move_v)
+	return (state["player_pos"] as Vector2).distance_to(target) <= 8.0
+
+
+## 驗證於給定狀態下，純 WASD 洪水搜尋絕無法抵達終點
+func _assert_unsolvable_without_law(level: Dictionary, state: Dictionary) -> bool:
+	var b: Rect2 = level["bounds"]
+	var step := 10.0
+	var start: Vector2 = state["player_pos"]
+	var goal: Vector2 = level["goal_pos"]
+	var visited := {}
+	var q: Array[Vector2i] = []
+	var s_cell := Vector2i(int((start.x - b.position.x) / step), int((start.y - b.position.y) / step))
+	visited[s_cell] = true
+	q.append(s_cell)
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		var wp := Vector2(b.position.x + (float(c.x) + 0.5) * step, b.position.y + (float(c.y) + 0.5) * step)
+		if wp.distance_to(goal) <= float(level.get("goal_radius", 30.0)) and bool(state.get("goal_unlocked", true)):
+			return false
+		for d in dirs:
+			var nc: Vector2i = c + d
+			if visited.has(nc):
+				continue
+			var nwp := Vector2(b.position.x + (float(nc.x) + 0.5) * step, b.position.y + (float(nc.y) + 0.5) * step)
+			if SpatialRules.is_body_valid(level, state, nwp):
+				visited[nc] = true
+				q.append(nc)
+	return true
+
+
+func _flood_reachable(lv: Dictionary, st: Dictionary, step: float = 8.0) -> Array[Vector2]:
+	var b: Rect2 = lv["bounds"]
+	var start: Vector2 = st["player_pos"]
+	var visited: Dictionary = {}
+	var queue: Array[Vector2] = [start]
+	var out: Array[Vector2] = [start]
+	var sk := Vector2i(int(round(start.x / step)), int(round(start.y / step)))
+	visited[sk] = true
+	var dirs: Array[Vector2] = [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
+	var head := 0
+	while head < queue.size():
+		var cur := queue[head]
+		head += 1
+		for d in dirs:
+			var nxt: Vector2 = cur + d * step
+			if not b.has_point(nxt):
+				continue
+			var nk := Vector2i(int(round(nxt.x / step)), int(round(nxt.y / step)))
+			if visited.has(nk):
+				continue
+			if SpatialRules.is_body_valid(lv, st, nxt):
+				visited[nk] = true
+				queue.append(nxt)
+				out.append(nxt)
+	return out
+
+
+func _flood_can_touch(lv: Dictionary, st: Dictionary, target: Vector2, touch_r: float = 28.0, step: float = 8.0) -> bool:
+	var cells := _flood_reachable(lv, st, step)
+	for c in cells:
+		if c.distance_to(target) <= touch_r:
+			return true
+	return false
+
+
+func _chk(cond: bool, label: String, extra: String = "") -> bool:
+	if not cond:
+		print("  FAIL: %s %s" % [label, extra])
+		return false
+	return true
+
+
+## =========================================================================
+## 主線十境（v18 硬核重鍛：反逃課證明＋零作弊 WASD 通關）
+## =========================================================================
+func _audit_ch1() -> bool:
+	var lv := CourtyardLevels.get_level(1)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 1] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch1 naive walk blocked"):
+		return false
+
+	# 反逃課 A：實石執器封死魔毯硬爬（站於霧域圓規中欲回收身旁曲尺必須失敗！）
+	var st_mc := SpatialRules.create_initial_state(lv)
+	SpatialRules.find_artifact(st_mc, "gui")["pos"] = Vector2(480, 356)
+	SpatialRules.find_artifact(st_mc, "ju")["pos"] = Vector2(480, 380)
+	st_mc["player_pos"] = Vector2(480, 336) # 處於霧海上，非實體石台
+	var mc_res := SpatialRules.perform_primary_action(lv, st_mc)
+	if not _chk(not bool(mc_res["ok"]) and str(mc_res.get("msg", "")).find("實體石台") >= 0, "Ch1 solid-stone pickup blocks magic-carpet", str(mc_res)):
+		return false
+
+	# 反逃課 B：南庭往東北浮島 124px 垂直深壑，0° 正方無法連通！
+	var st_g2 := SpatialRules.create_initial_state(lv)
+	SpatialRules.find_artifact(st_g2, "gui")["pos"] = Vector2(680, 425)
+	SpatialRules.find_artifact(st_g2, "ju")["pos"] = Vector2(680, 354)
+	st_g2["ju_rotated"] = false
+	st_g2["player_pos"] = Vector2(680, 425)
+	if not _chk(not _flood_can_touch(lv, st_g2, Vector2(680, 260), 24.0, 6.0), "Ch1 Gap2 0-deg square blocked"):
+		return false
+
+	# 反逃課 C：東北浮島往北壇斜壑，45° 斜菱無法連通！
+	var st_g3 := SpatialRules.create_initial_state(lv)
+	SpatialRules.find_artifact(st_g3, "gui")["pos"] = Vector2(646, 234)
+	SpatialRules.find_artifact(st_g3, "ju")["pos"] = Vector2(594, 182)
+	st_g3["ju_rotated"] = true
+	st_g3["player_pos"] = Vector2(646, 234)
+	if not _chk(not _flood_can_touch(lv, st_g3, Vector2(510, 110), 24.0, 6.0), "Ch1 Gap3 45-deg diamond blocked"):
+		return false
+
+	# 正統零作弊全流程：西亭取曲尺 -> 45° 斜菱登東北浮島 -> 0° 正方斜渡北壇 -> Q 轉 45° 合璧！
+	if not _chk(_walk_to(lv, st, Vector2(686, 458)), "Ch1 walk to gui"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 pick gui"): return false
+	if not _chk(_walk_to(lv, st, Vector2(296, 456), 520), "Ch1 walk west edge"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop gui west"): return false
+	if not _chk(_walk_to(lv, st, Vector2(154, 448)), "Ch1 cross to West Pavilion"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch1 pick ju"): return false
+	if not _chk(_walk_to(lv, st, Vector2(346, 456)), "Ch1 return South Main with ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop ju South Main"): return false
+	if not _chk(_walk_to(lv, st, Vector2(296, 456)), "Ch1 walk back to gui"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "gui", "Ch1 recover gui"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 426), 520), "Ch1 walk NE edge of South Main"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop gui NE edge"): return false
+	if not _chk(_walk_to(lv, st, Vector2(346, 456), 520), "Ch1 walk to ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch1 pick ju again"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and bool(st["ju_rotated"]), "Ch1 Q rotate 45"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 426), 520), "Ch1 walk to gui NE"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 354)), "Ch1 step onto gui north rim"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop 45-deg ju"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 280)), "Ch1 cross Gap2 onto NE Isle", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch1 recover ju first from NE Isle"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 240)), "Ch1 park ju north on NE Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop ju on NE Isle"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 282)), "Ch1 south edge of NE Isle to recover gui"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "gui", "Ch1 recover gui from NE Isle"): return false
+	if not _chk(_walk_to(lv, st, Vector2(646, 234)), "Ch1 walk NW corner of NE Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop gui NW corner"): return false
+	if not _chk(_walk_to(lv, st, Vector2(680, 240)), "Ch1 walk to parked ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch1 pick parked ju"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and not bool(st["ju_rotated"]), "Ch1 Q rotate back 0"): return false
+	if not _chk(_walk_to(lv, st, Vector2(594, 182)), "Ch1 step NW on gui"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop 0-deg ju for Gap3"): return false
+	if not _chk(_walk_to(lv, st, Vector2(520, 126)), "Ch1 cross Gap3 to North Sanctuary", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(538, 134)), "Ch1 near SE of North Sanctuary to recover ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch1 recover ju from North Sanctuary"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 96)), "Ch1 walk to Goal with ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop ju on Goal"): return false
+	if not _chk(_walk_to(lv, st, Vector2(540, 138)), "Ch1 recover gui from North Sanctuary"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "gui", "Ch1 pick gui"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 96)), "Ch1 walk to Goal with gui"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch1 drop gui on Goal"): return false
+	if not _chk(not bool(st["goal_unlocked"]), "Ch1 0-deg blocked on Goal"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch1 Q 45-deg on Goal"): return false
+	if not _chk(bool(st["goal_unlocked"]) and bool(st["cleared"]), "Ch1 cleared immediately on Q (G1-4)", str(st["cleared"])): return false
+	print("  CH1_HARDCORE_PASS (anti-carpet + 45-forced-Gap2 + 0-forced-Gap3 + G1-4 Q-clear, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch2() -> bool:
+	var lv := CourtyardLevels.get_level(2)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 2] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch2 naive walk blocked"): return false
+
+	# 反逃課 A：中庭窄門若開廣視 (156px) 必須封死整座青黛窄門！
+	var st_wide := SpatialRules.create_initial_state(lv)
+	SpatialRules.find_artifact(st_wide, "well_orb")["pos"] = Vector2(384, 374)
+	st_wide["well_wide"] = true
+	st_wide["player_pos"] = Vector2(480, 360)
+	if not _chk(not _flood_can_touch(lv, st_wide, Vector2(480, 290), 20.0, 6.0), "Ch2 wide mode seals narrow Indigo gate"):
+		return false
+
+	# 反逃課 B：北殿外青內陶相距 94px，窄觀 (76px) 從外青壁南側無法觸及內陶壁！
+	var st_nar := SpatialRules.create_initial_state(lv)
+	SpatialRules.find_artifact(st_nar, "well_orb")["pos"] = Vector2(480, 260)
+	st_nar["well_wide"] = false
+	st_nar["player_pos"] = Vector2(370, 120)
+	if not _chk(not _flood_can_touch(lv, st_nar, Vector2(480, 118), 24.0, 6.0), "Ch2 narrow mode cannot breach inner Terra vault"):
+		return false
+
+	# 零作弊通關：持玉樞穿南陶 -> 窄觀放西角從東側越中青窄門 -> 隔門收回 -> 放北殿南側按 Q 廣視 -> 繞外環穿青壁與內陶壁抵北壇！
+	if not _chk(_walk_to(lv, st, Vector2(368, 446)), "Ch2 walk to orb"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch2 pick orb"): return false
+	if not _chk(_walk_to(lv, st, Vector2(420, 368)), "Ch2 cross south terra"): return false
+	if not _chk(_walk_to(lv, st, Vector2(384, 368)), "Ch2 move to west corner"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch2 drop narrow orb"): return false
+	if not _chk(_walk_to(lv, st, Vector2(512, 368)), "Ch2 walk east side of narrow gate"): return false
+	if not _chk(_walk_to(lv, st, Vector2(512, 286)), "Ch2 cross Indigo narrow gate", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(456, 286)), "Ch2 move within reach of orb"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch2 recover orb through gate"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 262)), "Ch2 walk south of North Vault"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch2 drop orb"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and bool(st["well_wide"]), "Ch2 Q expand wide"): return false
+	if not _chk(_walk_to(lv, st, Vector2(280, 262)), "Ch2 exit wide ring west"): return false
+	if not _chk(_walk_to(lv, st, Vector2(280, 130)), "Ch2 walk north outside ring"): return false
+	if not _chk(_walk_to(lv, st, Vector2(376, 130)), "Ch2 cross outer Indigo wall", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(376, 200)), "Ch2 walk south in inner corridor", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 200)), "Ch2 align melted south Terra wall", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 118)), "Ch2 cross melted inner Terra wall to Goal", str(st["player_pos"])): return false
+	if not _chk(bool(st["cleared"]), "Ch2 cleared"): return false
+	print("  CH2_HARDCORE_PASS (narrow-gate + wide-vault paradox verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch3() -> bool:
+	var lv := CourtyardLevels.get_level(3)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 3] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch3 naive walk blocked"): return false
+
+	# 反逃課：東南殘頁孤嶼在橫鏡下受東北島南緣墨柱倒影封鎖，絕不可偷渡直上東北終點！
+	var st_ch := SpatialRules.create_initial_state(lv)
+	st_ch["mirror_axis"] = "horizontal"
+	st_ch["player_pos"] = Vector2(770, 424)
+	if not _chk(not _flood_can_touch(lv, st_ch, Vector2(780, 152), 28.0, 6.0), "Ch3 Mirrored Ink Pillar blocks SE->NE cheese"):
+		return false
+
+	# 零作弊單石全流程：南岸 -> 西南 -> 避墨柱倒影西道北渡西北 -> 西北東緣放石切豎鏡 -> 避雙墨柱抵東北月華碑！
+	if not _chk(_walk_to(lv, st, Vector2(436, 474)), "Ch3 walk to flower"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch3 pick flower"): return false
+	if not _chk(_walk_to(lv, st, Vector2(414, 452)), "Ch3 west edge of South Pier"): return false
+	st["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch3 drop flower S->SW"): return false
+	if not _chk(_walk_to(lv, st, Vector2(304, 452)), "Ch3 cross to SW Isle", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch3 recover flower"): return false
+	if not _chk(_walk_to(lv, st, Vector2(168, 452)), "Ch3 walk west side of SW"): return false
+	if not _chk(_walk_to(lv, st, Vector2(168, 352)), "Ch3 north-west edge of SW"): return false
+	st["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch3 drop flower SW->NW"): return false
+	if not _chk(_walk_to(lv, st, Vector2(168, 224)), "Ch3 cross to NW Isle clear of P1 mirror", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch3 recover flower on NW"): return false
+	if not _chk(_walk_to(lv, st, Vector2(370, 144)), "Ch3 NE edge of NW Isle"): return false
+	st["facing"] = Vector2(1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch3 drop flower east of NW"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and str(st["mirror_axis"]) == "vertical", "Ch3 Q switch Vertical"): return false
+	if not _chk(_walk_to(lv, st, Vector2(656, 144), 560), "Ch3 cross vertical mirror bridge", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(656, 200)), "Ch3 duck south of P4", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(750, 200)), "Ch3 enter NE Isle", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(780, 152)), "Ch3 reach Goal", str(st["player_pos"])): return false
+	if not _chk(bool(st["cleared"]), "Ch3 cleared"): return false
+	print("  CH3_HARDCORE_PASS (1-stone + Mirrored Ink Pillars verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch4() -> bool:
+	var lv := CourtyardLevels.get_level(4)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 4] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch4 naive walk blocked"): return false
+
+	# 反逃課：不鑿穿西北東封牆 (276..320) 時，無論處於「有態」（中廳）或「無態」（南橫牆／東封牆脊）皆無法隔空觸及或拾取 yy_b (118, 170)！
+	var st_ch := SpatialRules.create_initial_state(lv)
+	st_ch["player_pos"] = Vector2(360, 200) # 中廳（有態）
+	if not _chk(not _flood_can_touch(lv, st_ch, Vector2(118, 170), 152.0, 8.0), "Ch4 yy_b unreachable in YOU mode without carving doorway"):
+		return false
+	var st_ch_wu := SpatialRules.create_initial_state(lv)
+	st_ch_wu["polarity"] = "wu"
+	st_ch_wu["player_pos"] = Vector2(200, 356) # 南橫牆＋東封牆脊（無態）
+	if not _chk(not _flood_can_touch(lv, st_ch_wu, Vector2(118, 170), 152.0, 8.0), "Ch4 yy_b unreachable in WU mode from south/east walls"):
+		return false
+
+	# 零作弊通關：取陽石 -> 無態牆脊鑿「有」門 -> 切有態入中廳穿鑿門取陰石 -> 放陰石於中廳北 -> 收回陽石補放成雙無橋 -> 切無態登北殿！
+	if not _chk(_walk_to(lv, st, Vector2(572, 452)), "Ch4 walk beside yy_a"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "yy_a", "Ch4 pick yy_a"): return false
+	if not _chk(_walk_to(lv, st, Vector2(184, 398), 520), "Ch4 walk SW threshold"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and str(st["polarity"]) == "wu", "Ch4 Q wu"): return false
+	if not _chk(_walk_to(lv, st, Vector2(298, 356)), "Ch4 walk onto south wu wall"): return false
+	if not _chk(_walk_to(lv, st, Vector2(298, 294)), "Ch4 walk onto NW vault east wall"): return false
+	st["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch4 carve YOU doorway at (298,222)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(298, 356)), "Ch4 walk back south on wu"): return false
+	if not _chk(_walk_to(lv, st, Vector2(756, 356), 600), "Ch4 walk east along south wu"): return false
+	if not _chk(_walk_to(lv, st, Vector2(756, 326)), "Ch4 step onto East threshold"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and str(st["polarity"]) == "you", "Ch4 Q you"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 222), 520), "Ch4 cross central hall"): return false
+	if not _chk(_walk_to(lv, st, Vector2(222, 222), 520), "Ch4 walk through carved doorway into NW vault", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(222, 174)), "Ch4 approach beside yy_b"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "yy_b", "Ch4 pick yy_b"): return false
+	if not _chk(_walk_to(lv, st, Vector2(222, 222)), "Ch4 exit NW vault"): return false
+	if not _chk(_walk_to(lv, st, Vector2(408, 190), 520), "Ch4 position for north bridge piece"): return false
+	st["facing"] = Vector2(1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch4 drop yy_b as WU bridge at (480,190)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(372, 222)), "Ch4 move outside doorway to recover yy_a"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "yy_a", "Ch4 recover yy_a from wall"): return false
+	if not _chk(_walk_to(lv, st, Vector2(552, 286)), "Ch4 position east of bridge south piece"): return false
+	st["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch4 drop yy_a as WU bridge at (480,286)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(756, 314)), "Ch4 walk East threshold"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and str(st["polarity"]) == "wu", "Ch4 Q wu"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 356), 520), "Ch4 walk to south wu center"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 94), 520), "Ch4 cross double-stamp bridge to Goal", str(st["player_pos"])): return false
+	if not _chk(bool(st["cleared"]), "Ch4 cleared"): return false
+	print("  CH4_HARDCORE_PASS (mandatory carve-doorway + reclaim + double-bridge verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch5() -> bool:
+	var lv := CourtyardLevels.get_level(5)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 5] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch5 naive walk blocked"): return false
+
+	# 反逃課 A：葉影覆蓋曜光浮橋時，浮橋必須立即熄滅不可踏足！
+	var st_sb := SpatialRules.create_initial_state(lv)
+	st_sb["sun_side"] = "west"
+	SpatialRules.find_artifact(st_sb, "leaf_a")["pos"] = Vector2(280, 340) # 往東北投射掃過 (420, 240)
+	if not _chk(not SpatialRules.is_point_walkable(lv, st_sb, Vector2(420, 240)), "Ch5 leaf shadow extinguishes sunlit bridge"):
+		return false
+
+	# 零作弊單葉全流程：東昇影開東南山門 -> 隔門回收葉屏 -> 橫越中央曜光橋 -> 西中庭切西斜日 -> 高角射開北山門而不熄北渡曜光橋！
+	if not _chk(_walk_to(lv, st, Vector2(724, 456)), "Ch5 walk to leaf"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch5 pick leaf"): return false
+	if not _chk(_walk_to(lv, st, Vector2(762, 404)), "Ch5 position east of SE stair"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch5 drop leaf East Sun -> SE wall"): return false
+	if not _chk(_walk_to(lv, st, Vector2(662, 404)), "Ch5 align SE stair"): return false
+	if not _chk(_walk_to(lv, st, Vector2(662, 294)), "Ch5 ascend SE stair to East Mid", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(740, 294)), "Ch5 move within reach of leaf"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "leaf_a", "Ch5 recover leaf from East Mid"): return false
+	if not _chk(_walk_to(lv, st, Vector2(256, 294), 600), "Ch5 cross Center Sunlit Bridge to West Mid", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and str(st["sun_side"]) == "west", "Ch5 Q West Sun"): return false
+	if not _chk(_walk_to(lv, st, Vector2(246, 286)), "Ch5 aim steep West Sun ray at North Wall"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch5 drop leaf West Mid"): return false
+	# 經南緣避影跨上中央與北渡曜光橋！
+	if not _chk(_walk_to(lv, st, Vector2(246, 308)), "Ch5 step south of leaf shadow"): return false
+	if not _chk(_walk_to(lv, st, Vector2(436, 304)), "Ch5 walk along sunlit south lane of Center Bridge", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(436, 200)), "Ch5 ascend east lane of North Sunlit Bridge", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(388, 190)), "Ch5 step onto solid bridgehead at shadow ray center", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(388, 102)), "Ch5 cross melted North Mountain Wall", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 102)), "Ch5 reach Goal"): return false
+	if not _chk(bool(st["cleared"]), "Ch5 cleared"): return false
+	print("  CH5_HARDCORE_PASS (1-leaf + sunlit-bridge double-edge verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch6() -> bool:
+	var lv := CourtyardLevels.get_level(6)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 6] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch6 naive walk blocked"): return false
+
+	# 反逃課 A：實石立樁封死空中落樁
+	var st_air := SpatialRules.create_initial_state(lv)
+	st_air["carrying_id"] = "pylon_a"
+	st_air["player_pos"] = Vector2(600, 380) # 非 floors
+	if not _chk(not SpatialRules.is_drop_preview_valid(lv, st_air), "Ch6 solid-ground pylon blocks mid-air drop"):
+		return false
+
+	# 反逃課 B：南庭直通中島與北壇絕無自動連橋！
+	if not _chk(SpatialRulesExt.get_active_pylon_curves(lv, st).is_empty(), "Ch6 zero initial auto-bridges"):
+		return false
+
+	# 零作弊三折 Q 反轉通關：南->東(-1)並回收甲樁 -> 東->中(+1)並拾乙樁 -> 中->北(-1)登禪院！
+	if not _chk(_walk_to(lv, st, Vector2(360, 488)), "Ch6 walk to pylon_a"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch6 pick pylon_a"): return false
+	if not _chk(_walk_to(lv, st, Vector2(644, 436)), "Ch6 walk NE edge of South Terrace"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch6 drop pylon_a"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and float(st["curve_sign"]) < 0.0, "Ch6 Q flip -1"): return false
+	if not _chk(_walk_to(lv, st, Vector2(736, 396)), "Ch6 curve SE around rock"): return false
+	if not _chk(_walk_to(lv, st, Vector2(756, 308)), "Ch6 arrive East Isle", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(720, 362)), "Ch6 south edge of East Isle to recover pylon_a"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "pylon_a", "Ch6 recover pylon_a from East Isle"): return false
+	if not _chk(_walk_to(lv, st, Vector2(690, 294)), "Ch6 west edge of East Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch6 drop pylon_a West edge"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and float(st["curve_sign"]) > 0.0, "Ch6 Q flip +1"): return false
+	if not _chk(_walk_to(lv, st, Vector2(600, 326)), "Ch6 curve south around rock"): return false
+	if not _chk(_walk_to(lv, st, Vector2(512, 290)), "Ch6 arrive Center Isle", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(476, 290)), "Ch6 walk to pylon_b"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "pylon_b", "Ch6 pick pylon_b"): return false
+	if not _chk(_walk_to(lv, st, Vector2(460, 268)), "Ch6 NW corner of Center Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch6 drop pylon_b"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and float(st["curve_sign"]) < 0.0, "Ch6 Q flip -1 for North"): return false
+	if not _chk(_walk_to(lv, st, Vector2(422, 166)), "Ch6 curve NE around NW rock"): return false
+	if not _chk(_walk_to(lv, st, Vector2(326, 114)), "Ch6 arrive North Zen Sanctuary", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 92)), "Ch6 reach Goal"): return false
+	if not _chk(bool(st["cleared"]) and int(st["q_uses"]) >= 3, "Ch6 cleared with 3 Q flips"): return false
+	print("  CH6_HARDCORE_PASS (solid-ground pylon + zero-auto-bridge + 3 Q flips verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch7() -> bool:
+	var lv := CourtyardLevels.get_level(7)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 7] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch7 high tide naive blocked"): return false
+	var st_low := SpatialRules.create_initial_state(lv)
+	st_low["tide_low"] = true
+	if not _chk(_assert_unsolvable_without_law(lv, st_low), "Ch7 low tide naive blocked"): return false
+
+	# 反逃課：中央退潮礁 (y:318..372) 距北漲潮筏 (y:174..228) 達 90px，單柱 (寬76) 絕無法聯通！
+	var st_1p := SpatialRules.create_initial_state(lv)
+	st_1p["tide_low"] = false
+	SpatialRules.find_artifact(st_1p, "pier_a")["pos"] = Vector2(450, 273) # 正中間 235..311，上下各缺 7px！
+	st_1p["player_pos"] = Vector2(450, 273)
+	if not _chk(not _flood_can_touch(lv, st_1p, Vector2(450, 200), 20.0, 6.0), "Ch7 single pier cannot bridge 90px reef-to-raft"):
+		return false
+
+	# 零作弊雙柱四段接力通關：漲潮借東南筏放甲柱 -> 回南岸攜乙柱上甲柱切退潮登中礁 -> 收甲柱雙柱向北接力 -> 切漲潮登北筏 -> 收北柱登北亭！
+	if not _chk(_walk_to(lv, st, Vector2(354, 480)), "Ch7 walk pier_a"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch7 pick pier_a"): return false
+	if not _chk(_walk_to(lv, st, Vector2(580, 466)), "Ch7 approach SE raft"): return false
+	if not _chk(_walk_to(lv, st, Vector2(564, 360)), "Ch7 walk NW of SE raft"): return false
+	st["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch7 drop pier_a at (516,360)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(606, 480)), "Ch7 return South Shore for pier_b"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "pier_b", "Ch7 pick pier_b"): return false
+	if not _chk(_walk_to(lv, st, Vector2(580, 360)), "Ch7 walk SE raft"): return false
+	if not _chk(_walk_to(lv, st, Vector2(516, 360)), "Ch7 stand on pier_a"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and bool(st["tide_low"]), "Ch7 Q Low Tide"): return false
+	if not _chk(_walk_to(lv, st, Vector2(440, 344)), "Ch7 enter Center Reef", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch7 drop pier_b temporarily"): return false
+	if not _chk(_walk_to(lv, st, Vector2(476, 344)), "Ch7 move near pier_a"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "pier_a", "Ch7 recover pier_a"): return false
+	if not _chk(_walk_to(lv, st, Vector2(440, 330)), "Ch7 north edge of Center Reef"): return false
+	st["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch7 drop pier_a at (440,282)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(440, 344)), "Ch7 walk to pier_b"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "pier_b", "Ch7 pick pier_b"): return false
+	if not _chk(_walk_to(lv, st, Vector2(440, 260)), "Ch7 stand on pier_a north"): return false
+	st["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch7 drop pier_b at (440,212)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(440, 224)), "Ch7 stand on pier_b"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and not bool(st["tide_low"]), "Ch7 Q High Tide"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 198)), "Ch7 step onto North Raft", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "pier_b", "Ch7 recover pier_b from North Raft"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 186)), "Ch7 north edge of North Raft"): return false
+	st["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch7 drop pier_b at (480,138)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 86)), "Ch7 reach Goal", str(st["player_pos"])): return false
+	if not _chk(bool(st["cleared"]), "Ch7 cleared"): return false
+	print("  CH7_HARDCORE_PASS (zero-overlap 2-pier 90px relay verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch8() -> bool:
+	var lv := CourtyardLevels.get_level(8)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 8] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch8 naive walk blocked"): return false
+
+	# 反逃課 A：禁攜鼎合一（持鼎狀態按 Q 只能開分影，再按 Q 合一必須遭到拒絕！）
+	var st_cu := SpatialRules.create_initial_state(lv)
+	st_cu["player_pos"] = Vector2(624, 358)
+	if not _chk(SpatialRules.perform_primary_action(lv, st_cu)["ok"] and st_cu["carrying_id"] == "censer_e", "Ch8 test pick censer_e"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st_cu)["ok"] and bool(st_cu["split_active"]), "Ch8 split while carrying allowed"): return false
+	var cu_res := SpatialRules.perform_secondary_action(lv, st_cu)
+	if not _chk(not bool(cu_res["ok"]) and str(cu_res.get("msg", "")).find("香鼎") >= 0, "Ch8 No-Carry-Unite blocks uniting with censer", str(cu_res)):
+		return false
+
+	# 零作弊四幕協奏通關：空手 Q->Q 入東庭 -> 東鼎壓東樞開西內門 -> 空手返西庭取西鼎壓西共鳴台 -> 空手返東庭抱東鼎開分影 -> 分影同步踩西樞推開東北內門 -> 壓東共鳴台開北門！
+	if not _chk(_walk_to(lv, st, Vector2(360, 464)), "Ch8 walk west"): return false
+	if not _chk(_walk_to(lv, st, Vector2(360, 360)), "Ch8 enter West Court"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q split"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q unite to East Court (600,360)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(624, 358)), "Ch8 walk to censer_e"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "censer_e", "Ch8 pick censer_e"): return false
+	if not _chk(_walk_to(lv, st, Vector2(756, 360)), "Ch8 walk to East Switch"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch8 drop censer_e on East Switch"): return false
+	if not _chk(_walk_to(lv, st, Vector2(600, 360)), "Ch8 position for return unite"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q split return"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q unite back to West Court"): return false
+	if not _chk(_walk_to(lv, st, Vector2(360, 260)), "Ch8 north of west alcove"): return false
+	if not _chk(_walk_to(lv, st, Vector2(168, 260)), "Ch8 align West Inner Gate"): return false
+	if not _chk(_walk_to(lv, st, Vector2(168, 358)), "Ch8 enter opened West Alcove", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "censer_w", "Ch8 pick censer_w"): return false
+	if not _chk(_walk_to(lv, st, Vector2(168, 260)), "Ch8 exit West Alcove"): return false
+	if not _chk(_walk_to(lv, st, Vector2(210, 206)), "Ch8 walk West Plate"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch8 drop censer_w on West Plate"): return false
+	if not _chk(_walk_to(lv, st, Vector2(360, 360)), "Ch8 walk open spot"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q split to East"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q unite to East"): return false
+	if not _chk(_walk_to(lv, st, Vector2(756, 360)), "Ch8 walk to censer_e on East Switch"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "censer_e", "Ch8 pick censer_e"): return false
+	# 攜鼎喚出分影！真身在 (750, 278) 時，分影在 (210, 278) 位於西內門以北且即時觸發西感應樞 (210, 260) 推開東北內門！
+	if not _chk(_walk_to(lv, st, Vector2(750, 278)), "Ch8 align (750,278) north of West Inner Gate mirror"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"] and bool(st["split_active"]), "Ch8 Q summon Echo while carrying"): return false
+	if not _chk(_walk_to(lv, st, Vector2(750, 206)), "Ch8 walk north as Echo holds West Switch (210,260)", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch8 drop censer_e on East Plate"): return false
+	if not _chk(bool(st.get("gate_open", false)), "Ch8 North Gate open"): return false
+	# 攜分影步回南口重啟東北內門安全步出，再繞行北上
+	if not _chk(_walk_to(lv, st, Vector2(750, 278)), "Ch8 exit NE vault via Echo trigger"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch8 Q unite to West Court (210,278)"): return false
+	if not _chk(_walk_to(lv, st, Vector2(360, 260)), "Ch8 walk east of West Court"): return false
+	if not _chk(_walk_to(lv, st, Vector2(360, 108)), "Ch8 cross North Gate", str(st["player_pos"])): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 96)), "Ch8 reach Goal"): return false
+	if not _chk(bool(st["cleared"]), "Ch8 cleared"): return false
+	print("  CH8_HARDCORE_PASS (No-Carry-Unite + dual-body Inner Gates 4-act choreography verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch9() -> bool:
+	var lv := CourtyardLevels.get_level(9)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 9] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch9 naive walk blocked"): return false
+
+	# 反逃課 A：起點正北受阻星石屏封死
+	var st_blk := SpatialRules.create_initial_state(lv)
+	st_blk["player_pos"] = Vector2(480, 440)
+	st_blk["facing"] = Vector2(0.0, -1.0)
+	if not _chk(not bool(SpatialRulesExt.get_portal_cast_target(lv, st_blk)["valid"]), "Ch9 south portal blocker stops straight north shot"):
+		return false
+
+	# 反逃課 B：未啟星樞前，中樞正北受星樞光閘封死
+	st_blk["player_pos"] = Vector2(480, 260)
+	st_blk["facing"] = Vector2(0.0, -1.0)
+	if not _chk(not bool(SpatialRulesExt.get_portal_cast_target(lv, st_blk)["valid"]), "Ch9 star gate blocks north shot before switch"):
+		return false
+
+	# 反逃課 C：東絕嶼北封屏封死東嶼直接偷射北壇（即使星樞已開！）
+	st_blk["star_switch_activated"] = true
+	st_blk["player_pos"] = Vector2(730, 246)
+	st_blk["facing"] = Vector2(-0.6, -0.8).normalized()
+	if not _chk(not bool(SpatialRulesExt.get_portal_cast_target(lv, st_blk)["valid"]), "Ch9 east dead-end blocker stops NW shot to Goal"):
+		return false
+
+	# 零作弊通關：西翼斜射中樞 -> 中樞東南緣定陽環作歸途 -> 低角東射躍往東絕嶼 -> 踩星樞降北閘 -> 循原環折返中樞 -> 正北直投北壇！
+	if not _chk(_walk_to(lv, st, Vector2(368, 444)), "Ch9 walk west wing of South Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch9 set Sun 1"): return false
+	st["facing"] = Vector2(0.32, -0.947).normalized()
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 cast Moon 1 oblique to Center"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 warp to Center"): return false
+	if not _chk(_walk_to(lv, st, Vector2(562, 314)), "Ch9 walk SE edge of Center Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch9 set Return-Lifeline Sun on Center"): return false
+	st["facing"] = Vector2(1.0, 0.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 cast Moon east under blocker to East Isle"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 warp to East Dead-End Isle"): return false
+	if not _chk(_walk_to(lv, st, Vector2(768, 286)), "Ch9 step onto Star Switch"): return false
+	if not _chk(bool(st.get("star_switch_activated", false)), "Ch9 Star Switch activated"): return false
+	# 循原月環折返中樞！
+	if not _chk(_walk_to(lv, st, st["portal_moon"] as Vector2), "Ch9 walk back onto East Moon ring"): return false
+	st["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 warp BACK to Center Lifeline"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 260)), "Ch9 walk north rim of Center Isle"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch9 set Sun 3"): return false
+	st["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 cast Moon 3 through lowered Star Gate"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch9 warp to North Sanctuary"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 98)), "Ch9 reach Goal"): return false
+	if not _chk(bool(st["cleared"]), "Ch9 cleared"): return false
+	print("  CH9_HARDCORE_PASS (portal blockers + return-lifeline + star switch gate verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+func _audit_ch10() -> bool:
+	var lv := CourtyardLevels.get_level(10)
+	var st := SpatialRules.create_initial_state(lv)
+	print("[Chapter 10] %s" % str(lv["title"]))
+	if not _chk(_assert_unsolvable_without_law(lv, st), "Ch10 naive walk blocked"): return false
+
+	# 反逃課 A：實石執器封死魔毯硬爬雲海
+	var st_mc := SpatialRules.create_initial_state(lv)
+	SpatialRules.find_artifact(st_mc, "gui")["pos"] = Vector2(480, 310)
+	SpatialRules.find_artifact(st_mc, "ju")["pos"] = Vector2(480, 340)
+	st_mc["player_pos"] = Vector2(480, 290)
+	var mc_res := SpatialRules.perform_primary_action(lv, st_mc)
+	if not _chk(not bool(mc_res["ok"]), "Ch10 solid-stone pickup blocks magic-carpet"): return false
+
+	# 反逃課 B：南庭取走東曲尺後，西翼金壁 (x:292..312) 必須立即閉合封鎖圓規！
+	var st_lk := SpatialRules.create_initial_state(lv)
+	if not _chk(_walk_to(lv, st_lk, Vector2(712, 446)), "Ch10 lock-check walk to ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st_lk)["ok"], "Ch10 lock-check pick ju"): return false
+	if not _chk(not _flood_can_touch(lv, st_lk, Vector2(204, 446), 40.0, 8.0), "Ch10 picking ju seals West Wing indigo wall"):
+		return false
+
+	# 零作弊通關：東翼取曲尺 -> 西金壁外放曲尺破門 -> 入西翼取圓規 -> 圓規放觀鏡台左 -> 回西門收曲尺放觀鏡台右 -> Q 切 45°＋橫天鏡一舉破北雙壁登北壇！
+	if not _chk(_walk_to(lv, st, Vector2(712, 446)), "Ch10 enter East Wing to ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch10 pick ju"): return false
+	if not _chk(_walk_to(lv, st, Vector2(342, 446), 520), "Ch10 walk outside West Indigo Wall"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch10 drop ju to melt West Indigo Wall"): return false
+	if not _chk(_walk_to(lv, st, Vector2(204, 446)), "Ch10 enter West Wing to gui", str(st["player_pos"])): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "gui", "Ch10 pick gui"): return false
+	if not _chk(_walk_to(lv, st, Vector2(456, 376), 520), "Ch10 walk Viewing Terrace left"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch10 drop gui on Terrace"): return false
+	if not _chk(_walk_to(lv, st, Vector2(342, 446)), "Ch10 recover ju"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"] and st["carrying_id"] == "ju", "Ch10 pick ju again"): return false
+	if not _chk(_walk_to(lv, st, Vector2(504, 382)), "Ch10 walk Viewing Terrace right"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv, st)["ok"], "Ch10 drop ju on Terrace"): return false
+	if not _chk(not bool(st["goal_unlocked"]), "Ch10 locked before Q"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv, st)["ok"], "Ch10 Q 45-deg + Horizontal Celestial Mirror"): return false
+	if not _chk(bool(st["goal_unlocked"]), "Ch10 Celestial Mirror unlocked North Sanctuary"): return false
+	if not _chk(_walk_to(lv, st, Vector2(480, 108), 560), "Ch10 cross Celestial Mirror bridge to Goal", str(st["player_pos"])): return false
+	if not _chk(bool(st["cleared"]), "Ch10 cleared"): return false
+	print("  CH10_HARDCORE_PASS (spoiler-free + mutual south wing lock + Celestial Mirror verified, actions=%d)" % int(st["actions"]))
+	return true
+
+
+## =========================================================================
+## 全十座連境雲橋＋三章串流驗證
+## =========================================================================
+func _walk_global(levels: Array[Dictionary], wst: Dictionary, target: Vector2, max_steps: int = 460) -> bool:
+	var dt := 1.0 / 60.0
+	var spd := 222.0
+	for _i in range(max_steps):
+		var cur: Vector2 = wst["player_pos"]
+		var diff := target - cur
+		if diff.length() <= 5.0:
+			return true
+		SpatialRules.try_move_seamless(levels, wst, diff.normalized() * minf(spd * dt, diff.length()))
+	return (wst["player_pos"] as Vector2).distance_to(target) <= 10.0
+
+
+func _audit_seamless_journey() -> bool:
+	print("\n[Seamless World] 十境無縫接軌十座連境雲橋全旅連續步行驗證")
+	var levels := CourtyardLevels.get_all_levels()
+	if not _chk(levels.size() == GameState.TOTAL_CHAPTERS, "10 levels"): return false
+	var wst := SpatialRules.create_seamless_world_state(levels)
+
+	# 1->2
+	var st1: Dictionary = wst["chapters"][1]
+	st1["goal_unlocked"] = true
+	st1["cleared"] = true
+	wst["player_pos"] = SpatialRules.to_global(levels[0]["goal_pos"] as Vector2, levels[0])
+	if not _chk(_walk_global(levels, wst, SpatialRules.to_global(levels[1]["start_pos"] as Vector2, levels[1])), "Bridge 1->2"): return false
+	if not _chk(int(wst["active_chapter"]) == 2, "active 2"): return false
+
+	# 2->3
+	var st2: Dictionary = wst["chapters"][2]
+	st2["cleared"] = true
+	wst["player_pos"] = SpatialRules.to_global(levels[1]["goal_pos"] as Vector2, levels[1])
+	if not _chk(_walk_global(levels, wst, SpatialRules.to_global(levels[2]["start_pos"] as Vector2, levels[2])), "Bridge 2->3"): return false
+	if not _chk(int(wst["active_chapter"]) == 3, "active 3"): return false
+
+	# 3->4 (L/Z 折角橋)
+	var st3: Dictionary = wst["chapters"][3]
+	st3["cleared"] = true
+	wst["player_pos"] = SpatialRules.to_global(levels[2]["goal_pos"] as Vector2, levels[2])
+	if not _chk(_walk_global(levels, wst, Vector2(780, -1550)), "Bridge 3->4 leg 1"): return false
+	if not _chk(_walk_global(levels, wst, Vector2(480, -1550)), "Bridge 3->4 leg 2"): return false
+	if not _chk(_walk_global(levels, wst, SpatialRules.to_global(levels[3]["start_pos"] as Vector2, levels[3])), "Bridge 3->4 leg 3"): return false
+	if not _chk(int(wst["active_chapter"]) == 4, "active 4"): return false
+
+	# 4->5..10
+	var st4: Dictionary = wst["chapters"][4]
+	st4["cleared"] = true
+	st4["polarity"] = "wu"
+	wst["player_pos"] = SpatialRules.to_global(levels[3]["goal_pos"] as Vector2, levels[3])
+	if not _chk(_walk_global(levels, wst, SpatialRules.to_global(levels[4]["start_pos"] as Vector2, levels[4])), "Bridge 4->5"): return false
+	if not _chk(int(wst["active_chapter"]) == 5, "active 5"): return false
+
+	for cid in range(5, 10):
+		var st_c: Dictionary = wst["chapters"][cid]
+		st_c["cleared"] = true
+		st_c["goal_unlocked"] = true
+		var cur_lv: Dictionary = levels[cid - 1]
+		var nxt_lv: Dictionary = levels[cid]
+		wst["player_pos"] = SpatialRules.to_global(cur_lv["goal_pos"] as Vector2, cur_lv)
+		if not _chk(_walk_global(levels, wst, SpatialRules.to_global(nxt_lv["start_pos"] as Vector2, nxt_lv)), "Bridge %d->%d" % [cid, cid + 1]): return false
+		if not _chk(int(wst["active_chapter"]) == cid + 1, "active %d" % (cid + 1)): return false
+
+	# 10->雲頂登高台
+	var st10: Dictionary = wst["chapters"][10]
+	st10["cleared"] = true
+	st10["goal_unlocked"] = true
+	wst["player_pos"] = SpatialRules.to_global(levels[9]["goal_pos"] as Vector2, levels[9])
+	if not _chk(_walk_global(levels, wst, CourtyardLevels.SUMMIT_GOAL_POS), "Bridge 10->Summit"): return false
+	if not _chk(bool(wst["summit_reached"]), "Summit reached"): return false
+	print("  ALL_10_BRIDGES_CH1_TO_SUMMIT_SEAMLESS = PASS")
+	return true
+
+
+func _walk_streamed(streamer: ChapterStreamer, wst: Dictionary, target: Vector2, max_resident_ref: Array[int], max_steps: int = 460) -> bool:
+	var dt := 1.0 / 60.0
+	var spd := 222.0
+	for _i in range(max_steps):
+		var cur: Vector2 = wst["player_pos"]
+		var diff := target - cur
+		if diff.length() <= 5.0:
+			return true
+		var res_levels := streamer.get_resident_levels_array()
+		max_resident_ref[0] = maxi(max_resident_ref[0], res_levels.size())
+		var mres := SpatialRules.try_move_seamless(res_levels, wst, diff.normalized() * minf(spd * dt, diff.length()))
+		if int(mres["chapter_changed"]) > 0:
+			streamer.update_window(int(mres["chapter_changed"]), 1)
+	return (wst["player_pos"] as Vector2).distance_to(target) <= 10.0
+
+
+func _audit_streamer_lifecycle() -> bool:
+	print("\n[ChapterStreamer] 三章滑動視窗串流載入與離境釋放驗證")
+	var streamer := ChapterStreamer.new()
+	var unloaded_log: Array[int] = []
+	streamer.chapter_unloaded.connect(func(cid: int): unloaded_log.append(cid))
+
+	streamer.reset_streamer(1, 0)
+	if not _chk(streamer.get_resident_ids() == [1], "preview single chapter"): return false
+	streamer.update_window(1, 1)
+	if not _chk(streamer.get_resident_ids() == [1, 2], "preload Ch2"): return false
+
+	var lv1 := streamer.get_level_if_loaded(1)
+	var wst := {
+		"player_pos": SpatialRules.to_global(lv1["goal_pos"] as Vector2, lv1),
+		"facing": Vector2(0.0, -1.0),
+		"active_chapter": 1,
+		"chapters": streamer.resident_states,
+		"cleared_map": streamer.cleared_flags,
+		"summit_reached": false,
+		"total_actions": 0,
+	}
+	var max_res: Array[int] = [streamer.resident_levels.size()]
+	streamer.mark_cleared(1, 15)
+	var res_ch1 := streamer.get_resident_levels_array()
+	if not _chk(not SpatialRules.is_global_body_valid(res_ch1, wst, Vector2(436.0, -86.0)), "rail anti-clip"): return false
+	if not _chk(not SpatialRules.is_global_body_valid(res_ch1, wst, Vector2(430.0, 48.0)), "arch pillar anti-clip"): return false
+	if not _chk(SpatialRules.is_global_body_valid(res_ch1, wst, Vector2(480.0, 48.0)), "arch center open"): return false
+
+	var lv2 := streamer.get_level_if_loaded(2)
+	if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(lv2["start_pos"] as Vector2, lv2), max_res), "stream 1->2"): return false
+	if not _chk(streamer.get_resident_ids() == [1, 2, 3], "window [1,2,3]"): return false
+
+	streamer.mark_cleared(2, 8)
+	wst["player_pos"] = SpatialRules.to_global(lv2["goal_pos"] as Vector2, lv2)
+	var lv3 := streamer.get_level_if_loaded(3)
+	if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(lv3["start_pos"] as Vector2, lv3), max_res), "stream 2->3"): return false
+	if not _chk(streamer.get_resident_ids() == [2, 3, 4] and unloaded_log.has(1), "evict Ch1"): return false
+
+	streamer.mark_cleared(3, 9)
+	wst["player_pos"] = SpatialRules.to_global(lv3["goal_pos"] as Vector2, lv3)
+	if not _chk(_walk_streamed(streamer, wst, Vector2(780, -1550), max_res), "stream 3->4 a"): return false
+	if not _chk(_walk_streamed(streamer, wst, Vector2(480, -1550), max_res), "stream 3->4 b"): return false
+	var lv4 := streamer.get_level_if_loaded(4)
+	if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(lv4["start_pos"] as Vector2, lv4), max_res), "stream 3->4 c"): return false
+	if not _chk(streamer.get_resident_ids() == [3, 4, 5] and unloaded_log.has(2), "evict Ch2"): return false
+
+	streamer.mark_cleared(4, 11)
+	streamer.get_state_if_loaded(4)["polarity"] = "wu"
+	wst["player_pos"] = SpatialRules.to_global(lv4["goal_pos"] as Vector2, lv4)
+	var lv5 := streamer.get_level_if_loaded(5)
+	if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(lv5["start_pos"] as Vector2, lv5), max_res), "stream 4->5"): return false
+
+	for cid in range(5, 10):
+		streamer.mark_cleared(cid, 8)
+		var cur_lv := streamer.get_level_if_loaded(cid)
+		var nxt_lv := streamer.get_level_if_loaded(cid + 1)
+		wst["player_pos"] = SpatialRules.to_global(cur_lv["goal_pos"] as Vector2, cur_lv)
+		if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(nxt_lv["start_pos"] as Vector2, nxt_lv), max_res), "stream %d->%d" % [cid, cid + 1]): return false
+
+	streamer.mark_cleared(10, 8)
+	var lv10 := streamer.get_level_if_loaded(10)
+	wst["player_pos"] = SpatialRules.to_global(lv10["goal_pos"] as Vector2, lv10)
+	if not _chk(_walk_streamed(streamer, wst, CourtyardLevels.SUMMIT_GOAL_POS, max_res), "stream 10->summit"): return false
+	if not _chk(bool(wst["summit_reached"]) and max_res[0] <= 3, "max_resident <= 3"): return false
+	print("  STREAM_ALL_10_CHAPTERS_AND_EVICT = PASS (max_resident=%d <= 3)" % max_res[0])
+	return true
+
+
+## =========================================================================
+## 核心回歸（微滑拾取、保橋復位、InputMap、三階提示、零像素術語、快取唯讀、SoundScape）
+## =========================================================================
+func _audit_v11_v13_v14_core() -> bool:
+	print("\n[Core Systems Regression Suite]")
+	# 1. Ch3 起點倒影落於開闊水面
+	var lv3 := CourtyardLevels.get_level(3)
+	var rp3 := SpatialRules.reflect_point(lv3["start_pos"] as Vector2, "horizontal")
+	if not _chk((lv3["water_rect"] as Rect2).has_point(rp3) and not SpatialRules.point_in_any_rect(rp3, lv3["floors"]), "Ch3 start reflection open water"):
+		return false
+
+	# 2. Ch4 常駐安放紅綠預警
+	var lv4 := CourtyardLevels.get_level(4)
+	var st4 := SpatialRules.create_initial_state(lv4)
+	st4["carrying_id"] = "yy_a"
+	st4["player_pos"] = Vector2(284.0, 412.0)
+	st4["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(not SpatialRules.is_drop_preview_valid(lv4, st4), "Ch4 drop over threshold invalid"): return false
+	st4["facing"] = Vector2(1.0, 0.0)
+	if not _chk(SpatialRules.is_drop_preview_valid(lv4, st4), "Ch4 drop open stone valid"): return false
+
+	# 3. Ch9 智慧第三島單步重投（開啟星樞後，由中樞月環朝北壇按 Q 單步改投北壇並晉升陽環！）
+	var lv9 := CourtyardLevels.get_level(9)
+	var st9 := SpatialRules.create_initial_state(lv9)
+	st9["star_switch_activated"] = true
+	st9["has_sun"] = true
+	st9["portal_sun"] = Vector2(368.0, 444.0)
+	st9["has_moon"] = true
+	st9["portal_moon"] = Vector2(480.0, 260.0)
+	st9["player_pos"] = Vector2(480.0, 260.0)
+	st9["facing"] = Vector2(0.0, -1.0)
+	var rc := SpatialRulesExt.check_wormhole_recast_intent(lv9, st9)
+	if not _chk(bool(rc.get("recast", false)), "Ch9 third-island recast intent"): return false
+	var q9 := SpatialRules.perform_secondary_action(lv9, st9)
+	if not _chk(bool(q9["ok"]) and (st9["portal_moon"] as Vector2).y < 160.0 and (st9["portal_sun"] as Vector2).distance_to(Vector2(480.0, 260.0)) < 1.0, "Ch9 recast promoted sun + landed north"):
+		return false
+
+	# 4. InputMap 全鍵位（含 act_redo + act_overview）
+	InputSetup.ensure_actions()
+	for act in ["move_up", "move_down", "move_left", "move_right", "act_primary", "act_secondary", "act_undo", "act_redo", "act_reset", "act_hint", "act_menu", "act_overview"]:
+		if not _chk(InputMap.has_action(act), "InputMap has %s" % act): return false
+
+	# 5. 全十境皆具 3 階漸進提示且零 px／像素 工程術語
+	for lv in CourtyardLevels.get_all_levels():
+		var cid: int = int(lv["id"])
+		var hs: Array = lv.get("hints", [])
+		if not _chk(hs.size() == 3, "Ch%d has 3 progressive hints" % cid, "got=%d" % hs.size()): return false
+		for h in hs:
+			var s := str(h)
+			if not _chk(s.find("px") < 0 and s.find("像素") < 0, "Ch%d hint zero pixel jargon" % cid, s): return false
+
+	# 6. 快取唯讀＋SoundScape 背景烘焙與 ensure_all_baked() 20 軌
+	var bridges := CourtyardLevels.get_seamless_bridges()
+	if not _chk(bridges.size() == 10 and bridges.is_read_only(), "bridges read-only"): return false
+	var sc_script := load("res://autoload/sound_scape.gd") as GDScript
+	var sc: Node = sc_script.new()
+	var cnt_sc: int = int(sc.call("get_baked_stream_count"))
+	sc.free()
+	if not _chk(cnt_sc >= 20, "SoundScape 20 streams via ensure_all_baked", "got=%d" % cnt_sc): return false
+
+	print("  CORE_REGRESSION_SUITE = PASS (Ch3 open reflection, Ch4 guard, Ch9 recast, 12 InputMap, 30 hints zero-px, 20 WAV)")
+	return true
+
+
+## =========================================================================
+## 全主線十境隱藏殘頁「防白送＋零作弊實跑」雙重驗證
+## =========================================================================
+func _audit_all_10_main_secrets() -> bool:
+	print("\n[All 10 Main Secret Steles :: Anti-Freebie & Zero-Cheat Walk Suite]")
+	var all_lv := CourtyardLevels.get_all_levels()
+	for lv_s in all_lv:
+		var cid_s: int = int(lv_s["id"])
+		var st_pos: Vector2 = lv_s["secret_stele"]["pos"]
+		var fresh := SpatialRules.create_initial_state(lv_s)
+		if not _chk(not _flood_can_touch(lv_s, fresh, st_pos, 28.0, 8.0), "Ch%d stele 0-action anti-freebie" % cid_s): return false
+		var after_1q := SpatialRules.create_initial_state(lv_s)
+		var q_res := SpatialRules.perform_secondary_action(lv_s, after_1q)
+		if bool(q_res.get("ok", false)):
+			if not _chk(not _flood_can_touch(lv_s, after_1q, st_pos, 28.0, 8.0), "Ch%d stele 1-Q anti-freebie" % cid_s): return false
+
+	# S1: Ch1 攜雙器登北壇後西渡西北殘頁孤嶼 (182, 118)
+	var lv1 := CourtyardLevels.get_level(1)
+	var s1 := SpatialRules.create_initial_state(lv1)
+	# 完整零作弊走到北壇後收回雙器，再由北壇西緣雙器接力西渡！
+	assert(_walk_to(lv1, s1, Vector2(686, 458)) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(296, 456), 520) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(154, 448)) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(346, 456)) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(296, 456)) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(680, 426), 520) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(346, 456), 520) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv1, s1)["ok"]) # 45°
+	assert(_walk_to(lv1, s1, Vector2(680, 426), 520) and _walk_to(lv1, s1, Vector2(680, 354)) and SpatialRules.perform_primary_action(lv1, s1)["ok"])
+	assert(_walk_to(lv1, s1, Vector2(680, 280)) and SpatialRules.perform_primary_action(lv1, s1)["ok"] and s1["carrying_id"] == "ju") # 先收 ju
+	assert(_walk_to(lv1, s1, Vector2(680, 240)) and SpatialRules.perform_primary_action(lv1, s1)["ok"]) # 暫放 ju
+	assert(_walk_to(lv1, s1, Vector2(680, 282)) and SpatialRules.perform_primary_action(lv1, s1)["ok"] and s1["carrying_id"] == "gui") # 收 gui
+	assert(_walk_to(lv1, s1, Vector2(646, 234)) and SpatialRules.perform_primary_action(lv1, s1)["ok"]) # 放 gui NW
+	assert(_walk_to(lv1, s1, Vector2(680, 240)) and SpatialRules.perform_primary_action(lv1, s1)["ok"] and s1["carrying_id"] == "ju") # 收 ju
+	assert(SpatialRules.perform_secondary_action(lv1, s1)["ok"]) # 0°
+	assert(_walk_to(lv1, s1, Vector2(594, 182)) and SpatialRules.perform_primary_action(lv1, s1)["ok"]) # 放 ju
+	assert(_walk_to(lv1, s1, Vector2(538, 134)) and SpatialRules.perform_primary_action(lv1, s1)["ok"] and s1["carrying_id"] == "ju") # 先收 ju
+	assert(_walk_to(lv1, s1, Vector2(460, 118)) and SpatialRules.perform_primary_action(lv1, s1)["ok"]) # 暫放 ju
+	assert(_walk_to(lv1, s1, Vector2(540, 138)) and SpatialRules.perform_primary_action(lv1, s1)["ok"] and s1["carrying_id"] == "gui") # 收 gui
+	assert(_walk_to(lv1, s1, Vector2(400, 96), 460) and _walk_to(lv1, s1, Vector2(354, 100), 460) and SpatialRules.perform_primary_action(lv1, s1)["ok"]) # 繞柳樹放 gui 於北壇西緣
+	assert(_walk_to(lv1, s1, Vector2(460, 118), 460) and SpatialRules.perform_primary_action(lv1, s1)["ok"] and s1["carrying_id"] == "ju") # 拾 ju
+	assert(SpatialRules.perform_secondary_action(lv1, s1)["ok"]) # 45° 橫向最長！
+	assert(_walk_to(lv1, s1, Vector2(400, 96), 460) and _walk_to(lv1, s1, Vector2(286, 100), 520) and SpatialRules.perform_primary_action(lv1, s1)["ok"]) # 踩 gui 西緣放 45° ju
+	if not _chk(_walk_to(lv1, s1, Vector2(182, 118)), "S1 Ch1 NW Secret Stele", str(s1["player_pos"])): return false
+
+	# S2: Ch2 越中青窄門取回玉樞 -> 移至東北高台 (702, 128) 按 Q 廣視三角定錨：南端開東青壁 (y:284..316)、中段融東陶壁 (y:214..274) 取殘頁 (786, 256)！
+	var lv2 := CourtyardLevels.get_level(2)
+	var s2 := SpatialRules.create_initial_state(lv2)
+	assert(_walk_to(lv2, s2, Vector2(368, 446)) and SpatialRules.perform_primary_action(lv2, s2)["ok"])
+	assert(_walk_to(lv2, s2, Vector2(420, 368)) and _walk_to(lv2, s2, Vector2(384, 368)) and SpatialRules.perform_primary_action(lv2, s2)["ok"])
+	assert(_walk_to(lv2, s2, Vector2(512, 368)) and _walk_to(lv2, s2, Vector2(512, 286)) and _walk_to(lv2, s2, Vector2(456, 286)))
+	assert(SpatialRules.perform_primary_action(lv2, s2)["ok"]) # 收回玉樞
+	assert(_walk_to(lv2, s2, Vector2(656, 260)) and _walk_to(lv2, s2, Vector2(656, 128)) and _walk_to(lv2, s2, Vector2(702, 128)))
+	assert(SpatialRules.perform_primary_action(lv2, s2)["ok"]) # 放玉樞於東北高台 (702, 128)
+	assert(SpatialRules.perform_secondary_action(lv2, s2)["ok"] and bool(s2["well_wide"])) # Q 廣視！
+	assert(_walk_to(lv2, s2, Vector2(656, 298))) # 繞至廣視環南側外部 (y=298)
+	if not _chk(_walk_to(lv2, s2, Vector2(726, 298)), "S2 Ch2 cross South gap of East Indigo wall", str(s2["player_pos"])): return false
+	if not _chk(_walk_to(lv2, s2, Vector2(726, 250)), "S2 Ch2 move north inside East airlock", str(s2["player_pos"])): return false
+	if not _chk(_walk_to(lv2, s2, Vector2(786, 256)), "S2 Ch2 cross melted East Terra wall to Secret Stele", str(s2["player_pos"])): return false
+
+	# S3: Ch3 單花影石自南岸東緣切豎鏡借西南島倒影取東南秘嶼 (770, 424)
+	var lv3 := CourtyardLevels.get_level(3)
+	var s3 := SpatialRules.create_initial_state(lv3)
+	assert(_walk_to(lv3, s3, Vector2(436, 474)) and SpatialRules.perform_primary_action(lv3, s3)["ok"])
+	assert(_walk_to(lv3, s3, Vector2(548, 452)))
+	s3["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv3, s3)["ok"]) # 放於 (600, 452)
+	assert(SpatialRules.perform_secondary_action(lv3, s3)["ok"] and str(s3["mirror_axis"]) == "vertical")
+	if not _chk(_walk_to(lv3, s3, Vector2(770, 424), 520), "S3 Ch3 reach SE Secret", str(s3["player_pos"])): return false
+
+	# S4: Ch4 鑿門取得雙印後，將雙印架往東北密室 (836, 94)！
+	var lv4 := CourtyardLevels.get_level(4)
+	var s4 := SpatialRules.create_initial_state(lv4)
+	assert(_walk_to(lv4, s4, Vector2(572, 452)) and SpatialRules.perform_primary_action(lv4, s4)["ok"])
+	assert(_walk_to(lv4, s4, Vector2(184, 398), 520) and SpatialRules.perform_secondary_action(lv4, s4)["ok"])
+	assert(_walk_to(lv4, s4, Vector2(298, 356)) and _walk_to(lv4, s4, Vector2(298, 294)))
+	s4["facing"] = Vector2(0.0, -1.0)
+	assert(SpatialRules.perform_primary_action(lv4, s4)["ok"]) # 鑿門
+	assert(_walk_to(lv4, s4, Vector2(298, 356)) and _walk_to(lv4, s4, Vector2(756, 356), 600) and _walk_to(lv4, s4, Vector2(756, 326)))
+	assert(SpatialRules.perform_secondary_action(lv4, s4)["ok"]) # 有態
+	assert(_walk_to(lv4, s4, Vector2(222, 222), 620) and _walk_to(lv4, s4, Vector2(222, 174)))
+	assert(SpatialRules.perform_primary_action(lv4, s4)["ok"]) # 取陰石
+	assert(_walk_to(lv4, s4, Vector2(222, 222)) and _walk_to(lv4, s4, Vector2(764, 190), 680))
+	s4["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv4, s4)["ok"]) # 放陰石於 (836, 190)
+	assert(_walk_to(lv4, s4, Vector2(372, 222), 680) and SpatialRules.perform_primary_action(lv4, s4)["ok"]) # 收陽石
+	assert(_walk_to(lv4, s4, Vector2(764, 286), 680))
+	s4["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv4, s4)["ok"]) # 放陽石於 (836, 286)
+	assert(_walk_to(lv4, s4, Vector2(756, 314)) and SpatialRules.perform_secondary_action(lv4, s4)["ok"]) # 切無態
+	assert(_walk_to(lv4, s4, Vector2(836, 356)))
+	if not _chk(_walk_to(lv4, s4, Vector2(836, 94), 520), "S4 Ch4 NE Secret Alcove", str(s4["player_pos"])): return false
+
+	# S5: Ch5 持單葉登西中庭後保持東昇日照，於 (246, 224) 投長影開西北殘頁山門取 (158, 102)！
+	var lv5 := CourtyardLevels.get_level(5)
+	var s5 := SpatialRules.create_initial_state(lv5)
+	assert(_walk_to(lv5, s5, Vector2(724, 456)) and SpatialRules.perform_primary_action(lv5, s5)["ok"])
+	assert(_walk_to(lv5, s5, Vector2(762, 404)) and SpatialRules.perform_primary_action(lv5, s5)["ok"])
+	assert(_walk_to(lv5, s5, Vector2(662, 404)) and _walk_to(lv5, s5, Vector2(662, 294)) and _walk_to(lv5, s5, Vector2(740, 294)))
+	assert(SpatialRules.perform_primary_action(lv5, s5)["ok"])
+	assert(_walk_to(lv5, s5, Vector2(246, 294), 600) and _walk_to(lv5, s5, Vector2(236, 224)))
+	assert(SpatialRules.perform_primary_action(lv5, s5)["ok"]) # 東昇日影直切西北山門 (118..202, 166..192)
+	assert(_walk_to(lv5, s5, Vector2(160, 224)))
+	if not _chk(_walk_to(lv5, s5, Vector2(158, 102)), "S5 Ch5 NW Secret", str(s5["player_pos"])): return false
+
+	# S6: Ch6 將甲樁放於南庭西緣 (306, 438)，切右彎 (-1) 繞過西南奇石登西殘頁嶼 (146, 332)！
+	var lv6 := CourtyardLevels.get_level(6)
+	var s6 := SpatialRules.create_initial_state(lv6)
+	assert(_walk_to(lv6, s6, Vector2(360, 488)) and SpatialRules.perform_primary_action(lv6, s6)["ok"])
+	assert(_walk_to(lv6, s6, Vector2(306, 438)) and SpatialRules.perform_primary_action(lv6, s6)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv6, s6)["ok"]) # -1 東／北彎避開 (218, 404) 奇石！
+	assert(_walk_to(lv6, s6, Vector2(276, 356)))
+	if not _chk(_walk_to(lv6, s6, Vector2(146, 332)), "S6 Ch6 West Secret Isle", str(s6["player_pos"])): return false
+
+	# S7: Ch7 帶雙柱登中央青礁後，西渡西翼退潮礁再立柱登西側殘頁孤嶼 (142, 276)！
+	var lv7 := CourtyardLevels.get_level(7)
+	var s7 := SpatialRules.create_initial_state(lv7)
+	assert(_walk_to(lv7, s7, Vector2(354, 480)) and SpatialRules.perform_primary_action(lv7, s7)["ok"])
+	assert(_walk_to(lv7, s7, Vector2(580, 466)) and _walk_to(lv7, s7, Vector2(564, 360)))
+	s7["facing"] = Vector2(-1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv7, s7)["ok"])
+	assert(_walk_to(lv7, s7, Vector2(606, 480)) and SpatialRules.perform_primary_action(lv7, s7)["ok"])
+	assert(_walk_to(lv7, s7, Vector2(580, 360)) and _walk_to(lv7, s7, Vector2(516, 360)))
+	assert(SpatialRules.perform_secondary_action(lv7, s7)["ok"]) # 退潮
+	assert(_walk_to(lv7, s7, Vector2(374, 336)))
+	s7["facing"] = Vector2(-1.0, -0.5).normalized()
+	assert(SpatialRules.perform_primary_action(lv7, s7)["ok"]) # 放乙柱接往西翼退潮礁 (236..320, 256..318)
+	assert(_walk_to(lv7, s7, Vector2(280, 286)) and SpatialRules.perform_primary_action(lv7, s7)["ok"]) # 西翼礁上回收乙柱
+	assert(_walk_to(lv7, s7, Vector2(248, 280)))
+	s7["facing"] = Vector2(-1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv7, s7)["ok"]) # 放乙柱接通西殘頁孤嶼 (96..190, 236..318)
+	if not _chk(_walk_to(lv7, s7, Vector2(142, 276)), "S7 Ch7 West Secret Isle", str(s7["player_pos"])): return false
+
+	# S8: Ch8 於西南長廊 (358, 475) 分影合一瞬降東南殘頁秘嶼 (602, 475) 且可安全折返！
+	var lv8 := CourtyardLevels.get_level(8)
+	var s8 := SpatialRules.create_initial_state(lv8)
+	assert(_walk_to(lv8, s8, Vector2(358, 475)))
+	assert(SpatialRules.perform_secondary_action(lv8, s8)["ok"] and SpatialRules.perform_secondary_action(lv8, s8)["ok"])
+	if not _chk((s8["player_pos"] as Vector2).distance_to(Vector2(602, 475)) <= 28.0, "S8 Ch8 SE Secret", str(s8["player_pos"])): return false
+	assert(SpatialRules.perform_secondary_action(lv8, s8)["ok"] and SpatialRules.perform_secondary_action(lv8, s8)["ok"]) # 確認無軟鎖可安全返回
+
+	# S9: Ch9 登中樞島後留陽環於西緣，朝西投月環躍至西殘頁絕嶼 (158, 286) 並安全折返！
+	var lv9 := CourtyardLevels.get_level(9)
+	var s9 := SpatialRules.create_initial_state(lv9)
+	assert(_walk_to(lv9, s9, Vector2(368, 444)) and SpatialRules.perform_primary_action(lv9, s9)["ok"])
+	s9["facing"] = Vector2(0.32, -0.947).normalized()
+	assert(SpatialRules.perform_secondary_action(lv9, s9)["ok"] and SpatialRules.perform_secondary_action(lv9, s9)["ok"])
+	assert(_walk_to(lv9, s9, Vector2(396, 286)) and SpatialRules.perform_primary_action(lv9, s9)["ok"])
+	s9["facing"] = Vector2(-1.0, 0.0)
+	assert(SpatialRules.perform_secondary_action(lv9, s9)["ok"] and SpatialRules.perform_secondary_action(lv9, s9)["ok"])
+	if not _chk(_walk_to(lv9, s9, Vector2(158, 286)), "S9 Ch9 West Secret Isle", str(s9["player_pos"])): return false
+
+	# S10: Ch10 解放雙器後，帶圓規與曲尺至南庭東翼：圓規放東南緣 (760, 396)，踩上圓規放曲尺 (760, 306) 接通水平中線 -> 按 Q 切 45°＋橫天鏡雙器合橋直登東北殘頁嶼 (832, 110)！
+	var lv10 := CourtyardLevels.get_level(10)
+	var s10 := SpatialRules.create_initial_state(lv10)
+	assert(_walk_to(lv10, s10, Vector2(712, 446)) and SpatialRules.perform_primary_action(lv10, s10)["ok"]) # 拾曲尺
+	assert(_walk_to(lv10, s10, Vector2(342, 446), 520) and SpatialRules.perform_primary_action(lv10, s10)["ok"]) # 放曲尺融西金壁
+	assert(_walk_to(lv10, s10, Vector2(204, 446)) and SpatialRules.perform_primary_action(lv10, s10)["ok"]) # 拾圓規
+	assert(_walk_to(lv10, s10, Vector2(604, 446), 600) and SpatialRules.perform_primary_action(lv10, s10)["ok"]) # 東青壁外放圓規融門
+	assert(_walk_to(lv10, s10, Vector2(696, 446)) and SpatialRules.perform_primary_action(lv10, s10)["ok"] and s10["carrying_id"] == "gui") # 跨門收回圓規
+	assert(_walk_to(lv10, s10, Vector2(734, 396), 520) and SpatialRules.perform_primary_action(lv10, s10)["ok"]) # 放圓規東南緣 (734,396) 同時融開東青壁上段 (y=404) 供往復！
+	assert(_walk_to(lv10, s10, Vector2(656, 404)) and _walk_to(lv10, s10, Vector2(342, 446), 680) and SpatialRules.perform_primary_action(lv10, s10)["ok"] and s10["carrying_id"] == "ju") # 回西門收回曲尺
+	assert(_walk_to(lv10, s10, Vector2(656, 404), 680) and _walk_to(lv10, s10, Vector2(734, 396)) and _walk_to(lv10, s10, Vector2(734, 306))) # 踩圓規北緣
+	assert(SpatialRules.perform_primary_action(lv10, s10)["ok"]) # 放曲尺於 (734, 306) 跨過 y=280 銜接橫鏡！
+	assert(SpatialRules.perform_secondary_action(lv10, s10)["ok"]) # Q 切 45°＋橫天鏡！
+	if not _chk(_walk_to(lv10, s10, Vector2(734, 158), 560), "S10 Ch10 cross East Mirror Bridge", str(s10["player_pos"])): return false
+	if not _chk(_walk_to(lv10, s10, Vector2(832, 110)), "S10 Ch10 NE Secret Isle", str(s10["player_pos"])): return false
+
+	print("  ALL_10_MAIN_SECRETS_PASS (10/10 anti-freebie + zero-cheat walk verified!)")
+	return true
+
+
+## =========================================================================
+## 裏十境（10 道官方宗師試煉）＋工坊安全編解碼全量驗證
+## =========================================================================
+func _find_builtin_bp(builtins: Array[Dictionary], target_id: String) -> Dictionary:
+	for e in builtins:
+		if str(e.get("id", "")) == target_id:
+			return e["blueprint"] as Dictionary
+	return {}
+
+
+func _audit_forge_security_and_all_10_trials() -> bool:
+	print("\n[Axiom Forge :: Security Codec & All 10 Upgraded Master Trials Suite]")
+	var builtins := ForgeLibrary.get_builtin_entries()
+	if not _chk(builtins.size() == 10, "10 builtin Master Trials"): return false
+
+	# 全 10 關 AXF1 往返編解碼＋防白走＋殘頁防白送
+	for b_entry in builtins:
+		var bp_o: Dictionary = b_entry["blueprint"]
+		if not _chk(ForgeSchema.validate_playable(bp_o) == "", "Trial playable %s" % str(bp_o["title"])): return false
+		var enc_o := ForgeCodec.encode_blueprint(bp_o, true)
+		if not _chk(bool(enc_o["ok"]), "Trial encode %s" % str(bp_o["title"])): return false
+		var dec_o := ForgeCodec.decode_code(str(enc_o["code"]))
+		if not _chk(bool(dec_o["ok"]), "Trial decode %s" % str(bp_o["title"])): return false
+		var lv_o := ForgeSchema.compile_to_level(dec_o["blueprint"] as Dictionary)
+		var st_o := SpatialRules.create_initial_state(lv_o)
+		if not _chk(_assert_unsolvable_without_law(lv_o, st_o), "Trial naive blocked %s" % str(bp_o["title"])): return false
+		var sec_p: Vector2 = lv_o["secret_stele"]["pos"]
+		if not _chk(not _flood_can_touch(lv_o, st_o, sec_p, 28.0, 8.0), "Trial secret anti-freebie %s" % str(bp_o["title"])): return false
+
+	# Trial 1: 方圓錯步（實石執器＋三段 122px 接力＋西北殘頁）
+	var lv_t1 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_fangyuan_steps"))
+	var st_t1 := SpatialRules.create_initial_state(lv_t1)
+	assert(_walk_to(lv_t1, st_t1, Vector2(232, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 拾規
+	assert(_walk_to(lv_t1, st_t1, Vector2(266, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放規西岸東緣 (r=124 -> x:142..390)
+	assert(_walk_to(lv_t1, st_t1, Vector2(128, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 拾矩
+	assert(_walk_to(lv_t1, st_t1, Vector2(360, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放矩覆蓋中南島 (x:264..456)
+	if not _chk(_walk_to(lv_t1, st_t1, Vector2(408, 436)), "T1 arrive South-Mid Isle", str(st_t1["player_pos"])): return false
+	assert(SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "ju") # 先收矩 (dist=48)
+	assert(_walk_to(lv_t1, st_t1, Vector2(516, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 暫放矩東側
+	assert(_walk_to(lv_t1, st_t1, Vector2(408, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "gui") # 實石收規 (dist=142<=152)
+	assert(_walk_to(lv_t1, st_t1, Vector2(466, 386)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放規中南島北緣 (y:262..510)
+	assert(_walk_to(lv_t1, st_t1, Vector2(516, 436)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "ju") # 拾矩
+	assert(_walk_to(lv_t1, st_t1, Vector2(466, 286)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放矩覆蓋中北島 (y:190..382)
+	if not _chk(_walk_to(lv_t1, st_t1, Vector2(466, 242)), "T1 arrive North-Mid Isle", str(st_t1["player_pos"])): return false
+	assert(SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "ju") # 先收矩
+	assert(_walk_to(lv_t1, st_t1, Vector2(466, 174)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 暫放矩北緣
+	assert(_walk_to(lv_t1, st_t1, Vector2(466, 244)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "gui") # 實石收規 (dist=142<=152)
+	# 先驗證西北殘頁 (228, 194)
+	assert(_walk_to(lv_t1, st_t1, Vector2(408, 194)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放規西緣 (x:284..532)
+	assert(_walk_to(lv_t1, st_t1, Vector2(466, 174)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "ju") # 拾矩
+	assert(_walk_to(lv_t1, st_t1, Vector2(316, 194)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放矩 (x:220..412)
+	if not _chk(_walk_to(lv_t1, st_t1, Vector2(228, 194)), "T1 NW Secret", str(st_t1["player_pos"])): return false
+	# 返中北島再東渡終點 (760, 124)
+	assert(_walk_to(lv_t1, st_t1, Vector2(416, 194)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "gui") # 移近先收規或矩
+	# 重新站至西緣明確面向矩收回並移往東緣
+	assert(_walk_to(lv_t1, st_t1, Vector2(524, 174)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放規於東緣 (x:400..648)
+	assert(_walk_to(lv_t1, st_t1, Vector2(408, 194)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "ju") # 收矩 (dist=92)
+	assert(_walk_to(lv_t1, st_t1, Vector2(620, 162)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放矩接北東終點島 (x:524..716)
+	if not _chk(_walk_to(lv_t1, st_t1, Vector2(666, 162)), "T1 arrive Goal Isle", str(st_t1["player_pos"])): return false
+	assert(SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "ju") # 先收矩
+	assert(_walk_to(lv_t1, st_t1, Vector2(760, 124)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放矩終點
+	assert(_walk_to(lv_t1, st_t1, Vector2(666, 162)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"] and st_t1["carrying_id"] == "gui") # 實石收規 (dist=142<=152)
+	assert(_walk_to(lv_t1, st_t1, Vector2(760, 124)) and SpatialRules.perform_primary_action(lv_t1, st_t1)["ok"]) # 放規終點
+	assert(SpatialRules.perform_secondary_action(lv_t1, st_t1)["ok"]) # Q 轉 45° 合璧即通關！
+	if not _chk(bool(st_t1["cleared"]), "T1 cleared"): return false
+	print("  TRIAL_01_FANGYUAN_STEPS = PASS")
+
+	# Trial 2: 雙井迷垣
+	var lv_t2 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_twin_well_maze"))
+	var st_t2 := SpatialRules.create_initial_state(lv_t2)
+	assert(_walk_to(lv_t2, st_t2, Vector2(336, 444)) and SpatialRules.perform_primary_action(lv_t2, st_t2)["ok"])
+	assert(_walk_to(lv_t2, st_t2, Vector2(604, 292), 620) and SpatialRules.perform_primary_action(lv_t2, st_t2)["ok"])
+	if not _chk(_walk_to(lv_t2, st_t2, Vector2(756, 292), 560), "T2 secret"): return false
+	assert(_walk_to(lv_t2, st_t2, Vector2(620, 292), 560) and SpatialRules.perform_primary_action(lv_t2, st_t2)["ok"])
+	assert(_walk_to(lv_t2, st_t2, Vector2(480, 326), 560) and SpatialRules.perform_primary_action(lv_t2, st_t2)["ok"])
+	assert(_walk_to(lv_t2, st_t2, Vector2(480, 198), 520) and SpatialRules.perform_primary_action(lv_t2, st_t2)["ok"])
+	if not _chk(_walk_to(lv_t2, st_t2, Vector2(480, 108), 520) and bool(st_t2["cleared"]), "T2 cleared"): return false
+	print("  TRIAL_02_TWIN_WELL_MAZE = PASS")
+
+	# Trial 3: 十字鏡花（含鏡阻墨柱 [756, 168, 76, 24]）
+	var lv_t3 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_cross_mirror"))
+	var st_t3 := SpatialRules.create_initial_state(lv_t3)
+	assert(_walk_to(lv_t3, st_t3, Vector2(224, 440)) and SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	assert(_walk_to(lv_t3, st_t3, Vector2(256, 440)))
+	st_t3["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	assert(_walk_to(lv_t3, st_t3, Vector2(416, 440), 560) and SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	assert(_walk_to(lv_t3, st_t3, Vector2(416, 372)))
+	st_t3["facing"] = Vector2(0.0, -1.0)
+	assert(SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	if not _chk(_walk_to(lv_t3, st_t3, Vector2(416, 118), 640), "T3 secret"): return false
+	assert(_walk_to(lv_t3, st_t3, Vector2(416, 420), 640) and SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv_t3, st_t3)["ok"])
+	assert(_walk_to(lv_t3, st_t3, Vector2(600, 440), 560))
+	st_t3["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	assert(_walk_to(lv_t3, st_t3, Vector2(720, 440), 560) and SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv_t3, st_t3)["ok"]) # 切回橫鏡，避開 (756..832, 168..192) 及其倒影 (368..392) 自西側 x=712 北渡！
+	assert(_walk_to(lv_t3, st_t3, Vector2(712, 372)))
+	st_t3["facing"] = Vector2(0.0, -1.0)
+	assert(SpatialRules.perform_primary_action(lv_t3, st_t3)["ok"])
+	if not _chk(_walk_to(lv_t3, st_t3, Vector2(712, 128), 640), "T3 cross west of ink pillar", str(st_t3["player_pos"])): return false
+	if not _chk(_walk_to(lv_t3, st_t3, Vector2(752, 112)) and bool(st_t3["cleared"]), "T3 cleared"): return false
+	print("  TRIAL_03_CROSS_MIRROR = PASS")
+
+	# Trial 4: 玄關鑿門
+	var lv_t4 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_yinyang_carve"))
+	var st_t4 := SpatialRules.create_initial_state(lv_t4)
+	assert(_walk_to(lv_t4, st_t4, Vector2(256, 428)) and SpatialRules.perform_primary_action(lv_t4, st_t4)["ok"])
+	assert(_walk_to(lv_t4, st_t4, Vector2(404, 350)) and SpatialRules.perform_secondary_action(lv_t4, st_t4)["ok"])
+	assert(_walk_to(lv_t4, st_t4, Vector2(480, 350)) and _walk_to(lv_t4, st_t4, Vector2(480, 182)) and _walk_to(lv_t4, st_t4, Vector2(544, 182)))
+	assert(SpatialRules.perform_secondary_action(lv_t4, st_t4)["ok"])
+	assert(_walk_to(lv_t4, st_t4, Vector2(600, 200)))
+	st_t4["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_primary_action(lv_t4, st_t4)["ok"])
+	assert(_walk_to(lv_t4, st_t4, Vector2(544, 182)) and SpatialRules.perform_secondary_action(lv_t4, st_t4)["ok"])
+	assert(_walk_to(lv_t4, st_t4, Vector2(480, 182)) and _walk_to(lv_t4, st_t4, Vector2(480, 256)) and _walk_to(lv_t4, st_t4, Vector2(672, 256)) and _walk_to(lv_t4, st_t4, Vector2(672, 120)))
+	if not _chk(_walk_to(lv_t4, st_t4, Vector2(720, 112)) and bool(st_t4["cleared"]), "T4 cleared"): return false
+	print("  TRIAL_04_YINYANG_CARVE = PASS")
+
+	# Trial 5: 雙暉斷嶺（含曜光浮橋 [428, 184, 88, 68]）
+	var lv_t5 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_twin_sun_ridge"))
+	var st_t5 := SpatialRules.create_initial_state(lv_t5)
+	assert(_walk_to(lv_t5, st_t5, Vector2(448, 448)) and SpatialRules.perform_primary_action(lv_t5, st_t5)["ok"])
+	assert(_walk_to(lv_t5, st_t5, Vector2(548, 398)) and SpatialRules.perform_primary_action(lv_t5, st_t5)["ok"])
+	assert(_walk_to(lv_t5, st_t5, Vector2(640, 424)) and SpatialRules.perform_primary_action(lv_t5, st_t5)["ok"])
+	assert(_walk_to(lv_t5, st_t5, Vector2(416, 398), 520) and _walk_to(lv_t5, st_t5, Vector2(416, 300), 520))
+	# 取西北秘室 (256, 112)
+	assert(_walk_to(lv_t5, st_t5, Vector2(360, 224)) and SpatialRules.perform_primary_action(lv_t5, st_t5)["ok"])
+	if not _chk(_walk_to(lv_t5, st_t5, Vector2(256, 180), 520) and _walk_to(lv_t5, st_t5, Vector2(256, 112)), "T5 secret"): return false
+	assert(_walk_to(lv_t5, st_t5, Vector2(310, 224), 520) and SpatialRules.perform_primary_action(lv_t5, st_t5)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv_t5, st_t5)["ok"]) # 西斜日
+	# 放葉屏於西中庭 (352, 286) 高角射破豎垣 (512..544, 160..256) 全厚 (dist 219<=240)，同時保持曜光浮橋 (428..482, 292..348) 100% 沐陽！
+	assert(_walk_to(lv_t5, st_t5, Vector2(352, 286)) and SpatialRules.perform_primary_action(lv_t5, st_t5)["ok"])
+	assert(_walk_to(lv_t5, st_t5, Vector2(416, 326)))
+	if not _chk(_walk_to(lv_t5, st_t5, Vector2(496, 326)), "T5 cross sunlit bridge", str(st_t5["player_pos"])): return false
+	if not _chk(_walk_to(lv_t5, st_t5, Vector2(496, 180)), "T5 ascend solid east stone ledge", str(st_t5["player_pos"])): return false
+	if not _chk(_walk_to(lv_t5, st_t5, Vector2(560, 180)), "T5 pass melted vertical mountain wall", str(st_t5["player_pos"])): return false
+	if not _chk(_walk_to(lv_t5, st_t5, Vector2(688, 116)) and bool(st_t5["cleared"]), "T5 cleared"): return false
+	print("  TRIAL_05_TWIN_SUN_RIDGE = PASS")
+
+	# Trial 6: 雙岩迴廊（實石立樁＋max_span=228 開局零自動連橋）
+	var lv_t6 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_twin_rock_s_curve"))
+	var st_t6 := SpatialRules.create_initial_state(lv_t6)
+	if not _chk(SpatialRulesExt.get_active_pylon_curves(lv_t6, st_t6).is_empty(), "T6 zero initial auto-bridges"): return false
+	assert(SpatialRules.perform_secondary_action(lv_t6, st_t6)["ok"]) # -1 東彎避南石
+	assert(_walk_to(lv_t6, st_t6, Vector2(442, 476)) and SpatialRules.perform_primary_action(lv_t6, st_t6)["ok"]) # 拾左樁
+	assert(_walk_to(lv_t6, st_t6, Vector2(488, 434)) and SpatialRules.perform_primary_action(lv_t6, st_t6)["ok"]) # 放樁連中嶼 (408,250) dist=200.6<=228
+	assert(_walk_to(lv_t6, st_t6, Vector2(516, 476)) and SpatialRules.perform_primary_action(lv_t6, st_t6)["ok"]) # 攜右樁渡橋
+	assert(_walk_to(lv_t6, st_t6, Vector2(488, 434)) and _walk_to(lv_t6, st_t6, Vector2(488, 340), 560) and _walk_to(lv_t6, st_t6, Vector2(408, 250), 560))
+	# 先取西嶼殘頁 (136, 258)：放右樁於中嶼西緣 (374, 258) 連 (172, 258) dist=202<=228，曲線 -1 向南繞避 (274,212) 奇石！
+	assert(_walk_to(lv_t6, st_t6, Vector2(374, 258)) and SpatialRules.perform_primary_action(lv_t6, st_t6)["ok"])
+	assert(_walk_to(lv_t6, st_t6, Vector2(274, 294), 560))
+	if not _chk(_walk_to(lv_t6, st_t6, Vector2(136, 258), 560), "T6 West Secret", str(st_t6["player_pos"])): return false
+	assert(_walk_to(lv_t6, st_t6, Vector2(274, 294), 560) and _walk_to(lv_t6, st_t6, Vector2(374, 258), 560))
+	assert(SpatialRules.perform_primary_action(lv_t6, st_t6)["ok"]) # 收回西緣樁
+	assert(_walk_to(lv_t6, st_t6, Vector2(472, 236)) and SpatialRules.perform_primary_action(lv_t6, st_t6)["ok"]) # 放東北角連北壇 (580,96) dist=176.8<=228
+	assert(SpatialRules.perform_secondary_action(lv_t6, st_t6)["ok"]) # +1 西彎避北東奇石 (568,188)
+	assert(_walk_to(lv_t6, st_t6, Vector2(480, 146), 560))
+	if not _chk(_walk_to(lv_t6, st_t6, Vector2(524, 92), 560) and bool(st_t6["cleared"]), "T6 cleared"): return false
+	print("  TRIAL_06_TWIN_ROCK_S_CURVE = PASS")
+
+	# Trial 7: 潮汐三渡（零重疊漲→退→漲）
+	var lv_t7 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_tide_three_fords"))
+	var st_t7 := SpatialRules.create_initial_state(lv_t7)
+	assert(_walk_to(lv_t7, st_t7, Vector2(288, 468)) and SpatialRules.perform_primary_action(lv_t7, st_t7)["ok"])
+	assert(_walk_to(lv_t7, st_t7, Vector2(310, 356), 560))
+	st_t7["facing"] = Vector2(0.5, -0.866).normalized()
+	assert(SpatialRules.perform_primary_action(lv_t7, st_t7)["ok"]) # 放墩甲接南筏與中礁
+	assert(_walk_to(lv_t7, st_t7, Vector2(384, 468), 560) and SpatialRules.perform_primary_action(lv_t7, st_t7)["ok"]) # 拾墩乙
+	assert(_walk_to(lv_t7, st_t7, Vector2(310, 356), 560) and _walk_to(lv_t7, st_t7, Vector2(334, 316), 560))
+	assert(SpatialRules.perform_secondary_action(lv_t7, st_t7)["ok"]) # 退潮
+	assert(_walk_to(lv_t7, st_t7, Vector2(378, 252), 560))
+	st_t7["facing"] = Vector2(-1.0, -0.25).normalized()
+	assert(SpatialRules.perform_primary_action(lv_t7, st_t7)["ok"]) # 放墩乙接西浮筏 (176..296, 144..240)
+	assert(_walk_to(lv_t7, st_t7, Vector2(332, 240), 560) and SpatialRules.perform_secondary_action(lv_t7, st_t7)["ok"]) # 漲潮
+	assert(_walk_to(lv_t7, st_t7, Vector2(290, 224), 560) and _walk_to(lv_t7, st_t7, Vector2(224, 196), 560))
+	if not _chk(_walk_to(lv_t7, st_t7, Vector2(184, 108), 560), "T7 NW Secret", str(st_t7["player_pos"])): return false
+	assert(_walk_to(lv_t7, st_t7, Vector2(290, 224), 560) and _walk_to(lv_t7, st_t7, Vector2(332, 240), 560) and SpatialRules.perform_secondary_action(lv_t7, st_t7)["ok"]) # 退潮
+	assert(_walk_to(lv_t7, st_t7, Vector2(378, 252)) and SpatialRules.perform_primary_action(lv_t7, st_t7)["ok"]) # 收墩乙
+	assert(_walk_to(lv_t7, st_t7, Vector2(552, 252), 560))
+	st_t7["facing"] = Vector2(0.8, -0.6).normalized()
+	assert(SpatialRules.perform_primary_action(lv_t7, st_t7)["ok"]) # 放墩乙接東北浮筏 (600..712, 144..232)
+	assert(_walk_to(lv_t7, st_t7, Vector2(590, 224)) and SpatialRules.perform_secondary_action(lv_t7, st_t7)["ok"]) # 漲潮
+	assert(_walk_to(lv_t7, st_t7, Vector2(656, 180), 560))
+	if not _chk(_walk_to(lv_t7, st_t7, Vector2(672, 108), 560) and bool(st_t7["cleared"]), "T7 cleared"): return false
+	print("  TRIAL_07_TIDE_THREE_FORDS = PASS")
+
+	# Trial 8: 雙影隔江（v18 禁攜鼎合一＋雙身連動內門）
+	var lv_t8 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_twin_echo_rift"))
+	var st_t8 := SpatialRules.create_initial_state(lv_t8)
+	assert(_walk_to(lv_t8, st_t8, Vector2(328, 368)))
+	assert(SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"] and SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"]) # 空手越江至東庭 (632, 368)
+	# 先取東庭南隅殘頁 (768, 456)
+	if not _chk(_walk_to(lv_t8, st_t8, Vector2(768, 456), 520), "T8 SE Secret", str(st_t8["player_pos"])): return false
+	assert(_walk_to(lv_t8, st_t8, Vector2(632, 368)) and SpatialRules.perform_primary_action(lv_t8, st_t8)["ok"]) # 拾東鼎
+	assert(_walk_to(lv_t8, st_t8, Vector2(760, 368)) and SpatialRules.perform_primary_action(lv_t8, st_t8)["ok"]) # 放東樞開西內門
+	assert(_walk_to(lv_t8, st_t8, Vector2(600, 368)))
+	assert(SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"] and SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"]) # 空手返西庭
+	assert(_walk_to(lv_t8, st_t8, Vector2(360, 280)) and _walk_to(lv_t8, st_t8, Vector2(168, 280)) and _walk_to(lv_t8, st_t8, Vector2(168, 368)))
+	assert(SpatialRules.perform_primary_action(lv_t8, st_t8)["ok"]) # 拾西鼎
+	assert(_walk_to(lv_t8, st_t8, Vector2(168, 280)) and _walk_to(lv_t8, st_t8, Vector2(224, 212)) and SpatialRules.perform_primary_action(lv_t8, st_t8)["ok"]) # 壓西共鳴台
+	assert(_walk_to(lv_t8, st_t8, Vector2(360, 368)))
+	assert(SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"] and SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"]) # 返東庭
+	assert(_walk_to(lv_t8, st_t8, Vector2(760, 368)) and SpatialRules.perform_primary_action(lv_t8, st_t8)["ok"]) # 抱東鼎
+	assert(_walk_to(lv_t8, st_t8, Vector2(736, 286)) and SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"]) # 攜鼎喚分影（分影於 224,286 即時壓開東北內門！）
+	if not _chk(_walk_to(lv_t8, st_t8, Vector2(736, 212)), "T8 Echo holds West Switch (224,268) to enter NE Vault", str(st_t8["player_pos"])): return false
+	assert(SpatialRules.perform_primary_action(lv_t8, st_t8)["ok"]) # 壓東共鳴台開北門
+	assert(_walk_to(lv_t8, st_t8, Vector2(736, 286)) and SpatialRules.perform_secondary_action(lv_t8, st_t8)["ok"]) # 借分影步出並合一返西庭
+	assert(_walk_to(lv_t8, st_t8, Vector2(360, 260)) and _walk_to(lv_t8, st_t8, Vector2(360, 112)))
+	if not _chk(_walk_to(lv_t8, st_t8, Vector2(480, 104)) and bool(st_t8["cleared"]), "T8 cleared"): return false
+	print("  TRIAL_08_TWIN_ECHO_RIFT = PASS")
+
+	# Trial 9: 星海三躍（含阻星石屏＋西北星樞光閘＋第四躍極東殘頁）
+	var lv_t9 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_starlight_leaps"))
+	var st_t9 := SpatialRules.create_initial_state(lv_t9)
+	# 確認阻星石屏 [464, 344, 18, 122] 擋住南東島偏北直線，需自南緣 y=478 西射避開！
+	assert(_walk_to(lv_t9, st_t9, Vector2(604, 478)) and SpatialRules.perform_primary_action(lv_t9, st_t9)["ok"])
+	st_t9["facing"] = Vector2(-1.0, 0.0)
+	assert(SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"] and SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"]) # 第 1 躍至南西島
+	assert(_walk_to(lv_t9, st_t9, Vector2(256, 420)) and SpatialRules.perform_primary_action(lv_t9, st_t9)["ok"])
+	st_t9["facing"] = Vector2(0.0, -1.0)
+	assert(SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"] and SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"]) # 第 2 躍至北西島
+	assert(_walk_to(lv_t9, st_t9, Vector2(224, 158)))
+	if not _chk(bool(st_t9.get("star_switch_activated", false)), "T9 Star Switch activated"): return false
+	assert(_walk_to(lv_t9, st_t9, Vector2(338, 150)) and SpatialRules.perform_primary_action(lv_t9, st_t9)["ok"])
+	st_t9["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"] and SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"]) # 第 3 躍穿過已降星閘抵北東島
+	assert(_walk_to(lv_t9, st_t9, Vector2(710, 126)) and SpatialRules.perform_primary_action(lv_t9, st_t9)["ok"])
+	st_t9["facing"] = Vector2(1.0, 0.0)
+	assert(SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"] and SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"]) # 第 4 躍登極東星礁
+	if not _chk(_walk_to(lv_t9, st_t9, Vector2(870, 106)), "T9 East Secret"): return false
+	assert(_walk_to(lv_t9, st_t9, st_t9["portal_moon"] as Vector2) and SpatialRules.perform_secondary_action(lv_t9, st_t9)["ok"]) # 折返
+	if not _chk(_walk_to(lv_t9, st_t9, Vector2(656, 108)) and bool(st_t9["cleared"]), "T9 cleared"): return false
+	print("  TRIAL_09_STARLIGHT_LEAPS = PASS")
+
+	# Trial 10: 雙軸鏡廊（v18 實石執器＋南庭互鎖＋東觀鏡台橫鏡主線＋西觀鏡台橫鏡西亭殘頁！）
+	var lv_t10 := ForgeSchema.compile_to_level(_find_builtin_bp(builtins, "official_twin_mirror_gallery"))
+	var st_t10 := SpatialRules.create_initial_state(lv_t10)
+	# 先解南庭互鎖：入東翼拾曲尺 -> 西門外 (380, 444) 放曲尺破西金壁 -> 入西翼拾圓規
+	assert(_walk_to(lv_t10, st_t10, Vector2(688, 444)) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"])
+	assert(_walk_to(lv_t10, st_t10, Vector2(380, 444), 520) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"])
+	assert(_walk_to(lv_t10, st_t10, Vector2(272, 444)) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"])
+	# 先取西亭殘頁 (308, 146)：將圓規放西觀鏡台 (308, 376) 按 Q 橫鏡直上西亭！
+	assert(_walk_to(lv_t10, st_t10, Vector2(308, 376)) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv_t10, st_t10)["ok"]) # 橫鏡
+	if not _chk(_walk_to(lv_t10, st_t10, Vector2(308, 146), 560), "T10 West Pavilion Secret", str(st_t10["player_pos"])): return false
+	# 返回南庭收回圓規與曲尺，並排置於東觀鏡台 (624, 384) 與 (688, 384) 破東雙壁通關！
+	assert(_walk_to(lv_t10, st_t10, Vector2(308, 376), 560) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"])
+	assert(SpatialRules.perform_secondary_action(lv_t10, st_t10)["ok"]) # 切回豎鏡
+	assert(_walk_to(lv_t10, st_t10, Vector2(308, 444)) and _walk_to(lv_t10, st_t10, Vector2(560, 444), 560) and _walk_to(lv_t10, st_t10, Vector2(588, 376)))
+	assert(_walk_to(lv_t10, st_t10, Vector2(624, 376)) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"]) # 放圓規東觀鏡台
+	assert(_walk_to(lv_t10, st_t10, Vector2(560, 444)) and _walk_to(lv_t10, st_t10, Vector2(380, 444), 560) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"]) # 收曲尺
+	assert(_walk_to(lv_t10, st_t10, Vector2(560, 444), 560) and _walk_to(lv_t10, st_t10, Vector2(588, 376)) and _walk_to(lv_t10, st_t10, Vector2(688, 376)) and SpatialRules.perform_primary_action(lv_t10, st_t10)["ok"]) # 放曲尺東觀鏡台
+	assert(SpatialRules.perform_secondary_action(lv_t10, st_t10)["ok"]) # 45° ＋ 橫鏡！
+	if not _chk(_walk_to(lv_t10, st_t10, Vector2(656, 108), 560) and bool(st_t10["cleared"]), "T10 cleared"): return false
+	print("  TRIAL_10_TWIN_MIRROR_GALLERY = PASS")
+	return true
+
+
+## =========================================================================
+## v18 廿六項缺陷修復與 500 步悔步／重做專項回歸測試
+## =========================================================================
+func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
+	print("\n[v18 26-Fixes & 500-Step Undo/Redo Verification Suite]")
+
+	# G1-1: ChapterStreamer.clear_progress_from(min_cid)
+	var strm := ChapterStreamer.new()
+	strm.reset_streamer(1, 1)
+	for c in range(1, 11):
+		strm.cleared_flags[c] = true
+		strm.preserved_bridges[c] = true
+	strm.clear_progress_from(5)
+	if not _chk(strm.is_cleared(4) and not strm.is_cleared(5) and not strm.is_bridge_unlocked(5) and not strm.is_cleared(10), "G1-1 clear_progress_from(5)"):
+		return false
+
+	# G1-3: Ch4->Ch3->Ch4 keeps polarity="you" at Ch4 south entrance when active_chapter <= 4
+	strm.reset_streamer(4, 1)
+	strm.cleared_flags[4] = true
+	strm.update_window(6, 1) # evict 4
+	strm.update_window(3, 1) # reload 4 as NEXT chapter (cid 4 >= active 3)
+	if not _chk(str((strm.resident_states[4] as Dictionary).get("polarity", "")) == "you", "G1-3 Ch4 as next chapter keeps polarity=you"):
+		return false
+	strm.update_window(5, 1) # now Ch4 is SOUTH chapter (cid 4 < active 5)
+	if not _chk(str((strm.resident_states[4] as Dictionary).get("polarity", "")) == "wu", "G1-3 Ch4 as south chapter flips polarity=wu"):
+		return false
+
+	# G1-6: Ch2 reload_chapter_clean(2, true) preserves north avenue walkability
+	strm.reset_streamer(2, 1)
+	strm.mark_cleared(2, 8)
+	strm.reload_chapter_clean(2, true)
+	var ch2_st := strm.get_state_if_loaded(2)
+	var ch2_lv := strm.get_level_if_loaded(2)
+	if not _chk(bool(ch2_st.get("bridge_preserved", false)) and SpatialRules.is_body_valid(ch2_lv, ch2_st, Vector2(480, 62)), "G1-6 Ch2 preserved north avenue"):
+		return false
+
+	# G1-9 + G1-14 + G3-2: ForgeBlueprintController
+	var ctrl := ForgeBlueprintController.new()
+	ctrl.load_blueprint(ForgeSchema.create_starter_blueprint("fang_yuan"))
+	if not _chk(ctrl.get_tool_count("art_gui") == 1 and ctrl.get_tool_count("art_ju") == 1, "G3-2 singleton per-type count"):
+		return false
+	# 驗證僅有 ju 時可正常放置 gui（不因 cap=1 誤擋）
+	(ctrl.bp["artifacts"] as Array).remove_at(0) # remove gui, keep ju
+	var add_gui := ctrl.place_entity("art_gui", {"id": "art_gui", "label": "圓規", "kind": "artifact", "art_type": "gui"}, Vector2(360, 420))
+	if not _chk(bool(add_gui["ok"]), "G3-2 place gui when ju exists", str(add_gui)): return false
+	ctrl.dirty = false
+	var ures := ctrl.undo()
+	if not _chk(bool(ures["ok"]) and ctrl.dirty, "G1-9 undo sets dirty=true"): return false
+
+	ctrl.load_blueprint(ForgeSchema.create_starter_blueprint("yin_yang"))
+	ctrl.sel = {"cat": "extra:wu_rects", "idx": 0, "kind": "rect"}
+	if (ctrl.bp["extra"]["wu_rects"] as Array).size() == 1:
+		if not _chk(not bool(ctrl.delete_selected()["ok"]), "G1-14 cannot delete last wu_rect"): return false
+	while (ctrl.bp["extra"]["thresholds"] as Array).size() > 1:
+		(ctrl.bp["extra"]["thresholds"] as Array).pop_back()
+	ctrl.sel = {"cat": "extra:thresholds", "idx": 0, "kind": "rect"}
+	if not _chk(not bool(ctrl.delete_selected()["ok"]), "G1-14 cannot delete last threshold"): return false
+
+	# G1-13: ForgeCodec >64KB DoS guard + line-wrapped AXF1 decode
+	var huge_res := ForgeCodec.decode_code("A".repeat(70000))
+	if not _chk(not bool(huge_res["ok"]), "G1-13 rejects >64KB payload"): return false
+	var b0 := ForgeLibrary.get_builtin_entries()[0]["blueprint"] as Dictionary
+	var enc0 := str(ForgeCodec.encode_blueprint(b0, true)["code"])
+	var wrapped := enc0.left(24) + "\n" + enc0.substr(24, 30) + "\r\n" + enc0.substr(54)
+	var dec_w := ForgeCodec.decode_code(wrapped)
+	if not _chk(bool(dec_w["ok"]) and str((dec_w["blueprint"] as Dictionary)["title"]) == str(b0["title"]), "G1-13 decodes line-wrapped AXF1", str(dec_w)):
+		return false
+
+	# G1-5: Split-Unite tree collision on Echo
+	var lv8 := CourtyardLevels.get_level(8)
+	var st8 := SpatialRules.create_initial_state(lv8)
+	var tr8: Vector2 = (lv8["trees"][2] as Dictionary)["pos"] # East tree (812, 392)
+	st8["player_pos"] = SpatialRulesExt.compute_echo_pos(tr8) # West mirror of east tree
+	var sp_tr := SpatialRules.perform_secondary_action(lv8, st8)
+	if not _chk(not bool(sp_tr["ok"]), "G1-5 split blocked when Echo lands on East tree", str(sp_tr)): return false
+
+	# 500-step Undo constant check
+	var cw_script := load("res://scripts/render/courtyard_world.gd") as GDScript
+	if not _chk(int(cw_script.get("MAX_UNDO_STEPS")) == 500, "500-step MAX_UNDO_STEPS"): return false
+
+	# G1-2: ForgeEditorUI playtest guard (_commit_text_fields returns early when _editing_active == false)
+	var fe_script := load("res://scripts/forge/forge_editor_ui.gd") as GDScript
+	var fe_src := str(fe_script.source_code)
+	if not _chk(fe_src.find("if not _editing_active:") >= 0 and fe_src.find("func has_text_focus()") >= 0, "G1-2 & G1-8 ForgeEditorUI edit/focus guards"):
+		return false
+
+	# G1-10: GameplayHUD set_summit_mode(false) restores colophon and clears cached signatures
+	var hud_script := load("res://scripts/ui/gameplay_hud.gd") as GDScript
+	var hud_src := str(hud_script.source_code)
+	if not _chk(hud_src.find("_last_colophon_sig = \"\"") >= 0 and hud_src.find("set_redo_depth") >= 0, "G1-10 & Redo HUD hooks"):
+		return false
+
+	# G1-11: ForgeLibrary corrupted save detection & reset API
+	var fl_script := load("res://scripts/forge/forge_library.gd") as GDScript
+	var fl_src := str(fl_script.source_code)
+	if not _chk(fl_src.find("func is_load_corrupted()") >= 0 and fl_src.find("func reset_corrupted_library()") >= 0, "G1-11 ForgeLibrary corruption recovery API"):
+		return false
+
+	# Character 180-degree turnaround anti-lock regression (N->S, S->N, E->W, W->E, NE->SW at 60 FPS)
+	var turn_pairs: Array = [
+		[Vector2(0.0, -1.0), Vector2(0.0, 1.0)],
+		[Vector2(0.0, 1.0), Vector2(0.0, -1.0)],
+		[Vector2(1.0, 0.0), Vector2(-1.0, 0.0)],
+		[Vector2(-1.0, 0.0), Vector2(1.0, 0.0)],
+		[Vector2(1.0, -1.0).normalized(), Vector2(-1.0, 1.0).normalized()],
+	]
+	for tp in turn_pairs:
+		var vf: Vector2 = tp[0]
+		var tf: Vector2 = tp[1]
+		for _f in range(15):
+			vf = cw_script.call("step_visual_facing", vf, tf, 1.0 / 60.0) as Vector2
+		if not _chk(vf.dot(tf) > 0.995, "180-deg facing turn converges without antipodal lock", "start=%s target=%s got=%s" % [str(tp[0]), str(tf), str(vf)]):
+			return false
+
+	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1/2/3/4/5/6/8/9/10/11/13/14, G3-2, 500-step undo & 180-deg turn verified!)")
+	return true

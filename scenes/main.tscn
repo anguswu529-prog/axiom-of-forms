@@ -1,0 +1,59 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_controller.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/render/courtyard_world.gd" id="2_world"]
+[ext_resource type="Script" path="res://scripts/ui/title_and_chapters_ui.gd" id="3_title"]
+[ext_resource type="Script" path="res://scripts/ui/gameplay_hud.gd" id="4_hud"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="SkyRect" type="ColorRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.86, 0.90, 0.90, 1)
+
+[node name="WorldRoot" type="Node2D" parent="."]
+
+[node name="CourtyardWorld" type="Node2D" parent="WorldRoot"]
+script = ExtResource("2_world")
+
+[node name="AtmosphereLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="AtmosphereRect" type="ColorRect" parent="AtmosphereLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="UiLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="TitleAndChaptersUI" type="Control" parent="UiLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_title")
+
+[node name="GameplayHUD" type="Control" parent="UiLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_hud")

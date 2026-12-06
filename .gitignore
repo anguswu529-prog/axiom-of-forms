@@ -1,0 +1,11 @@
+# Godot 4 專案快取與匯出產物
+.godot/
+build/
+*.translation
+
+# 作業系統與暫存檔
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.log
