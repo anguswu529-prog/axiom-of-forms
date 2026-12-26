@@ -49,7 +49,7 @@ const ACT2_META: Dictionary = {
 			"【關鍵機制點撥】陰陽石落於無域邊緣可固定一處通口，讓你在翻轉後仍能安全立足。",
 			"【完整思路】1. 執陰陽石置於中庭樞紐旁。2. 踏轉樞按 Q 切換有無相，沿無域橋道北行至北壇。"
 		],
-		"stele": {"pos": Vector2(188, 280), "title": "續境《鑿空》", "line": "器物之所以有用，正在於其中空無一物。"},
+		"stele": {"pos": Vector2(188, 344), "title": "續境《鑿空》", "line": "器物之所以有用，正在於其中空無一物。"},
 	},
 	15: {
 		"zh": "第拾伍境", "seal": "陽", "title": "雙陽連峰",
@@ -226,15 +226,15 @@ static func _build_blueprint(cid: int) -> Dictionary:
 		14: # 陰陽鑿門 (yin_yang)
 			return {
 				"v": 1, "mode": "yin_yang", "title": "陰陽鑿門", "quote": "", "author": "Official",
-				"theme_cid": 4, "start": [480, 466], "goal": [480, 96], "secret": [188, 280],
+				"theme_cid": 4, "start": [480, 466], "goal": [480, 96], "secret": [188, 344],
 				"floors": [[260, 414, 440, 94], [260, 48, 440, 102]],
 				"walls": [], "pillars": [[278, 476, 22, 22], [660, 476, 22, 22]],
 				"lanterns": [[360, 428], [600, 428], [360, 134], [600, 134]],
 				"trees": [[128, 456, "pine"], [824, 118, "pine"]],
-				"artifacts": [["taiji", 412, 456]],
+				"artifacts": [["taiji", 392, 456]],
 				"extra": {
-					"wu_rects": [[40, 166, 880, 232]],
-					"thresholds": [[432, 384, 96, 62], [432, 118, 96, 62]],
+					"wu_rects": [[40, 294, 880, 104], [40, 180, 880, 76]],
+					"thresholds": [[432, 384, 96, 62], [432, 250, 96, 50]],
 				},
 			}
 		15: # 雙陽連峰（雙法耦合：一葉障目 × 鏡影遮山）
@@ -275,7 +275,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"trees": [[122, 448, "willow"], [830, 448, "willow"]],
 				"artifacts": [["pier", 424, 456]],
 				"extra": {
-					"low_tide_floors": [[412, 316, 136, 114], [412, 144, 136, 98], [520, 250, 118, 56]],
+					"low_tide_floors": [[412, 316, 136, 114], [412, 144, 136, 52], [520, 250, 118, 56]],
 					"high_tide_rafts": [[412, 214, 136, 130]],
 				},
 			}
