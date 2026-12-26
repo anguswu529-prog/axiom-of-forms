@@ -1527,6 +1527,60 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 		var st_a2 := SpatialRules.create_initial_state(lv_a2)
 		if not _chk(SpatialRules.is_body_valid(lv_a2, st_a2, lv_a2["start_pos"] as Vector2), "v200 Act2 Ch%d valid start" % cid_a2):
 			return false
+		if not _chk(not _flood_can_touch(lv_a2, st_a2, lv_a2["goal_pos"] as Vector2, 32.0, 8.0), "v221 Act2 Ch%d 0-action anti-freebie goal" % cid_a2):
+			return false
+
+	# Zero-cheat solvability proofs for Act II coupled realms (Ch12, Ch14, Ch15, Ch17, Ch18, Ch19):
+	# Ch12 (well_sky twin walls): pick up well_orb, cross terracotta wall at y=320, face south & drop well_orb outside indigo wall, cross indigo wall to goal
+	var lv12 := CourtyardLevels.get_level(12)
+	var st12 := SpatialRules.create_initial_state(lv12)
+	if not _chk(_walk_to(lv12, st12, Vector2(480, 476)) and SpatialRules.perform_primary_action(lv12, st12)["ok"], "Act2 Ch12 pick well_orb"): return false
+	if not _chk(_walk_to(lv12, st12, Vector2(480, 272)), "Act2 Ch12 cross terracotta"): return false
+	st12["facing"] = Vector2(0.0, 1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv12, st12)["ok"], "Act2 Ch12 drop orb south"): return false
+	if not _chk(_walk_to(lv12, st12, Vector2(480, 96)) and bool(st12["cleared"]), "Act2 Ch12 zero-cheat clear"): return false
+
+	# Ch14 (yin_yang): walk onto south threshold (480, 415), flip Q to WU, walk north through WU corridor to goal
+	var lv14 := CourtyardLevels.get_level(14)
+	var st14 := SpatialRules.create_initial_state(lv14)
+	if not _chk(_walk_to(lv14, st14, Vector2(480, 415)) and SpatialRules.perform_secondary_action(lv14, st14)["ok"], "Act2 Ch14 flip to WU"): return false
+	if not _chk(_walk_to(lv14, st14, Vector2(480, 148)) and SpatialRules.perform_secondary_action(lv14, st14)["ok"], "Act2 Ch14 flip back to YOU"): return false
+	if not _chk(_walk_to(lv14, st14, Vector2(480, 96)) and bool(st14["cleared"]), "Act2 Ch14 zero-cheat clear"): return false
+
+	# Ch15 (leaf_blind + mirror_leaf): pick leaf, walk across sunlit bridge to mid terrace, drop leaf to shadow mountain wall, reach goal
+	var lv15 := CourtyardLevels.get_level(15)
+	var st15 := SpatialRules.create_initial_state(lv15)
+	if not _chk(_walk_to(lv15, st15, Vector2(420, 452)) and SpatialRules.perform_primary_action(lv15, st15)["ok"], "Act2 Ch15 pick leaf"): return false
+	if not _chk(_walk_to(lv15, st15, Vector2(480, 380)) and _walk_to(lv15, st15, Vector2(610, 276)) and SpatialRules.perform_primary_action(lv15, st15)["ok"], "Act2 Ch15 cross sun bridge & place leaf"): return false
+	if not _chk(_walk_to(lv15, st15, Vector2(480, 260)) and _walk_to(lv15, st15, Vector2(480, 96)) and bool(st15["cleared"]), "Act2 Ch15 zero-cheat clear"): return false
+
+	# Ch17 (tide_stones): flip Q to low tide, cross south low reef, flip Q to high tide on raft, flip Q to low tide to reach north goal
+	var lv17 := CourtyardLevels.get_level(17)
+	var st17 := SpatialRules.create_initial_state(lv17)
+	if not _chk(SpatialRules.perform_secondary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, Vector2(480, 330)), "Act2 Ch17 low tide south reef"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, Vector2(480, 228)), "Act2 Ch17 high tide raft"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, Vector2(480, 96)) and bool(st17["cleared"]), "Act2 Ch17 zero-cheat clear"): return false
+
+	# Ch18 (split_unite): place west censer on west plate (312,296), cross south, place east censer on east plate (648,296) -> permanently latches gate_open, walk to goal
+	var lv18 := CourtyardLevels.get_level(18)
+	var st18 := SpatialRules.create_initial_state(lv18)
+	if not _chk(_walk_to(lv18, st18, Vector2(240, 420)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 pick west censer"): return false
+	if not _chk(_walk_to(lv18, st18, Vector2(312, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 place west censer on west plate"): return false
+	if not _chk(_walk_to(lv18, st18, Vector2(312, 436)) and _walk_to(lv18, st18, Vector2(720, 420)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 pick east censer"): return false
+	if not _chk(_walk_to(lv18, st18, Vector2(648, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"] and bool(st18["gate_open"]), "Act2 Ch18 place east censer latches gate_open"): return false
+	if not _chk(_walk_to(lv18, st18, Vector2(648, 120)) and _walk_to(lv18, st18, Vector2(480, 96)) and bool(st18["cleared"]), "Act2 Ch18 zero-cheat clear"): return false
+
+	# Ch19 (wormhole_fold): set sun ring on east south bank (avoiding west blocker), cast moon onto mid island, warp, hit star switch, recast moon onto north altar, warp to goal
+	var lv19 := CourtyardLevels.get_level(19)
+	var st19 := SpatialRules.create_initial_state(lv19)
+	if not _chk(_walk_to(lv19, st19, Vector2(540, 440)) and SpatialRules.perform_primary_action(lv19, st19)["ok"], "Act2 Ch19 set sun ring"): return false
+	st19["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv19, st19)["ok"] and SpatialRules.perform_secondary_action(lv19, st19)["ok"], "Act2 Ch19 cast & warp to mid"): return false
+	if not _chk(_walk_to(lv19, st19, Vector2(376, 278)) and bool(st19["star_switch_activated"]), "Act2 Ch19 activate star switch"): return false
+	if not _chk(_walk_to(lv19, st19, Vector2(540, 260)), "Act2 Ch19 return to moon ring"): return false
+	st19["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv19, st19)["ok"] and SpatialRules.perform_secondary_action(lv19, st19)["ok"], "Act2 Ch19 recast & warp north"): return false
+	if not _chk(_walk_to(lv19, st19, Vector2(480, 96)) and bool(st19["cleared"]), "Act2 Ch19 zero-cheat clear"): return false
 
 	# v2.1 True Dual-Law coupling physics + CSV i18n + PlaytestTelemetry verification
 	# 1) Ch11 (fang_yuan + well_walls): terracotta wall blocks when well_orb is far, dissolves when well_orb is near

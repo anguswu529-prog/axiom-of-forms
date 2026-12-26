@@ -25,7 +25,7 @@ const ACT2_META: Dictionary = {
 			"【關鍵機制點撥】陶土牆須被井圈籠罩才會消融，青釉牆須留在井圈之外才會開啟。",
 			"【完整思路】1. 保持窄井將玉樞置於南側陶壁旁，穿過陶壁。2. 按 Q 展闊或移動玉樞避開北側青壁，即可直入北壇。"
 		],
-		"stele": {"pos": Vector2(180, 266), "title": "續境《井瀾》", "line": "眼界收放自如，高牆便只是畫中線條。"},
+		"stele": {"pos": Vector2(180, 118), "title": "續境《井瀾》", "line": "眼界收放自如，高牆便只是畫中線條。"},
 	},
 	13: {
 		"zh": "第拾參境", "seal": "鏡", "title": "十字水鏡",
@@ -158,7 +158,7 @@ static func get_level(chapter_id: int) -> Dictionary:
 	lv["rule_short"] = str(meta["rule_short"])
 	lv["hints"] = (meta["hints"] as Array).duplicate(true)
 	lv["secret_stele"] = (meta["stele"] as Dictionary).duplicate(true)
-	if cid in [11, 13, 16, 20]:
+	if cid in [11, 13, 16]:
 		lv["dual_law"] = "well_walls"
 		var w_list: Array = lv.get("walls", [])
 		if w_list.is_empty():
@@ -171,7 +171,7 @@ static func get_level(chapter_id: int) -> Dictionary:
 				has_well = true
 				break
 		if not has_well:
-			arts_a.append({"id": "well_orb", "name": "觀天玉樞", "shape": "well", "pos": Vector2(480.0, 438.0), "radius": 76.0})
+			arts_a.append({"id": "well_orb", "label": "井心玉樞", "shape": "orb", "pos": Vector2(480.0, 438.0), "radius": 20.0})
 			lv["artifacts"] = arts_a
 	elif cid == 15:
 		lv["dual_law"] = "mirror_leaf"
@@ -194,16 +194,16 @@ static func _build_blueprint(cid: int) -> Dictionary:
 		12: # 雙井迷廊 (well_sky)
 			return {
 				"v": 1, "mode": "well_sky", "title": "雙井迷廊", "quote": "", "author": "Official",
-				"theme_cid": 2, "start": [480, 468], "goal": [480, 96], "secret": [180, 266],
+				"theme_cid": 2, "start": [480, 468], "goal": [480, 96], "secret": [180, 118],
 				"floors": [[128, 48, 704, 460]],
 				"walls": [
-					[128, 320, 704, 20, "t"],
-					[128, 186, 704, 20, "i"],
+					[128, 300, 704, 20, "t"],
+					[128, 176, 704, 20, "i"],
 				],
 				"pillars": [[260, 444, 22, 22], [678, 444, 22, 22]],
 				"lanterns": [[380, 448], [580, 448], [380, 128], [580, 128]],
 				"trees": [[94, 460, "willow"], [860, 110, "pine"]],
-				"artifacts": [["well", 480, 404]],
+				"artifacts": [["well_orb", 480, 486]],
 				"extra": {},
 			}
 		13: # 十字水鏡（雙法耦合：鏡月 × 坐井陶壁）
@@ -214,7 +214,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"walls": [[320, 132, 320, 18, "t"]], "pillars": [[318, 476, 22, 22], [620, 476, 22, 22]],
 				"lanterns": [[340, 424], [620, 424], [360, 134], [600, 134]],
 				"trees": [[126, 440, "willow"], [830, 112, "plum"]],
-				"artifacts": [["mirror_stone", 424, 434], ["well", 536, 434]],
+				"artifacts": [["flower", 424, 434]],
 				"extra": {},
 			}
 		14: # 陰陽鑿門 (yin_yang)
@@ -225,17 +225,17 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"walls": [], "pillars": [[278, 476, 22, 22], [660, 476, 22, 22]],
 				"lanterns": [[360, 428], [600, 428], [360, 134], [600, 134]],
 				"trees": [[128, 456, "pine"], [824, 118, "pine"]],
-				"artifacts": [["yin_yang_tile", 412, 456]],
+				"artifacts": [["taiji", 412, 456]],
 				"extra": {
-					"wu_rects": [[390, 140, 180, 284], [140, 232, 260, 96]],
+					"wu_rects": [[40, 166, 880, 232]],
 					"thresholds": [[432, 384, 96, 62], [432, 118, 96, 62]],
 				},
 			}
-		15: # 雙陽連峰 (leaf_blind)
+		15: # 雙陽連峰（雙法耦合：一葉障目 × 鏡影遮山）
 			return {
 				"v": 1, "mode": "leaf_blind", "title": "雙陽連峰", "quote": "", "author": "Official",
 				"theme_cid": 5, "start": [480, 468], "goal": [480, 96], "secret": [772, 280],
-				"floors": [[280, 422, 400, 86], [280, 244, 400, 86], [280, 48, 400, 102], [724, 244, 96, 86]],
+				"floors": [[280, 422, 400, 86], [280, 48, 400, 282], [724, 244, 96, 86]],
 				"walls": [], "pillars": [[296, 476, 22, 22], [642, 476, 22, 22]],
 				"lanterns": [[360, 434], [600, 434], [360, 134], [600, 134]],
 				"trees": [[122, 444, "plum"], [834, 444, "pine"]],
@@ -267,10 +267,10 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"walls": [], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
 				"lanterns": [[360, 436], [600, 436], [360, 134], [600, 134]],
 				"trees": [[122, 448, "willow"], [830, 448, "willow"]],
-				"artifacts": [["tide_pier", 424, 456]],
+				"artifacts": [["pier", 424, 456]],
 				"extra": {
-					"low_tide_floors": [[412, 326, 136, 104], [412, 144, 136, 86]],
-					"high_tide_rafts": [[412, 222, 136, 112]],
+					"low_tide_floors": [[412, 316, 136, 114], [412, 144, 136, 98]],
+					"high_tide_rafts": [[412, 214, 136, 130]],
 				},
 			}
 		18: # 雙影連閘 (split_unite)
@@ -281,7 +281,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"walls": [], "pillars": [[162, 476, 22, 22], [776, 476, 22, 22]],
 				"lanterns": [[360, 444], [600, 444], [360, 134], [600, 134]],
 				"trees": [[94, 452, "pine"], [860, 114, "plum"]],
-				"artifacts": [],
+				"artifacts": [["censer", 240, 420], ["censer", 720, 420]],
 				"extra": {
 					"divider_walls": [[471, 210, 18, 178]],
 					"gate_rect": [144, 152, 672, 20],
@@ -303,7 +303,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					"star_gate_blocker": [360, 180, 240, 18],
 				},
 			}
-		_: # 20: 萬象歸一・極境（四重耦合：方圓 × 天鏡 × 坐井陶壁）
+		_: # 20: 萬象歸一・極境（三合天鏡 × 陶青雙壁）
 			return {
 				"v": 1, "mode": "grand_synthesis", "title": "萬象歸一・極境", "quote": "", "author": "Official",
 				"theme_cid": 10, "start": [480, 466], "goal": [480, 96], "secret": [182, 118],
@@ -311,6 +311,6 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"walls": [[320, 132, 320, 18, "t"]], "pillars": [[298, 476, 22, 22], [640, 476, 22, 22]],
 				"lanterns": [[360, 428], [600, 428], [360, 134], [600, 134]],
 				"trees": [[122, 454, "plum"], [832, 454, "pine"]],
-				"artifacts": [["gui", 364, 454], ["ju", 596, 454], ["mirror_stone", 448, 438], ["well", 516, 438]],
+				"artifacts": [["gui", 374, 454], ["ju", 586, 454]],
 				"extra": {},
 			}
