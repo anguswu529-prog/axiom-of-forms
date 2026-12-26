@@ -1614,13 +1614,13 @@ func _build_settings_page() -> void:
 	sv.add_child(_corrupt_save_banner)
 
 	# 0. 語系設定（繁體中文 / English / 日本語 / 简体中文）
-	_chip_loc_tw = UiStyleKit.make_seal_chip("繁中", true, 8)
+	_chip_loc_tw = UiStyleKit.make_seal_chip("繁中", true, 7)
 	_chip_loc_tw.pressed.connect(func(): GameState.set_locale("zh_TW"); _refresh_settings_ui())
-	_chip_loc_en = UiStyleKit.make_seal_chip("EN", false, 8)
+	_chip_loc_en = UiStyleKit.make_seal_chip("EN", false, 7)
 	_chip_loc_en.pressed.connect(func(): GameState.set_locale("en"); _refresh_settings_ui())
-	_chip_loc_ja = UiStyleKit.make_seal_chip("日本語", false, 8)
+	_chip_loc_ja = UiStyleKit.make_seal_chip("日本語", false, 7)
 	_chip_loc_ja.pressed.connect(func(): GameState.set_locale("ja"); _refresh_settings_ui())
-	_chip_loc_cn = UiStyleKit.make_seal_chip("简中", false, 8)
+	_chip_loc_cn = UiStyleKit.make_seal_chip("简中", false, 7)
 	_chip_loc_cn.pressed.connect(func(): GameState.set_locale("zh_CN"); _refresh_settings_ui())
 	_add_setting_row(sv, "語言／Language", "即時切換繁體中文、English、日本語與简体中文", [_chip_loc_tw, _chip_loc_en, _chip_loc_ja, _chip_loc_cn], func():
 		GameState.cycle_locale()
@@ -1628,11 +1628,11 @@ func _build_settings_page() -> void:
 	)
 
 	# 1. 顯示模式（支援 Alt+Enter / F11 即時切換）
-	_chip_disp_win = UiStyleKit.make_seal_chip("視窗", true, 10)
+	_chip_disp_win = UiStyleKit.make_seal_chip("視窗", true, 8)
 	_chip_disp_win.pressed.connect(func(): GameState.set_display_mode("windowed"); _refresh_settings_ui())
-	_chip_disp_border = UiStyleKit.make_seal_chip("無邊框", false, 10)
+	_chip_disp_border = UiStyleKit.make_seal_chip("無邊框", false, 8)
 	_chip_disp_border.pressed.connect(func(): GameState.set_display_mode("borderless"); _refresh_settings_ui())
-	_chip_disp_full = UiStyleKit.make_seal_chip("全螢幕", false, 10)
+	_chip_disp_full = UiStyleKit.make_seal_chip("全螢幕", false, 8)
 	_chip_disp_full.pressed.connect(func(): GameState.set_display_mode("fullscreen"); _refresh_settings_ui())
 	_add_setting_row(sv, "顯示模式（Alt+Enter）", "自由切換視窗化、無邊框視窗與獨佔全螢幕", [_chip_disp_win, _chip_disp_border, _chip_disp_full], func():
 		GameState.cycle_display_mode_all()
@@ -1854,13 +1854,16 @@ func _add_setting_row(sv: VBoxContainer, title_txt: String, sub_txt: String, chi
 
 func _make_setting_card(title_txt: String, sub_txt: String, chips: Array[Button]) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10, 6, 10))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8, 6, 10))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.custom_minimum_size = Vector2(180, 0)
 	info.add_theme_constant_override("separation", 2)
 	var tl := Label.new()
 	tl.text = LocKit.tr_text(title_txt)

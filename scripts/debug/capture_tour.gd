@@ -652,6 +652,27 @@ static func run_v22_tour(main_ctrl: Node, raw_out_dir: String) -> void:
 	await _wait_frames(tree, 6)
 	await _snap(vp, out_dir.path_join("04_zh_ch15_mirror_leaf.png"))
 
+	# 5. Japanese Locale Title & Settings verification (zero tofu glyphs)
+	GameState.locale = "ja"
+	LocKit.set_locale("ja")
+	GameState.settings_changed.emit()
+	main_ctrl.call("enter_title_screen")
+	title_ui.show_settings()
+	title_ui.snap_transitions_now()
+	world.set_side_pan(272.0, true, 0.67)
+	world.snap_visuals_now()
+	main_ctrl.call("sync_sky_and_atmosphere")
+	await _wait_frames(tree, 6)
+	await _snap(vp, out_dir.path_join("05_ja_settings_drawer.png"))
+
+	# 6. Japanese Locale Ch20 Finale (Apex of All Forms)
+	main_ctrl.call("start_chapter", 20)
+	world.snap_visuals_now()
+	hud.snap_hud_now(false)
+	main_ctrl.call("sync_sky_and_atmosphere")
+	await _wait_frames(tree, 6)
+	await _snap(vp, out_dir.path_join("06_ja_ch20_finale.png"))
+
 	GameState.locale = orig_loc
 	LocKit.set_locale(orig_loc)
 	GameState.rule_hint_mode = orig_hint
