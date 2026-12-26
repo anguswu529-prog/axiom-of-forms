@@ -282,14 +282,14 @@ static func _build_blueprint(cid: int) -> Dictionary:
 		18: # 雙影連閘 (split_unite)
 			return {
 				"v": 1, "mode": "split_unite", "title": "雙影連閘", "quote": "", "author": "Official",
-				"theme_cid": 8, "start": [480, 466], "goal": [480, 96], "secret": [196, 98],
+				"theme_cid": 8, "start": [320, 466], "goal": [480, 96], "secret": [196, 98],
 				"floors": [[144, 48, 672, 460]],
 				"walls": [], "pillars": [[162, 476, 22, 22], [776, 476, 22, 22]],
 				"lanterns": [[360, 444], [600, 444], [360, 134], [600, 134]],
 				"trees": [[94, 452, "pine"], [860, 114, "plum"]],
-				"artifacts": [["censer", 240, 420], ["censer", 720, 420]],
+				"artifacts": [["censer", 240, 420], ["censer", 648, 420]],
 				"extra": {
-					"divider_walls": [[471, 210, 18, 178]],
+					"divider_walls": [[471, 152, 18, 356]],
 					"gate_rect": [144, 152, 672, 20],
 					"plates": [[312, 296], [648, 296]],
 				},

@@ -1648,12 +1648,16 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(SpatialRules.perform_primary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, Vector2(480, 206)), "Act2 Ch17 drop pier & step onto pier"): return false
 	if not _chk(SpatialRules.perform_secondary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, Vector2(480, 96)) and bool(st17["cleared"]), "Act2 Ch17 zero-cheat clear"): return false
 
-	# Ch18 (split_unite): place west censer on west plate (312,296), cross south, place east censer on east plate (648,296) -> permanently latches gate_open, walk to goal
+	# Ch18 (split_unite): anti-0-Q check (full glass divider blocks east court without Q split+unite), then place west censer, Q->Q across divider to east court, place east censer to latch gate_open & reach goal!
 	var lv18 := CourtyardLevels.get_level(18)
+	var st18_nq := SpatialRules.create_initial_state(lv18)
+	if not _chk(not _flood_can_touch(lv18, st18_nq, Vector2(648, 420), 28.0, 8.0), "Act2 Ch18 anti-0-Q divider seals east court"): return false
 	var st18 := SpatialRules.create_initial_state(lv18)
 	if not _chk(_walk_to(lv18, st18, Vector2(240, 420)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 pick west censer"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(312, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 place west censer on west plate"): return false
-	if not _chk(_walk_to(lv18, st18, Vector2(312, 436)) and _walk_to(lv18, st18, Vector2(720, 420)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 pick east censer"): return false
+	if not _chk(_walk_to(lv18, st18, Vector2(312, 420)), "Act2 Ch18 align empty-handed for Q->Q across glass divider"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv18, st18)["ok"] and SpatialRules.perform_secondary_action(lv18, st18)["ok"], "Act2 Ch18 Q split & unite to east court"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv18, st18)["ok"], "Act2 Ch18 pick east censer"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(648, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"] and bool(st18["gate_open"]), "Act2 Ch18 place east censer latches gate_open"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(648, 120)) and _walk_to(lv18, st18, Vector2(480, 96)) and bool(st18["cleared"]), "Act2 Ch18 zero-cheat clear"): return false
 
@@ -1945,14 +1949,15 @@ func _audit_act2_secret_steles() -> bool:
 	if not _chk(SpatialRules.perform_secondary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, Vector2(544, 276)), "Ch17 stele high tide east raft rim"): return false
 	if not _chk(SpatialRules.perform_secondary_action(lv17, st17)["ok"] and _walk_to(lv17, st17, p17), "Ch17 stele low tide east reef", str(st17["player_pos"])): return false
 
-	# Ch18: latch gate_open -> walk west to (196,98)
+	# Ch18: place west censer -> Q->Q across glass divider -> place east censer latches gate_open -> walk west to (196,98)
 	var lv18 := CourtyardLevels.get_level(18)
 	var st18 := SpatialRules.create_initial_state(lv18)
 	var p18: Vector2 = lv18["secret_stele"]["pos"]
 	if not _chk(not _flood_can_touch(lv18, st18, p18, 28.0, 8.0), "Ch18 stele anti-freebie"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(240, 420)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Ch18 stele pick w"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(312, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Ch18 stele drop w"): return false
-	if not _chk(_walk_to(lv18, st18, Vector2(312, 436)) and _walk_to(lv18, st18, Vector2(720, 420)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Ch18 stele pick e"): return false
+	if not _chk(_walk_to(lv18, st18, Vector2(312, 420)) and SpatialRules.perform_secondary_action(lv18, st18)["ok"] and SpatialRules.perform_secondary_action(lv18, st18)["ok"], "Ch18 stele Q->Q east"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv18, st18)["ok"], "Ch18 stele pick e"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(648, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"], "Ch18 stele drop e"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(648, 98)) and _walk_to(lv18, st18, p18), "Ch18 stele zero-cheat walk", str(st18["player_pos"])): return false
 
