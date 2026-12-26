@@ -381,9 +381,10 @@ func _pause_to_drawer() -> void:
 		forge_ui.hide_forge()
 	var lv := world.get_active_level()
 	var active_cid := int(lv.get("id", 1))
-	var lbl := "%s・《%s》" % [str(lv.get("chapter_zh", "第一境")), str(lv.get("title", ""))]
+	var loc_t := LocKit.get_chapter_text(active_cid, "title", str(lv.get("title", "")))
+	var lbl := ("Realm %d · %s" % [active_cid, loc_t]) if GameState.locale == "en" else ("%s・《%s》" % [str(lv.get("chapter_zh", "第一境")), loc_t])
 	if bool(world.wstate.get("summit_reached", false)):
-		lbl = "雲頂藏經閣"
+		lbl = LocKit.tr_text("雲頂藏經閣")
 	title_ui.set_paused_context(true, lbl)
 	title_ui.show_chapters()
 	if title_ui.has_method("focus_chapter_row"):
@@ -481,7 +482,7 @@ func _on_chapter_cleared_seamless(lv: Dictionary, actions: int) -> void:
 		PlaytestTelemetry.record_clear(cid, actions)
 		PlaytestTelemetry.save_report()
 	GameState.evaluate_campaign_achievements(CourtyardLevels.get_all_levels())
-	var whisper: String = str(CHAPTER_WHISPERS.get(cid, "北門雲橋已開，循雲光前行即可。"))
+	var whisper: String = LocKit.tr_text(str(CHAPTER_WHISPERS.get(cid, "北門雲橋已開，循雲光前行即可。")))
 	if GameState.is_demo_build() and cid >= GameState.DEMO_MAX_CHAPTER:
 		hud.show_seamless_banner(
 			"試",
@@ -491,14 +492,19 @@ func _on_chapter_cleared_seamless(lv: Dictionary, actions: int) -> void:
 		)
 		hud.update_state(lv, world.get_active_state(), "")
 		return
-	var next_desc := "循雲橋直登雲頂" if cid >= GameState.TOTAL_CHAPTERS else "北門雲橋已開"
+	var next_desc := LocKit.tr_text("循雲橋直登雲頂" if cid >= GameState.TOTAL_CHAPTERS else "北門雲橋已開")
 	var sub_txt := whisper
 	if GameState.show_par_challenge:
 		var rated := GameState.rate_actions(actions, par_n)
-		sub_txt = "%s（%s｜%d 步／基準 %d）" % [whisper, str(rated["title"]), actions, par_n]
+		var r_title := LocKit.tr_text(str(rated["title"]))
+		if GameState.locale == "en":
+			sub_txt = "%s (%s · %d/%d)" % [whisper, r_title, actions, par_n]
+		else:
+			sub_txt = "%s（%s｜%d 步／基準 %d）" % [whisper, r_title, actions, par_n]
+	var loc_clr_t := LocKit.get_chapter_text(cid, "title", str(lv["title"]))
 	hud.show_seamless_banner(
 		str(lv["seal_char"]),
-		"《%s》・%s" % [lv["title"], next_desc],
+		("%s · %s" % [loc_clr_t, next_desc]) if GameState.locale == "en" else ("《%s》・%s" % [loc_clr_t, next_desc]),
 		sub_txt,
 		4.6
 	)
@@ -509,7 +515,7 @@ func _on_secret_stele_discovered(lv: Dictionary, stele: Dictionary) -> void:
 	if bool(lv.get("is_custom", false)):
 		hud.show_seamless_banner(
 			"頁",
-			"尋得自造隱藏殘頁・%s" % str(stele.get("title", "工坊《殘頁》")),
+			"%s · %s" % [LocKit.tr_text("尋得自造隱藏殘頁"), str(stele.get("title", ""))],
 			str(stele.get("line", "")),
 			4.6
 		)
@@ -517,7 +523,7 @@ func _on_secret_stele_discovered(lv: Dictionary, stele: Dictionary) -> void:
 	GameState.evaluate_campaign_achievements(CourtyardLevels.get_all_levels())
 	hud.show_seamless_banner(
 		"頁",
-		"尋得隱藏殘頁・%s（%d／%d）" % [str(stele.get("title", "")), GameState.get_secrets_count(), GameState.TOTAL_CHAPTERS],
+		"%s (%d/%d)" % [LocKit.tr_text("尋得隱藏殘頁"), GameState.get_secrets_count(), GameState.TOTAL_CHAPTERS],
 		str(stele.get("line", "")),
 		4.8
 	)
@@ -525,10 +531,13 @@ func _on_secret_stele_discovered(lv: Dictionary, stele: Dictionary) -> void:
 
 func _on_achievement_unlocked(ach: Dictionary) -> void:
 	if _mode == "playing" and hud != null and hud.visible and not hud.is_banner_active():
+		var aid := str(ach.get("id", ""))
+		var at := LocKit.get_achievement_text(aid, "title", str(ach.get("title", "")))
+		var ad := LocKit.get_achievement_text(aid, "desc", str(ach.get("desc", "")))
 		hud.show_seamless_banner(
 			str(ach.get("seal", "印")),
-			"獲得文境印鑑・《%s》" % str(ach.get("title", "")),
-			str(ach.get("desc", "")),
+			"%s · %s" % [LocKit.tr_text("獲得文境印鑑"), at],
+			ad,
 			3.8
 		)
 

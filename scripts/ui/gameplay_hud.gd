@@ -71,12 +71,18 @@ var _banner_timer: float = 0.0
 var _banner_duration: float = 4.6
 
 var _hint_overlay: PanelContainer
+var _hint_title: Label
+var _btn_hint_next: Button
 var _hint_body: Label
 var _btn_more_hint: Button
+var _btn_close_hint: Button
 
 var _epilogue_overlay: Control
+var _epilogue_title: Label
 var _epilogue_stats: Label
 var _epilogue_true_panel: PanelContainer
+var _epilogue_true_lbl: Label
+var _epilogue_cred: Label
 var _btn_epilogue_stay: Button
 var _btn_epilogue_challenge: Button
 var _btn_epilogue_home: Button
@@ -98,9 +104,12 @@ func _ready() -> void:
 
 func _on_settings_changed() -> void:
 	_last_hud_sig = ""
+	_last_colophon_sig = ""
 	_apply_font_scale_live()
+	_apply_input_device_prompts()
 	_apply_rule_hint_visibility()
 	if not _level.is_empty():
+		_apply_colophon_content(_level)
 		_sync_par_and_badge_visibility()
 
 
@@ -172,6 +181,14 @@ func _apply_input_device_prompts() -> void:
 		_set_shortcut_key(_btn_epilogue_challenge, "Y" if gp else "C", LocKit.tr_text("挑戰未達妙手之境"), false)
 	if _btn_epilogue_home != null:
 		_set_shortcut_key(_btn_epilogue_home, "A" if gp else "Enter", LocKit.tr_text("歸返主標題"), true)
+	if _hint_title != null:
+		_hint_title.text = LocKit.tr_text("題意三階點撥")
+	if _btn_hint_next != null:
+		_set_shortcut_key(_btn_hint_next, "Y" if gp else "H", LocKit.tr_text("下一階／收起"), false)
+	if _btn_close_hint != null:
+		_btn_close_hint.text = LocKit.tr_text("收起")
+	if _lbl_rule_tag != null:
+		_lbl_rule_tag.text = LocKit.tr_text("本境法則｜")
 
 
 func set_speedrun_display(active: bool, elapsed_ms: int) -> void:
@@ -265,7 +282,7 @@ func bind_level(lv: Dictionary) -> void:
 	visible = true
 	_hud_chrome.visible = true
 	_set_extra_keycaps_visible(true)
-	_lbl_move_desc.text = "移動"
+	_lbl_move_desc.text = LocKit.tr_text("移動")
 	UiStyleKit.apply_transparent_keycap_style(_cap_move, false, false)
 	_hint_overlay.visible = false
 	_epilogue_overlay.visible = false
@@ -281,7 +298,12 @@ func bind_level(lv: Dictionary) -> void:
 	_lbl_status.text = ""
 	_lbl_status.visible = false
 	_status_timer = 0.0
-	_lbl_actions.text = "步數 0 ／ 基準 %d" % par_n
+	if GameState.locale == "en":
+		_lbl_actions.text = "Steps 0 / Par %d" % par_n
+	elif GameState.locale == "ja":
+		_lbl_actions.text = "手数 0 ／ 基準 %d" % par_n
+	else:
+		_lbl_actions.text = "步數 0 ／ 基準 %d" % par_n
 	_lbl_actions.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
 	_colophon_hold_timer = 0.0 if is_custom else 4.2
 	_sync_par_and_badge_visibility()
@@ -438,19 +460,19 @@ func set_summit_mode(enabled: bool) -> void:
 	if enabled:
 		clear_banner()
 		snap_hud_now()
-		_lbl_chapter.text = "終章・雲頂藏經閣　《文境・方圓》"
-		_lbl_poem.text = "「十境俱通，方圓自成。」"
-		_lbl_rule.text = "十卷散墨重歸雲頂，步入中央登高壇封存全卷。"
-		_lbl_status.text = "十境俱通，晨曦雲海豁然開朗。"
-		_lbl_state_badge.text = "雲頂登高台・十象合璧"
+		_lbl_chapter.text = LocKit.tr_text("終章・雲頂藏經閣　《文境・方圓》")
+		_lbl_poem.text = LocKit.tr_text("「十境俱通，方圓自成。」")
+		_lbl_rule.text = LocKit.tr_text("十卷散墨重歸雲頂，步入中央登高壇封存全卷。")
+		_lbl_status.text = LocKit.tr_text("十境俱通，晨曦雲海豁然開朗。")
+		_lbl_state_badge.text = LocKit.tr_text("雲頂登高台・十象合璧")
 		_lbl_actions.text = ""
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, true)
-		_lbl_move_desc.text = "步入登高壇"
+		_lbl_move_desc.text = LocKit.tr_text("步入登高壇")
 		_set_extra_keycaps_visible(false)
 	else:
 		_last_colophon_sig = ""
 		_last_hud_sig = ""
-		_lbl_move_desc.text = "移動"
+		_lbl_move_desc.text = LocKit.tr_text("移動")
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, false)
 		_set_extra_keycaps_visible(true)
 		if not _level.is_empty():
@@ -526,16 +548,28 @@ func _art_display_name(art: Dictionary) -> String:
 	var aid: String = str(art.get("id", ""))
 	match aid:
 		"gui":
-			return "青銅圓規"
+			return LocKit.tr_text("青銅圓規")
 		"ju":
-			return "鎏金曲尺"
+			return LocKit.tr_text("鎏金曲尺")
 		"well_orb":
-			return "井心玉樞"
+			return LocKit.tr_text("井心玉樞")
+		"flower":
+			return LocKit.tr_text("鏡月花")
+		"taiji":
+			return LocKit.tr_text("太極石")
+		"leaf":
+			return LocKit.tr_text("青葉")
+		"pylon":
+			return LocKit.tr_text("曲徑柱")
+		"pier":
+			return LocKit.tr_text("潮汐石")
+		"censer":
+			return LocKit.tr_text("鎮門爐")
 		_:
 			var raw: String = str(art.get("label", "器物"))
 			for suf in ["・甲", "・乙", "・西", "・東", "・陽", "・陰"]:
 				raw = raw.replace(suf, "")
-			return raw
+			return LocKit.tr_text(raw)
 
 
 func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) -> void:
@@ -607,27 +641,27 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 		_lbl_move_desc.text = LocKit.tr_text("移動・北行渡雲橋" if cleared else "移動")
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, cleared)
 
-	var hold_txt := "空手"
+	var hold_txt := LocKit.tr_text("空手")
 	if cid != "":
 		var cart := SpatialRules.find_artifact(state, cid)
 		var cname := _art_display_name(cart)
-		hold_txt = "已執%s" % cname
-		_lbl_space_desc.text = "安放・%s" % cname
+		hold_txt = "%s%s" % [LocKit.tr_text("已執"), cname]
+		_lbl_space_desc.text = "%s%s" % [LocKit.tr_text("安放・"), cname]
 		_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 		UiStyleKit.apply_jade_keycap_style(_cap_space, true)
 	elif has_artifacts:
 		if not pickable.is_empty():
 			var pname := _art_display_name(pickable)
-			_lbl_space_desc.text = "執起・%s" % pname
+			_lbl_space_desc.text = "%s%s" % [LocKit.tr_text("執起・"), pname]
 			_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 			UiStyleKit.apply_jade_keycap_style(_cap_space, true)
 		else:
 			if not near_blk.is_empty():
-				_lbl_space_desc.text = "移步可執起"
+				_lbl_space_desc.text = LocKit.tr_text("移步可執起")
 				_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.INK_SUB)
 				UiStyleKit.apply_jade_keycap_style(_cap_space, false)
 			elif int(state.get("carry_uses", 0)) == 0 and not cleared:
-				_lbl_space_desc.text = "近身執起器物"
+				_lbl_space_desc.text = LocKit.tr_text("近身執起器物")
 				_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 				UiStyleKit.apply_jade_keycap_style(_cap_space, true)
 			else:
@@ -639,82 +673,83 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 		_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.INK)
 		UiStyleKit.apply_jade_keycap_style(_cap_space, false)
 
-	var gate_suffix := "　｜　北門雲橋已通" if cleared else ""
+	var sep_dot := " · " if GameState.locale == "en" else "　｜　"
+	var gate_suffix := ("%s%s" % [sep_dot, LocKit.tr_text("北門雲橋已通")]) if cleared else ""
 	var q_key_name := "X" if GameState.use_gamepad_prompts else "Q"
 	_q_unpressed = int(state.get("q_uses", 0)) == 0 and not cleared
 	_q_ready = true
 
 	match mode:
 		"fang_yuan":
-			var jrot := "斜菱 45°" if bool(state.get("ju_rotated", false)) else ("正方 0°（按 %s 轉 45°）" % q_key_name)
-			var gate := "北門雲橋已通" if cleared else ("方圓已合" if bool(state.get("goal_unlocked", false)) else "方圓待合")
-			_lbl_state_badge.text = "%s　｜　曲尺：%s　｜　%s" % [hold_txt, jrot, gate]
-			_lbl_q_desc.text = "轉正方 0°" if bool(state.get("ju_rotated", false)) else "轉曲尺 45°"
+			var jrot := LocKit.tr_text("斜菱 45°") if bool(state.get("ju_rotated", false)) else LocKit.tr_text("正方 0°")
+			var gate := LocKit.tr_text("北門雲橋已通") if cleared else LocKit.tr_text("方圓已合" if bool(state.get("goal_unlocked", false)) else "方圓待合")
+			_lbl_state_badge.text = "%s%s%s%s%s" % [hold_txt, sep_dot, jrot, sep_dot, gate]
+			_lbl_q_desc.text = LocKit.tr_text("轉正方 0°" if bool(state.get("ju_rotated", false)) else "轉曲尺 45°")
 			_q_ready = true
 		"well_sky":
 			var is_w := bool(state.get("well_wide", false))
-			var wr := "廣視（闊天）" if is_w else "窄觀（窺井）"
-			var orb_st := "玉樞隨身" if cid == "well_orb" else "玉樞定錨"
-			_lbl_state_badge.text = "%s　｜　視域：%s%s" % [orb_st, wr, gate_suffix]
-			_lbl_q_desc.text = "收窄視域" if is_w else "展闊視域"
+			var wr := LocKit.tr_text("廣視（闊天）" if is_w else "窄觀（窺井）")
+			var orb_st := LocKit.tr_text("玉樞隨身" if cid == "well_orb" else "玉樞定錨")
+			_lbl_state_badge.text = "%s%s%s%s" % [orb_st, sep_dot, wr, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("收窄視域" if is_w else "展闊視域")
 			_q_ready = true
 		"mirror_moon":
 			var is_v := str(state.get("mirror_axis", "horizontal")) == "vertical"
-			var ax := "豎鏡（左右映）" if is_v else "橫鏡（上下映）"
-			_lbl_state_badge.text = "%s　｜　%s%s" % [hold_txt, ax, gate_suffix]
-			_lbl_q_desc.text = "轉橫水鏡" if is_v else "轉豎銅鏡"
+			var ax := LocKit.tr_text("豎鏡（左右映）" if is_v else "橫鏡（上下映）")
+			_lbl_state_badge.text = "%s%s%s%s" % [hold_txt, sep_dot, ax, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("轉橫水鏡" if is_v else "轉豎銅鏡")
 			_q_ready = true
 		"yin_yang":
 			var is_wu := str(state.get("polarity", "you")) == "wu"
-			var pol := "反轉態（青石為路）" if is_wu else "常態（素石為路）"
-			var th_hint := ("已立轉樞・可按 %s" % q_key_name) if on_th_cached else ("踏金檻按 %s" % q_key_name)
-			_lbl_state_badge.text = "%s　｜　%s　｜　%s%s" % [hold_txt, pol, th_hint, gate_suffix]
-			_lbl_q_desc.text = "翻轉空間"
+			var pol := LocKit.tr_text("反轉態（青石為路）" if is_wu else "常態（素石為路）")
+			var th_hint := ("%s (%s)" % [LocKit.tr_text("已立轉樞"), q_key_name]) if on_th_cached else ("%s (%s)" % [LocKit.tr_text("踏金檻"), q_key_name])
+			_lbl_state_badge.text = "%s%s%s%s%s%s" % [hold_txt, sep_dot, pol, sep_dot, th_hint, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("翻轉空間")
 			_q_ready = on_th_cached
 		"leaf_blind":
 			var is_west := str(state.get("sun_side", "east")) == "west"
-			var s_txt := "西斜日照" if is_west else "東昇日照"
-			_lbl_state_badge.text = "%s　｜　%s%s" % [hold_txt, s_txt, gate_suffix]
-			_lbl_q_desc.text = "切東昇日" if is_west else "切西斜日"
+			var s_txt := LocKit.tr_text("西斜日照" if is_west else "東昇日照")
+			_lbl_state_badge.text = "%s%s%s%s" % [hold_txt, sep_dot, s_txt, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("切東昇日" if is_west else "切西斜日")
 			_q_ready = true
 		"winding_path":
 			var is_right := float(state.get("curve_sign", 1.0)) < 0.0
-			var c_txt := "右彎東弧" if is_right else "左彎西弧"
-			_lbl_state_badge.text = "%s　｜　曲徑：%s%s" % [hold_txt, c_txt, gate_suffix]
-			_lbl_q_desc.text = "轉左彎西弧" if is_right else "轉右彎東弧"
+			var c_txt := LocKit.tr_text("右彎東弧" if is_right else "左彎西弧")
+			_lbl_state_badge.text = "%s%s%s%s" % [hold_txt, sep_dot, c_txt, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("轉左彎西弧" if is_right else "轉右彎東弧")
 			_q_ready = true
 		"tide_stones":
 			var is_low := bool(state.get("tide_low", false))
-			var t_txt := "退潮（水落石出）" if is_low else "漲潮（浮筏升起）"
-			_lbl_state_badge.text = "%s　｜　%s%s" % [hold_txt, t_txt, gate_suffix]
-			_lbl_q_desc.text = "漲潮" if is_low else "退潮"
+			var t_txt := LocKit.tr_text("退潮（水落石出）" if is_low else "漲潮（浮筏升起）")
+			_lbl_state_badge.text = "%s%s%s%s" % [hold_txt, sep_dot, t_txt, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("漲潮" if is_low else "退潮")
 			_q_ready = true
 		"split_unite":
 			var is_split := bool(state.get("split_active", false))
-			var sp_txt := "分影同行中" if is_split else "真身合一"
-			var g_txt := "北門已開" if g_open_cached else "雙樞待鎮"
-			_lbl_state_badge.text = "%s　｜　%s　｜　%s%s" % [hold_txt, sp_txt, g_txt, gate_suffix]
-			_lbl_q_desc.text = "合二為一" if is_split else "一分為二"
+			var sp_txt := LocKit.tr_text("分影同行中" if is_split else "真身合一")
+			var g_txt := LocKit.tr_text("北門已開" if g_open_cached else "雙樞待鎮")
+			_lbl_state_badge.text = "%s%s%s%s%s%s" % [hold_txt, sep_dot, sp_txt, sep_dot, g_txt, gate_suffix]
+			_lbl_q_desc.text = LocKit.tr_text("合二為一" if is_split else "一分為二")
 			_q_ready = true
 		"wormhole_fold":
 			var has_sun := bool(state.get("has_sun", false))
 			var has_moon := bool(state.get("has_moon", false))
-			var ring_txt := "雙環已聯" if (has_sun and has_moon) else ("陽環已定" if has_sun else "未設玉環")
+			var ring_txt := LocKit.tr_text("雙環已聯" if (has_sun and has_moon) else ("陽環已定" if has_sun else "未設玉環"))
 			_lbl_state_badge.text = "%s%s" % [ring_txt, gate_suffix]
-			_lbl_space_desc.text = "重設陽環" if has_sun else "定暖陽環"
+			_lbl_space_desc.text = LocKit.tr_text("重設陽環" if has_sun else "定暖陽環")
 			_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP if not has_sun else UiStyleKit.INK)
 			UiStyleKit.apply_jade_keycap_style(_cap_space, not has_sun)
 			if bool(recast_cached.get("recast", false)):
-				_lbl_q_desc.text = "投新月環"
+				_lbl_q_desc.text = LocKit.tr_text("投新月環")
 				_q_ready = true
 			else:
-				_lbl_q_desc.text = "縮地摺疊" if on_ring_cached else "投清月環"
+				_lbl_q_desc.text = LocKit.tr_text("縮地摺疊" if on_ring_cached else "投清月環")
 				_q_ready = on_ring_cached or bool(cast_cached.get("valid", false))
 		"grand_synthesis":
-			var jrot2 := "45°・橫天鏡" if bool(state.get("ju_rotated", false)) else "0°・豎天鏡"
-			var gate2 := "雲頂雲橋已通" if cleared else ("萬象歸一" if bool(state.get("goal_unlocked", false)) else "方圓待合")
-			_lbl_state_badge.text = "%s　｜　%s　｜　%s" % [hold_txt, jrot2, gate2]
-			_lbl_q_desc.text = "轉尺切豎鏡" if bool(state.get("ju_rotated", false)) else "轉尺切橫鏡"
+			var jrot2 := LocKit.tr_text("45°・橫天鏡" if bool(state.get("ju_rotated", false)) else "0°・豎天鏡")
+			var gate2 := LocKit.tr_text("雲頂雲橋已通") if cleared else LocKit.tr_text("萬象歸一" if bool(state.get("goal_unlocked", false)) else "方圓待合")
+			_lbl_state_badge.text = "%s%s%s%s%s" % [hold_txt, sep_dot, jrot2, sep_dot, gate2]
+			_lbl_q_desc.text = LocKit.tr_text("轉尺切豎鏡" if bool(state.get("ju_rotated", false)) else "轉尺切橫鏡")
 			_q_ready = true
 
 	_refresh_q_keycap_pulse()
@@ -739,6 +774,12 @@ func show_epilogue(total_actions: int, master_count: int = 0) -> void:
 		_epilogue_true_panel.visible = sec_cnt >= GameState.TOTAL_CHAPTERS
 	if _btn_epilogue_challenge != null:
 		_btn_epilogue_challenge.visible = GameState.show_par_challenge and master_count < GameState.TOTAL_CHAPTERS
+	if _epilogue_title != null:
+		_epilogue_title.text = LocKit.tr_text("十境俱通・方圓自成")
+	if _epilogue_true_lbl != null:
+		_epilogue_true_lbl.text = LocKit.tr_text("◆ 十頁合卷・師長回信：「風並未吹散手札——是我將十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」")
+	if _epilogue_cred != null:
+		_epilogue_cred.text = LocKit.tr_text("《文境・方圓》AXIOM OF FORMS　｜　原創東方幾何空間解謎・感謝一路同行")
 	_apply_input_device_prompts()
 	_epilogue_overlay.visible = true
 
@@ -1109,14 +1150,15 @@ func _build_hint_overlay() -> void:
 	_hint_overlay.add_child(v)
 
 	var head := HBoxContainer.new()
-	var ht := Label.new()
-	ht.text = "題意三階點撥"
-	ht.add_theme_font_override("font", FontKit.kai())
-	ht.add_theme_font_size_override("font_size", 18)
-	ht.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
-	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(ht)
-	head.add_child(UiStyleKit.make_floating_shortcut("H", "下一階／收起", toggle_hint, false))
+	_hint_title = Label.new()
+	_hint_title.text = LocKit.tr_text("題意三階點撥")
+	_hint_title.add_theme_font_override("font", FontKit.kai())
+	_hint_title.add_theme_font_size_override("font_size", 18)
+	_hint_title.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
+	_hint_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_hint_title)
+	_btn_hint_next = UiStyleKit.make_floating_shortcut("H", LocKit.tr_text("下一階／收起"), toggle_hint, false)
+	head.add_child(_btn_hint_next)
 	v.add_child(head)
 
 	var h_scroll := ScrollContainer.new()
@@ -1145,9 +1187,9 @@ func _build_hint_overlay() -> void:
 		_refresh_hint_text()
 	)
 	foot.add_child(_btn_more_hint)
-	var btn_close_h := UiStyleKit.make_seal_chip("收起", false)
-	btn_close_h.pressed.connect(func(): _hint_overlay.visible = false)
-	foot.add_child(btn_close_h)
+	_btn_close_hint = UiStyleKit.make_seal_chip(LocKit.tr_text("收起"), false)
+	_btn_close_hint.pressed.connect(func(): _hint_overlay.visible = false)
+	foot.add_child(_btn_close_hint)
 	v.add_child(foot)
 
 
@@ -1205,14 +1247,14 @@ func _build_epilogue_overlay() -> void:
 	top_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_epilogue_overlay.add_child(top_band)
 
-	var title := Label.new()
-	title.text = "十境俱通・方圓自成"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", FontKit.kai())
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", UiStyleKit.INK)
-	UiStyleKit.apply_text_halo(title, false, true)
-	top_band.add_child(title)
+	_epilogue_title = Label.new()
+	_epilogue_title.text = LocKit.tr_text("十境俱通・方圓自成")
+	_epilogue_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_epilogue_title.add_theme_font_override("font", FontKit.kai())
+	_epilogue_title.add_theme_font_size_override("font_size", 34)
+	_epilogue_title.add_theme_color_override("font_color", UiStyleKit.INK)
+	UiStyleKit.apply_text_halo(_epilogue_title, false, true)
+	top_band.add_child(_epilogue_title)
 
 	var seal_row := HBoxContainer.new()
 	seal_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1235,10 +1277,10 @@ func _build_epilogue_overlay() -> void:
 	_epilogue_true_panel.visible = false
 	_epilogue_true_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_epilogue_true_panel.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0.985, 0.960, 0.895, 0.88), UiStyleKit.GOLD, 18, 9, 12))
-	var tl_lbl := FontKit.make_label("◆ 十頁合卷・師長回信：「風並未吹散手札——是我將十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」", 12, UiStyleKit.INK, true)
-	tl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_epilogue_true_panel.add_child(tl_lbl)
+	_epilogue_true_lbl = FontKit.make_label(LocKit.tr_text("◆ 十頁合卷・師長回信：「風並未吹散手札——是我將十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」"), 12, UiStyleKit.INK, true)
+	_epilogue_true_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_epilogue_true_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_epilogue_true_panel.add_child(_epilogue_true_lbl)
 	true_wrap.add_child(_epilogue_true_panel)
 	top_band.add_child(true_wrap)
 
@@ -1281,17 +1323,17 @@ func _build_epilogue_overlay() -> void:
 	bot_row.add_child(right_wing)
 
 	# 底部落款製作銘牌（低調典雅，置於最底緣不干擾任何雲橋元素）
-	var cred := FontKit.make_label("《文境・方圓》AXIOM OF FORMS　｜　原創東方幾何空間解謎・感謝一路同行", 11, UiStyleKit.INK_SUB, false)
-	cred.anchor_left = 0.0
-	cred.anchor_right = 1.0
-	cred.anchor_top = 1.0
-	cred.anchor_bottom = 1.0
-	cred.offset_top = -24
-	cred.offset_bottom = -6
-	cred.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cred.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiStyleKit.apply_text_halo(cred, false, false)
-	_epilogue_overlay.add_child(cred)
+	_epilogue_cred = FontKit.make_label(LocKit.tr_text("《文境・方圓》AXIOM OF FORMS　｜　原創東方幾何空間解謎・感謝一路同行"), 11, UiStyleKit.INK_SUB, false)
+	_epilogue_cred.anchor_left = 0.0
+	_epilogue_cred.anchor_right = 1.0
+	_epilogue_cred.anchor_top = 1.0
+	_epilogue_cred.anchor_bottom = 1.0
+	_epilogue_cred.offset_top = -24
+	_epilogue_cred.offset_bottom = -6
+	_epilogue_cred.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_epilogue_cred.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyleKit.apply_text_halo(_epilogue_cred, false, false)
+	_epilogue_overlay.add_child(_epilogue_cred)
 
 
 ## 右側極簡無白底「十境登高微星軸」：十枚星點自下而上（壹至拾）＋妙手雙環耀星＋頂端雲頂菱星，零底框不遮庭院
