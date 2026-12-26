@@ -514,6 +514,18 @@ func reset_active_chapter() -> void:
 	queue_redraw()
 
 
+func _find_visual_state_for_modes(modes: Array[String]) -> Dictionary:
+	var act_lv := get_active_level()
+	if not act_lv.is_empty() and str(act_lv.get("mode", "")) in modes:
+		return get_active_state()
+	for lv_r in streamer.get_resident_levels_array():
+		if str(lv_r.get("mode", "")) in modes:
+			var st_r := streamer.get_state_if_loaded(int(lv_r["id"]))
+			if not st_r.is_empty():
+				return st_r
+	return {}
+
+
 func _sync_visual_params_now() -> void:
 	if custom_mode:
 		var lv_c := get_active_level()
@@ -527,30 +539,27 @@ func _sync_visual_params_now() -> void:
 		_vis_tide_blend = 1.0 if bool(st_c.get("tide_low", false)) else 0.0
 		_vis_split_alpha = 1.0 if bool(st_c.get("split_active", false)) else 0.0
 		return
-	var st1 := streamer.get_state_if_loaded(1)
-	var st10 := streamer.get_state_if_loaded(10)
-	if not st1.is_empty():
-		_vis_ju_rot = PI * 0.25 if bool(st1.get("ju_rotated", false)) else 0.0
-	elif not st10.is_empty():
-		_vis_ju_rot = PI * 0.25 if bool(st10.get("ju_rotated", false)) else 0.0
-	var st2 := streamer.get_state_if_loaded(2)
-	if not st2.is_empty():
-		_vis_well_r = SpatialRules.get_well_radius(st2)
-	var st4 := streamer.get_state_if_loaded(4)
-	if not st4.is_empty():
-		_vis_wu_blend = 1.0 if str(st4.get("polarity", "you")) == "wu" else 0.0
-	var st5 := streamer.get_state_if_loaded(5)
-	if not st5.is_empty():
-		_vis_sun_t = 1.0 if str(st5.get("sun_side", "east")) == "west" else 0.0
-	var st6 := streamer.get_state_if_loaded(6)
-	if not st6.is_empty():
-		_vis_curve_sign = float(st6.get("curve_sign", 1.0))
-	var st7 := streamer.get_state_if_loaded(7)
-	if not st7.is_empty():
-		_vis_tide_blend = 1.0 if bool(st7.get("tide_low", false)) else 0.0
-	var st8 := streamer.get_state_if_loaded(8)
-	if not st8.is_empty():
-		_vis_split_alpha = 1.0 if bool(st8.get("split_active", false)) else 0.0
+	var st_fy := _find_visual_state_for_modes(["fang_yuan", "grand_synthesis"])
+	if not st_fy.is_empty():
+		_vis_ju_rot = PI * 0.25 if bool(st_fy.get("ju_rotated", false)) else 0.0
+	var st_ws := _find_visual_state_for_modes(["well_sky"])
+	if not st_ws.is_empty():
+		_vis_well_r = SpatialRules.get_well_radius(st_ws)
+	var st_yy := _find_visual_state_for_modes(["yin_yang"])
+	if not st_yy.is_empty():
+		_vis_wu_blend = 1.0 if str(st_yy.get("polarity", "you")) == "wu" else 0.0
+	var st_lb := _find_visual_state_for_modes(["leaf_blind"])
+	if not st_lb.is_empty():
+		_vis_sun_t = 1.0 if str(st_lb.get("sun_side", "east")) == "west" else 0.0
+	var st_wp := _find_visual_state_for_modes(["winding_path"])
+	if not st_wp.is_empty():
+		_vis_curve_sign = float(st_wp.get("curve_sign", 1.0))
+	var st_ts := _find_visual_state_for_modes(["tide_stones"])
+	if not st_ts.is_empty():
+		_vis_tide_blend = 1.0 if bool(st_ts.get("tide_low", false)) else 0.0
+	var st_su := _find_visual_state_for_modes(["split_unite"])
+	if not st_su.is_empty():
+		_vis_split_alpha = 1.0 if bool(st_su.get("split_active", false)) else 0.0
 
 
 ## 立即貼齊所有鏡頭與動態空間插值（供轉場或自動化截圖零拖影定位）
@@ -1085,31 +1094,28 @@ func _process(delta: float) -> void:
 		_vis_tide_blend = lerpf(_vis_tide_blend, 1.0 if bool(st_c.get("tide_low", false)) else 0.0, 1.0 - exp(-7.5 * delta))
 		_vis_split_alpha = lerpf(_vis_split_alpha, 1.0 if bool(st_c.get("split_active", false)) else 0.0, 1.0 - exp(-9.5 * delta))
 	else:
-		var st1 := streamer.get_state_if_loaded(1)
-		var st10 := streamer.get_state_if_loaded(10)
-		if not st1.is_empty():
-			_vis_ju_rot = lerpf(_vis_ju_rot, PI * 0.25 if bool(st1.get("ju_rotated", false)) else 0.0, 1.0 - exp(-10.0 * delta))
-		elif not st10.is_empty():
-			_vis_ju_rot = lerpf(_vis_ju_rot, PI * 0.25 if bool(st10.get("ju_rotated", false)) else 0.0, 1.0 - exp(-10.0 * delta))
-		var st2 := streamer.get_state_if_loaded(2)
-		if not st2.is_empty():
-			_vis_well_r = lerpf(_vis_well_r, SpatialRules.get_well_radius(st2), 1.0 - exp(-9.0 * delta))
-		var st4 := streamer.get_state_if_loaded(4)
-		if not st4.is_empty():
-			_vis_wu_blend = lerpf(_vis_wu_blend, 1.0 if str(st4.get("polarity", "you")) == "wu" else 0.0, 1.0 - exp(-8.0 * delta))
-		var st5 := streamer.get_state_if_loaded(5)
-		if not st5.is_empty():
-			var tgt_sun := 1.0 if str(st5.get("sun_side", "east")) == "west" else 0.0
+		var st_fy := _find_visual_state_for_modes(["fang_yuan", "grand_synthesis"])
+		if not st_fy.is_empty():
+			_vis_ju_rot = lerpf(_vis_ju_rot, PI * 0.25 if bool(st_fy.get("ju_rotated", false)) else 0.0, 1.0 - exp(-10.0 * delta))
+		var st_ws := _find_visual_state_for_modes(["well_sky"])
+		if not st_ws.is_empty():
+			_vis_well_r = lerpf(_vis_well_r, SpatialRules.get_well_radius(st_ws), 1.0 - exp(-9.0 * delta))
+		var st_yy := _find_visual_state_for_modes(["yin_yang"])
+		if not st_yy.is_empty():
+			_vis_wu_blend = lerpf(_vis_wu_blend, 1.0 if str(st_yy.get("polarity", "you")) == "wu" else 0.0, 1.0 - exp(-8.0 * delta))
+		var st_lb := _find_visual_state_for_modes(["leaf_blind"])
+		if not st_lb.is_empty():
+			var tgt_sun := 1.0 if str(st_lb.get("sun_side", "east")) == "west" else 0.0
 			_vis_sun_t = lerpf(_vis_sun_t, tgt_sun, 1.0 - exp(-6.8 * delta))
-		var st6 := streamer.get_state_if_loaded(6)
-		if not st6.is_empty():
-			_vis_curve_sign = lerpf(_vis_curve_sign, float(st6.get("curve_sign", 1.0)), 1.0 - exp(-8.2 * delta))
-		var st7 := streamer.get_state_if_loaded(7)
-		if not st7.is_empty():
-			_vis_tide_blend = lerpf(_vis_tide_blend, 1.0 if bool(st7.get("tide_low", false)) else 0.0, 1.0 - exp(-7.5 * delta))
-		var st8 := streamer.get_state_if_loaded(8)
-		if not st8.is_empty():
-			var tgt_sp := 1.0 if bool(st8.get("split_active", false)) else 0.0
+		var st_wp := _find_visual_state_for_modes(["winding_path"])
+		if not st_wp.is_empty():
+			_vis_curve_sign = lerpf(_vis_curve_sign, float(st_wp.get("curve_sign", 1.0)), 1.0 - exp(-8.2 * delta))
+		var st_ts := _find_visual_state_for_modes(["tide_stones"])
+		if not st_ts.is_empty():
+			_vis_tide_blend = lerpf(_vis_tide_blend, 1.0 if bool(st_ts.get("tide_low", false)) else 0.0, 1.0 - exp(-7.5 * delta))
+		var st_su := _find_visual_state_for_modes(["split_unite"])
+		if not st_su.is_empty():
+			var tgt_sp := 1.0 if bool(st_su.get("split_active", false)) else 0.0
 			_vis_split_alpha = lerpf(_vis_split_alpha, tgt_sp, 1.0 - exp(-9.5 * delta))
 
 	if _edge_ripple_t < 1.0:

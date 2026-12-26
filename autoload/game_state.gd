@@ -17,11 +17,11 @@ static func get_playable_max_chapter() -> int:
 
 const ACHIEVEMENT_DEFS: Array[Dictionary] = [
 	{"id": "first_step", "seal": "初", "title": "初入方圓", "desc": "首度通關任意一境"},
-	{"id": "half_journey", "seal": "半", "title": "涉水過半", "desc": "通關主線五座境域"},
-	{"id": "summit_ascend", "seal": "頂", "title": "雲頂登臨", "desc": "全通十境並步上雲頂書閣"},
-	{"id": "all_masters", "seal": "妙", "title": "天工妙手", "desc": "主線全十境皆達基準步數"},
+	{"id": "half_journey", "seal": "半", "title": "涉水過半", "desc": "通關主線半數境域"},
+	{"id": "summit_ascend", "seal": "頂", "title": "雲頂登臨", "desc": "全通主線並步上雲頂書閣"},
+	{"id": "all_masters", "seal": "妙", "title": "天工妙手", "desc": "主線全境皆達基準步數"},
 	{"id": "first_secret", "seal": "頁", "title": "殘頁初見", "desc": "尋獲首頁隱藏殘頁墨碑"},
-	{"id": "all_secrets", "seal": "全", "title": "十頁合卷", "desc": "收齊十境全數隱藏殘頁"},
+	{"id": "all_secrets", "seal": "全", "title": "合卷大成", "desc": "收齊主線全數隱藏殘頁"},
 	{"id": "zero_undo_clear", "seal": "定", "title": "落子無悔", "desc": "單境零悔步一次通關"},
 	{"id": "speedrunner", "seal": "疾", "title": "行雲流水", "desc": "以十境速通計時模式登頂"},
 	{"id": "forge_creator", "seal": "造", "title": "初試造景", "desc": "自訂庭院並完成作者自證"},
@@ -273,7 +273,7 @@ func mark_chapter_cleared(chapter_id: int, actions: int, undo_used: bool = true)
 	if chapter_id < TOTAL_CHAPTERS:
 		unlocked_max = maxi(unlocked_max, chapter_id + 1)
 	unlock_achievement("first_step", false)
-	if get_cleared_count() >= 5:
+	if get_cleared_count() >= int(TOTAL_CHAPTERS / 2):
 		unlock_achievement("half_journey", false)
 	if not undo_used:
 		unlock_achievement("zero_undo_clear", false)
@@ -496,7 +496,7 @@ func get_achievements_count() -> int:
 func evaluate_campaign_achievements(all_levels: Array) -> void:
 	if get_cleared_count() >= 1:
 		unlock_achievement("first_step", false)
-	if get_cleared_count() >= 5:
+	if get_cleared_count() >= int(TOTAL_CHAPTERS / 2):
 		unlock_achievement("half_journey", false)
 	if get_master_count(all_levels) >= TOTAL_CHAPTERS:
 		unlock_achievement("all_masters", false)
