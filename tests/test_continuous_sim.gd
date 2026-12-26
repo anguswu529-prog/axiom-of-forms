@@ -1704,6 +1704,22 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 					return false
 	LocKit.set_locale("zh_TW")
 
+	# 4b) Strict 4-locale dictionary parity & zero-CJK-leakage in English gate
+	var en_keys := LocKit._UI_EN.keys()
+	var ja_keys := LocKit._UI_JA.keys()
+	var cn_keys := LocKit._UI_ZH_CN.keys()
+	if not _chk(en_keys.size() == ja_keys.size() and en_keys.size() == cn_keys.size(), "v224 i18n dictionary parity EN=%d JA=%d CN=%d" % [en_keys.size(), ja_keys.size(), cn_keys.size()]):
+		return false
+	for k_i18n in en_keys:
+		var ks := str(k_i18n)
+		if not _chk(LocKit._UI_JA.has(ks) and LocKit._UI_ZH_CN.has(ks), "v224 i18n key parity missing=%s" % ks):
+			return false
+		var en_val := str(LocKit._UI_EN[ks])
+		for ci_u in range(en_val.length()):
+			var ucode := en_val.unicode_at(ci_u)
+			if not _chk(ucode < 0x4E00 or ucode > 0x9FFF, "v224 EN zero-CJK-leakage key=%s val=%s" % [ks, en_val]):
+				return false
+
 	# 5) PlaytestTelemetry offline report formatting
 	var pt_script := load("res://autoload/playtest_telemetry.gd") as GDScript
 	var pt_node: Node = pt_script.new()
