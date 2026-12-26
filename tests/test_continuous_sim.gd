@@ -23,6 +23,7 @@ func _initialize() -> void:
 	all_ok = _audit_v18_26_fixes_and_hardcore_rules() and all_ok
 	all_ok = _audit_fuzz_and_invariants() and all_ok
 	all_ok = _audit_act2_secret_steles() and all_ok
+	all_ok = _audit_commercial_systems_and_save_security() and all_ok
 
 	if all_ok:
 		print("\n=== AUDIT SUMMARY: ALL 30 LEVELS (20 MAIN + 10 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
@@ -2001,4 +2002,83 @@ func _audit_act2_secret_steles() -> bool:
 	if not _chk(_walk_to(lv20, st20, p20), "Ch20 stele zero-cheat walk", str(st20["player_pos"])): return false
 
 	print("  ALL_10_ACT2_SECRETS_PASS (Ch11-Ch20 zero-cheat stele reachability verified!)")
+	return true
+
+
+## =========================================================================
+## 商業化系統守衛：存檔防汙染清洗、SteamBridge 離線安全、四調式音訊與狀態回饋零殘留
+## =========================================================================
+func _audit_commercial_systems_and_save_security() -> bool:
+	print("\n[Commercial Systems :: Save Security, SteamBridge Offline, Audio Moods & Status i18n]")
+	# 1. GameState hostile save payload sanitization
+	var hostile_comp := {
+		"1": {"best_actions": 12, "cleared_at": "2026-12-27 00:00"},
+		"20": {"best_actions": 9999999, "cleared_at": "X".repeat(120)},
+		"0": {"best_actions": 5},
+		"21": {"best_actions": 5},
+		"3": {"best_actions": -10},
+		"4": {"best_actions": NAN},
+		"5": "not_a_dict",
+		"hack": {"best_actions": 1},
+	}
+	var gs_script := load("res://autoload/game_state.gd") as GDScript
+	var clean_comp: Dictionary = gs_script.call("sanitize_completed_dict", hostile_comp)
+	if not _chk(clean_comp.size() == 2 and clean_comp.has("1") and clean_comp.has("20"), "Save sanitize_completed_dict whitelist", str(clean_comp.keys())):
+		return false
+	if not _chk(int((clean_comp["20"] as Dictionary)["best_actions"]) == 99999 and str((clean_comp["20"] as Dictionary)["cleared_at"]).length() == 32, "Save sanitize_completed_dict clamp"):
+		return false
+	var clean_sec: Dictionary = gs_script.call("sanitize_secrets_dict", {"1": true, "20": true, "21": true, "2": false, "3": "yes"})
+	if not _chk(clean_sec.size() == 2 and clean_sec.has("1") and clean_sec.has("20"), "Save sanitize_secrets_dict whitelist"):
+		return false
+	var clean_ach: Dictionary = gs_script.call("sanitize_achievements_dict", {"first_step": true, "fake_ach": true, "all_secrets": "yes"})
+	if not _chk(clean_ach.size() == 1 and clean_ach.has("first_step"), "Save sanitize_achievements_dict whitelist"):
+		return false
+
+	# 2. SteamBridge offline graceful fallback (must never crash when Steamworks is absent)
+	var sb_script := load("res://autoload/steam_bridge.gd") as GDScript
+	var sb_node: Node = sb_script.new()
+	sb_node.call("unlock_achievement", "first_step")
+	sb_node.call("sync_save_to_cloud", "test.json", "{}")
+	var ws_res: Variant = sb_node.call("publish_blueprint_to_workshop", {"title": "Test"})
+	sb_node.free()
+	if not _chk(typeof(ws_res) == TYPE_DICTIONARY and not bool((ws_res as Dictionary).get("ok", true)), "SteamBridge offline fallback safe"):
+		return false
+
+	# 3. SoundScape 4-mood dynamic pentatonic progression & 10-law SFX routing
+	var sc_script := load("res://autoload/sound_scape.gd") as GDScript
+	var sc_node: Node = sc_script.new()
+	sc_node.call("set_realm_mood", 1)
+	var m1: String = str(sc_node.get("_mood_key"))
+	sc_node.call("set_realm_mood", 8)
+	var m8: String = str(sc_node.get("_mood_key"))
+	sc_node.call("set_realm_mood", 14)
+	var m14: String = str(sc_node.get("_mood_key"))
+	sc_node.call("set_realm_mood", 20)
+	var m20: String = str(sc_node.get("_mood_key"))
+	sc_node.free()
+	if not _chk(m1 == "dawn" and m8 == "twilight" and m14 == "act2" and m20 == "celestial", "SoundScape 4-mood progression", "%s/%s/%s/%s" % [m1, m8, m14, m20]):
+		return false
+
+	# 4. LocLore.tr_status_msg() zero-CJK-leakage in English across all major status messages
+	var sample_msgs: Array[String] = [
+		"已回溯上一步操作。", "本境已復位。", "翠玉樁須扎根於實體石台", "落葉之影將熄滅腳下曜光浮橋",
+		"轉樞台乃正負支點", "安放處將覆及身位", "身旁無可執取之幾何器物", "須立足於實體石台，方可凌空收回",
+		"此刻身處青黛天壁之內", "腳下正踏於矩域邊角", "井口廣窄", "切換鏡軸後腳下", "須駐足鎏金陰陽轉樞之上",
+		"轉樞邊牆", "曲徑轉彎後", "潮汐起落", "琉璃幕", "香鼎沉重", "阻星石屏", "無落點浮台", "轉軸後腳下",
+		"已攜起「井心玉樞」", "已安放「青銅圓規」",
+	]
+	LocKit.set_locale("en")
+	for sm in sample_msgs:
+		var en_s := LocLore.tr_status_msg(sm)
+		if not _chk(en_s != "" and en_s != sm, "Status i18n EN translated=%s" % sm):
+			LocKit.set_locale("zh_TW")
+			return false
+		for ci in range(en_s.length()):
+			var uc := en_s.unicode_at(ci)
+			if not _chk(uc < 0x4E00 or uc > 0x9FFF, "Status i18n EN zero-CJK=%s" % en_s):
+				LocKit.set_locale("zh_TW")
+				return false
+	LocKit.set_locale("zh_TW")
+
+	print("  COMMERCIAL_SYSTEMS_SECURITY_PASS (save sanitize, SteamBridge offline, 4-mood BGM, 23 status msgs EN zero-CJK)")
 	return true

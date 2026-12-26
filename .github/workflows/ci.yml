@@ -1,0 +1,35 @@
+name: Axiom of Forms CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  godot-headless-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2 Headless
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+      - name: Import & Register Global Script Classes
+        run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --import --quit
+      - name: Boot Verification
+        run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit
+      - name: Full 30-Level, 20-Stele, Dual-Law, i18n, Fuzz & Security Suite
+        run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/test_continuous_sim.gd
