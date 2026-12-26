@@ -157,21 +157,21 @@ func _apply_input_device_prompts() -> void:
 	_set_cap_text(_cap_space, "A" if gp else "Space")
 	if _cap_q_lbl != null:
 		_cap_q_lbl.text = "X" if gp else "Q"
-	_set_shortcut_key(_btn_overview, "LB" if gp else "Tab", "俯瞰", false)
-	_set_shortcut_key(_btn_undo, "B" if gp else "Z", "悔步", false)
-	_set_shortcut_key(_btn_redo, "RB" if gp else "Y", "重做", false)
-	_set_shortcut_key(_btn_hint, "Y" if gp else "H", "提示", false)
+	_set_shortcut_key(_btn_overview, "LB" if gp else "Tab", LocKit.tr_text("俯瞰"), false)
+	_set_shortcut_key(_btn_undo, "B" if gp else "Z", LocKit.tr_text("悔步"), false)
+	_set_shortcut_key(_btn_redo, "RB" if gp else "Y", LocKit.tr_text("重做"), false)
+	_set_shortcut_key(_btn_hint, "Y" if gp else "H", LocKit.tr_text("提示"), false)
 	if _btn_hint != null:
 		_btn_hint.visible = not is_custom
-	_set_shortcut_key(_btn_reset, "View" if gp else "R", "重來", false)
-	var esc_lbl := ("返回編輯" if _custom_is_verify else "回工坊") if is_custom else "選單"
+	_set_shortcut_key(_btn_reset, "View" if gp else "R", LocKit.tr_text("重來"), false)
+	var esc_lbl := LocKit.tr_text(("返回編輯" if _custom_is_verify else "回工坊") if is_custom else "選單")
 	_set_shortcut_key(_btn_scroll, "Menu" if gp else "Esc", esc_lbl, true)
 	if _btn_epilogue_stay != null:
-		_set_shortcut_key(_btn_epilogue_stay, "X" if gp else "W", "留駐雲頂漫步", false)
+		_set_shortcut_key(_btn_epilogue_stay, "X" if gp else "W", LocKit.tr_text("留駐雲頂漫步"), false)
 	if _btn_epilogue_challenge != null:
-		_set_shortcut_key(_btn_epilogue_challenge, "Y" if gp else "C", "挑戰未達妙手之境", false)
+		_set_shortcut_key(_btn_epilogue_challenge, "Y" if gp else "C", LocKit.tr_text("挑戰未達妙手之境"), false)
 	if _btn_epilogue_home != null:
-		_set_shortcut_key(_btn_epilogue_home, "A" if gp else "Enter", "歸返主標題", true)
+		_set_shortcut_key(_btn_epilogue_home, "A" if gp else "Enter", LocKit.tr_text("歸返主標題"), true)
 
 
 func set_speedrun_display(active: bool, elapsed_ms: int) -> void:

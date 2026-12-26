@@ -62,6 +62,7 @@ var _compendium_subtab: String = "scrolls" # scrolls | seals
 var _btn_comp_scrolls: Button
 var _btn_comp_seals: Button
 var _corrupt_save_banner: PanelContainer
+var _loc_nodes: Array[Control] = []
 
 # 商業級設定撥片
 var _chip_loc_tw: Button
@@ -861,8 +862,8 @@ func notify_forge_card_exported(res: Dictionary) -> void:
 
 func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 	var meta := {
-		"story": {"seal": "記", "head": "旅人手記", "sub": "PROLOGUE・風散的十頁手札"},
-		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線十境與裏十境宗師試煉（共 20 境）"},
+		"story": {"seal": "記", "head": "旅人手記", "sub": "PROLOGUE・風散的手札"},
+		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線二十境與裏十境宗師試煉（共 30 關）"},
 		"compendium": {"seal": "典", "head": "典籍圖鑑", "sub": "COMPENDIUM・原典、殘頁典藏與十二印鑑"},
 		"forge": {"seal": "造", "head": "文境造景", "sub": "AXIOM FORGE・全十法自訂工坊與分享短碼"},
 		"settings": {"seal": "設", "head": "遊戲設定", "sub": "SETTINGS・顯示、雙軌音效與輔助偏好"},
@@ -871,10 +872,13 @@ func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 	for c in _drawer_seal_slot.get_children():
 		c.queue_free()
 	_drawer_seal_slot.add_child(UiStyleKit.make_seal(str(cur["seal"]), 34, UiStyleKit.ACCENT))
-	_drawer_heading.text = str(cur["head"])
+	_drawer_heading.text = LocKit.tr_text(str(cur["head"]))
 	_drawer_sub.text = str(cur["sub"])
 	for tid in _tab_buttons.keys():
-		UiStyleKit.apply_tab_pill_state(_tab_buttons[tid] as Button, str(tid) == tab_id)
+		var tb: Button = _tab_buttons[tid] as Button
+		if meta.has(str(tid)):
+			tb.text = LocKit.tr_text(str((meta[str(tid)] as Dictionary)["head"]))
+		UiStyleKit.apply_tab_pill_state(tb, str(tid) == tab_id)
 
 
 func _build_story_page() -> void:
@@ -1801,13 +1805,17 @@ func _make_setting_card(title_txt: String, sub_txt: String, chips: Array[Button]
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 2)
 	var tl := Label.new()
-	tl.text = title_txt
+	tl.text = LocKit.tr_text(title_txt)
+	tl.set_meta("loc_zh", title_txt)
+	_loc_nodes.append(tl)
 	tl.add_theme_font_override("font", FontKit.kai())
 	tl.add_theme_font_size_override("font_size", 16)
 	tl.add_theme_color_override("font_color", UiStyleKit.INK)
 	_reg_scale(tl, 16.0)
 	info.add_child(tl)
-	var sl := _reg_scale(FontKit.make_label(sub_txt, 11, UiStyleKit.INK_SUB, false), 11.0)
+	var sl := _reg_scale(FontKit.make_label(LocKit.tr_text(sub_txt), 11, UiStyleKit.INK_SUB, false), 11.0)
+	sl.set_meta("loc_zh", sub_txt)
+	_loc_nodes.append(sl)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(sl)
 	row.add_child(info)
@@ -1815,6 +1823,10 @@ func _make_setting_card(title_txt: String, sub_txt: String, chips: Array[Button]
 	var chip_box := HBoxContainer.new()
 	chip_box.add_theme_constant_override("separation", 5)
 	for ch in chips:
+		if not (ch.text in ["繁中", "EN", "日本語", "简中"]):
+			ch.set_meta("loc_zh", ch.text)
+			ch.text = LocKit.tr_text(ch.text)
+			_loc_nodes.append(ch)
 		chip_box.add_child(ch)
 	row.add_child(chip_box)
 	return card
@@ -1839,6 +1851,15 @@ func _refresh_settings_ui() -> void:
 		UiStyleKit.apply_seal_chip_state(_chip_loc_ja, GameState.locale == "ja")
 		UiStyleKit.apply_seal_chip_state(_chip_loc_cn, GameState.locale == "zh_CN")
 	_refresh_title_labels()
+	for ln in _loc_nodes:
+		if is_instance_valid(ln) and ln.has_meta("loc_zh"):
+			var raw_zh := str(ln.get_meta("loc_zh"))
+			if ln is Label:
+				(ln as Label).text = LocKit.tr_text(raw_zh)
+			elif ln is Button:
+				(ln as Button).text = LocKit.tr_text(raw_zh)
+	if _active_view in ["story", "chapters", "compendium", "forge", "settings"]:
+		_sync_drawer_header_and_tabs(_active_view)
 	UiStyleKit.apply_seal_chip_state(_chip_disp_win, GameState.display_mode == "windowed")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_border, GameState.display_mode == "borderless")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_full, GameState.display_mode == "fullscreen")
