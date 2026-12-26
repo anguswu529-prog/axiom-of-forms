@@ -21,9 +21,10 @@ func _initialize() -> void:
 	all_ok = _audit_all_10_main_secrets() and all_ok
 	all_ok = _audit_forge_security_and_all_10_trials() and all_ok
 	all_ok = _audit_v18_26_fixes_and_hardcore_rules() and all_ok
+	all_ok = _audit_fuzz_and_invariants() and all_ok
 
 	if all_ok:
-		print("\n=== AUDIT SUMMARY: ALL 20 LEVELS (10 MAIN + 10 TRIALS), ANTI-CHEESE, SECRETS, STREAMER & 26 FIXES PASS ===")
+		print("\n=== AUDIT SUMMARY: ALL 30 LEVELS (20 MAIN + 10 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
 		quit(0)
 	else:
 		print("\n=== AUDIT SUMMARY: FAILED ===")
@@ -1715,4 +1716,80 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 		return false
 
 	print("  V21_DUAL_LAW_AUDIO_VISUAL_I18N_TELEMETRY_PASS")
+	return true
+
+
+## =========================================================================
+## 確定性模糊壓測（Fuzzing）與不變量守衛：惡意短碼／畸形藍圖／全二十境 2,400 步隨機操作防卡死
+## =========================================================================
+func _audit_fuzz_and_invariants() -> bool:
+	print("\n[Deterministic Fuzz & State-Machine Invariants Suite]")
+	# 1. 惡意與畸形 AXF1 短碼解碼防禦（絕不崩潰、嚴格拒絕非法 payload）
+	var bad_codes: Array[String] = [
+		"",
+		"   \n\t  ",
+		"AXF1:",
+		"AXF1:deadbeef:not_valid_base64!!!",
+		"AXF1:00000000:AAAA",
+		"AXF1:ffffffff:" + "A".repeat(40000),
+		"Hello world without any code at all",
+		"AXF1:12345678:" + "a".repeat(200),
+	]
+	for bc in bad_codes:
+		var dres := ForgeCodec.decode_code(bc)
+		if not _chk(not bool(dres.get("ok", true)), "Fuzz bad AXF1 rejected cleanly"):
+			return false
+
+	# 2. 畸形／NaN／Inf／越界／超量藍圖清洗防禦
+	var nasty_bp := {
+		"v": "bad",
+		"mode": "nonexistent_mode_xyz",
+		"title": "X".repeat(500),
+		"start": [NAN, INF],
+		"goal": [-INF, "abc"],
+		"floors": [[NAN, 0, -50, INF], "not_a_rect", [100, 100, 200, 200]],
+		"walls": [],
+		"pillars": [[99999, -99999, 5, 5]],
+		"artifacts": [["gui", NAN, INF], ["hacked_type", 400, 400]],
+		"extra": {"zen_rocks": "corrupt", "sun_bridges": [123], "inner_gates": [[1, 2]]},
+	}
+	var clean_bp := ForgeSchema.sanitize_blueprint(nasty_bp)
+	if not _chk(ForgeSchema.is_valid_mode(str(clean_bp.get("mode", ""))) and (clean_bp["floors"] as Array).size() >= 1, "Fuzz nasty blueprint sanitized safely"):
+		return false
+	var compiled_lv := ForgeSchema.compile_to_level(clean_bp)
+	if not _chk(compiled_lv.has("start_pos") and is_finite((compiled_lv["start_pos"] as Vector2).x), "Fuzz compiled nasty blueprint finite start"):
+		return false
+
+	# 3. 全二十境 2,400 步隨機 WASD + Space + Q 壓力測試：絕不出現 NaN、越界或合法操作後卡死於牆內！
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261227
+	var dirs: Array[Vector2] = [
+		Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1),
+		Vector2(1, 1).normalized(), Vector2(-1, 1).normalized(),
+		Vector2(1, -1).normalized(), Vector2(-1, -1).normalized(),
+	]
+	var total_steps := 0
+	for cid in range(1, GameState.TOTAL_CHAPTERS + 1):
+		var lv := CourtyardLevels.get_level(cid)
+		var st := SpatialRules.create_initial_state(lv)
+		var b: Rect2 = lv["bounds"]
+		for step_i in range(120):
+			total_steps += 1
+			var act_roll := rng.randi_range(0, 9)
+			if act_roll <= 6:
+				var d := dirs[rng.randi_range(0, dirs.size() - 1)]
+				SpatialRules.try_move_player(lv, st, d * rng.randf_range(3.0, 18.0))
+			elif act_roll <= 8:
+				SpatialRules.perform_primary_action(lv, st)
+			else:
+				SpatialRules.perform_secondary_action(lv, st)
+			var pp: Vector2 = st["player_pos"]
+			if not _chk(is_finite(pp.x) and is_finite(pp.y) and b.has_point(pp), "Fuzz Ch%d step %d finite & in-bounds" % [cid, step_i], str(pp)):
+				return false
+			if not _chk(SpatialRules.is_body_valid(lv, st, pp), "Fuzz Ch%d step %d never trapped inside wall/void" % [cid, step_i], "pos=%s mode=%s" % [str(pp), str(lv["mode"])]):
+				return false
+			if not _chk(int(st.get("actions", 0)) >= 0, "Fuzz Ch%d actions non-negative" % cid):
+				return false
+
+	print("  FUZZ_AND_INVARIANTS_PASS (8 hostile AXF1, nasty NaN/Inf blueprint, %d random steps across 20 realms with ZERO traps)" % total_steps)
 	return true
