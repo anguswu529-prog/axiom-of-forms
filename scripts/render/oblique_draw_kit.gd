@@ -107,7 +107,23 @@ static func draw_centered_text(canvas: CanvasItem, font: Font, center: Vector2, 
 	canvas.draw_string(font, Vector2(center.x - box_w * 0.5, center.y + font_size * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, box_w, font_size, col)
 
 
-## 精雕 2.5D 浮空石台：暖陽漸層石面、微差鋪石塊紋、回紋角飾、須彌座雕簷與融霧浮柱（單一 ArrayMesh 保留式快取）
+static func _draw_dynamic_arrays(canvas: CanvasItem, verts: PackedVector2Array, cols: PackedColorArray) -> void:
+	var n := verts.size()
+	var i := 0
+	while i + 5 < n:
+		# 連續兩組共邊三角形（_append_quad / _append_rect）合併為單一 4 頂點 draw_polygon，免建臨時 GPU ArrayMesh
+		canvas.draw_polygon(
+			PackedVector2Array([verts[i], verts[i + 1], verts[i + 2], verts[i + 5]]),
+			PackedColorArray([cols[i], cols[i + 1], cols[i + 2], cols[i + 5]])
+		)
+		i += 6
+
+
+static func _is_static_cacheable(pos: Vector2, h: float) -> bool:
+	return absf(pos.x - roundf(pos.x)) < 0.02 and absf(pos.y - roundf(pos.y)) < 0.02 and absf(h - roundf(h)) < 0.02
+
+
+## 精雕 2.5D 浮空石台：暖陽漸層石面、微差鋪石塊紋、回紋角飾、須彌座雕簷與融霧浮柱（靜態走單一 ArrayMesh 快取，動畫過渡免沖刷快取池）
 static func draw_terrace(
 	canvas: CanvasItem,
 	rect: Rect2,
@@ -119,9 +135,16 @@ static func draw_terrace(
 	ink_col: Color = Color("#20323A"),
 	shade_col: Color = Color(-1, 0, 0, 0)
 ) -> void:
-	var key := "T|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d" % [
+	if not _is_static_cacheable(rect.position, cliff_h):
+		var dverts := PackedVector2Array()
+		var dcols := PackedColorArray()
+		_emit_terrace_cliff_mesh(dverts, dcols, rect, side_col, deep_col, mist_col, cliff_h, ink_col)
+		_emit_terrace_top_mesh(dverts, dcols, rect, top_col, ink_col, shade_col)
+		_draw_dynamic_arrays(canvas, dverts, dcols)
+		return
+	var key := "T|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d|%d" % [
 		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
-		top_col.to_rgba32(), side_col.to_rgba32(), deep_col.to_rgba32(),
+		top_col.to_rgba32(), side_col.to_rgba32(), deep_col.to_rgba32(), mist_col.to_rgba32(),
 		ink_col.to_rgba32(), shade_col.to_rgba32() if shade_col.r >= 0.0 else -1
 	]
 	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)
@@ -245,9 +268,9 @@ static func draw_terrace_cliff(
 	cliff_h: float = 64.0,
 	ink_col: Color = Color("#20323A")
 ) -> void:
-	var key := "C|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d" % [
+	var key := "C|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d" % [
 		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
-		side_col.to_rgba32(), deep_col.to_rgba32(), ink_col.to_rgba32()
+		side_col.to_rgba32(), deep_col.to_rgba32(), mist_col.to_rgba32(), ink_col.to_rgba32()
 	]
 	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)
 	if mesh == null:
@@ -302,7 +325,7 @@ static func draw_extruded_box(
 		draw_rect_outline(canvas, footprint, Color(ink_col.r, ink_col.g, ink_col.b, 0.14 * alpha), 1.0)
 		return
 
-	if alpha >= 0.99:
+	if alpha >= 0.99 and _is_static_cacheable(footprint.position, height_px):
 		var key := "B|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d" % [
 			footprint.position.x, footprint.position.y, footprint.size.x, footprint.size.y, height_px,
 			top_col.to_rgba32(), front_col.to_rgba32(), ink_col.to_rgba32(),
@@ -323,7 +346,7 @@ static func draw_extruded_box(
 	var dverts := PackedVector2Array()
 	var dcols := PackedColorArray()
 	_emit_extruded_box_mesh(dverts, dcols, footprint, height_px, top_col, front_col, ink_col, with_window, alpha, with_tiles)
-	canvas.draw_mesh(_build_mesh_from_arrays(dverts, dcols), null)
+	_draw_dynamic_arrays(canvas, dverts, dcols)
 
 
 static func _emit_extruded_box_mesh(

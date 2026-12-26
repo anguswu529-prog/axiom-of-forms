@@ -328,6 +328,10 @@ func pick_entity_at(loc: Vector2) -> Dictionary:
 		if Vector2(float(arts[i][1]), float(arts[i][2])).distance_to(loc) <= 26.0:
 			return {"cat": "artifacts", "idx": i, "kind": "point"}
 	var ex: Dictionary = bp["extra"]
+	if ex.has("star_switch"):
+		var sw: Array = ex["star_switch"]
+		if sw.size() >= 2 and Vector2(float(sw[0]), float(sw[1])).distance_to(loc) <= 24.0:
+			return {"cat": "extra:star_switch", "idx": 0, "kind": "point"}
 	for pk in ["plates", "fixed_pylons", "zen_rocks"]:
 		if ex.has(pk):
 			var arr_p: Array = ex[pk]
@@ -354,7 +358,11 @@ func pick_entity_at(loc: Vector2) -> Dictionary:
 		var gr: Array = ex["gate_rect"]
 		if gr.size() >= 4 and Rect2(float(gr[0]), float(gr[1]), float(gr[2]), float(gr[3])).grow(4.0).has_point(loc):
 			return {"cat": "extra:gate_rect", "idx": 0, "kind": "rect"}
-	for ek in ["thresholds", "divider_walls", "mountain_walls", "high_tide_rafts", "low_tide_floors", "wu_rects"]:
+	if ex.has("star_gate_blocker"):
+		var sgb: Array = ex["star_gate_blocker"]
+		if sgb.size() >= 4 and Rect2(float(sgb[0]), float(sgb[1]), float(sgb[2]), float(sgb[3])).grow(4.0).has_point(loc):
+			return {"cat": "extra:star_gate_blocker", "idx": 0, "kind": "rect"}
+	for ek in ["thresholds", "divider_walls", "mountain_walls", "high_tide_rafts", "low_tide_floors", "wu_rects", "sun_bridges", "inner_gates", "portal_blockers"]:
 		if ex.has(ek):
 			var arr_e: Array = ex[ek]
 			for i in range(arr_e.size() - 1, -1, -1):
@@ -372,6 +380,8 @@ func pick_entity_at(loc: Vector2) -> Dictionary:
 func _get_rect_array_ref(cat: String, idx: int) -> Array:
 	if cat == "extra:gate_rect":
 		return bp["extra"].get("gate_rect", [])
+	if cat == "extra:star_gate_blocker":
+		return bp["extra"].get("star_gate_blocker", [])
 	if cat.begins_with("extra:"):
 		var arr: Array = bp["extra"].get(cat.trim_prefix("extra:"), [])
 		return arr[idx] if (idx >= 0 and idx < arr.size()) else []
@@ -405,6 +415,11 @@ func get_selected_origin() -> Vector2:
 		var arts: Array = bp.get("artifacts", [])
 		if idx >= 0 and idx < arts.size():
 			return Vector2(float(arts[idx][1]), float(arts[idx][2]))
+	if cat == "extra:star_switch":
+		var sw: Array = bp["extra"].get("star_switch", [])
+		if sw.size() >= 2:
+			return Vector2(float(sw[0]), float(sw[1]))
+		return Vector2.ZERO
 	if cat.begins_with("extra:"):
 		var arr: Array = bp["extra"].get(cat.trim_prefix("extra:"), [])
 		if idx >= 0 and idx < arr.size():
@@ -457,6 +472,15 @@ func move_selected_to(snapped_pt: Vector2) -> bool:
 				return false
 			arts[idx][1] = ix
 			arts[idx][2] = iy
+		elif cat == "extra:star_switch":
+			var sw: Array = bp["extra"].get("star_switch", [])
+			if sw.size() < 2:
+				sel.clear()
+				return false
+			if int(sw[0]) == ix and int(sw[1]) == iy:
+				return false
+			sw[0] = ix
+			sw[1] = iy
 		elif cat.begins_with("extra:"):
 			var arr_e: Array = bp["extra"].get(cat.trim_prefix("extra:"), [])
 			if idx < 0 or idx >= arr_e.size():
@@ -491,7 +515,7 @@ func resize_selected_corner(corner: String, snapped_pt: Vector2) -> bool:
 		return false
 	var b := ForgeSchema.SAFE_BOUNDS
 	var min_s := 40.0
-	if cat == "walls" or cat == "pillars" or cat == "extra:divider_walls":
+	if cat == "walls" or cat == "pillars" or cat == "extra:divider_walls" or cat == "extra:portal_blockers" or cat == "extra:inner_gates" or cat == "extra:star_gate_blocker":
 		min_s = 18.0
 	elif cat == "extra:gate_rect":
 		min_s = 32.0
@@ -576,8 +600,8 @@ func duplicate_selected() -> Dictionary:
 		return {"ok": false, "msg": "請先選取要複製的物件。"}
 	var cat := str(sel["cat"])
 	var idx := int(sel["idx"])
-	if cat in ["start", "goal", "secret", "extra:gate_rect"]:
-		return {"ok": false, "msg": "起點、終點、殘頁與北門為單一核心，無法複製。"}
+	if cat in ["start", "goal", "secret", "extra:gate_rect", "extra:star_switch", "extra:star_gate_blocker"]:
+		return {"ok": false, "msg": "起點、終點、殘頁、星盤與北門為單一核心，無法複製。"}
 	var b := ForgeSchema.SAFE_BOUNDS
 	if cat == "artifacts":
 		var arts: Array = bp["artifacts"]
@@ -714,6 +738,10 @@ func delete_selected() -> Dictionary:
 	push_undo()
 	if cat == "secret":
 		bp["secret"] = []
+	elif cat == "extra:star_switch":
+		bp["extra"].erase("star_switch")
+	elif cat == "extra:star_gate_blocker":
+		bp["extra"].erase("star_gate_blocker")
 	elif cat.begins_with("extra:"):
 		var arr: Array = bp["extra"].get(cat.trim_prefix("extra:"), [])
 		if idx >= 0 and idx < arr.size():
@@ -729,10 +757,12 @@ func delete_selected() -> Dictionary:
 
 static func _limit_for_cat(cat: String) -> int:
 	match cat:
-		"floors", "extra:low_tide_floors", "extra:high_tide_rafts":
+		"floors", "extra:low_tide_floors", "extra:high_tide_rafts", "extra:sun_bridges":
 			return ForgeSchema.MAX_FLOORS
-		"walls", "extra:wu_rects", "extra:mountain_walls", "extra:divider_walls":
+		"walls", "extra:wu_rects", "extra:mountain_walls", "extra:divider_walls", "extra:portal_blockers":
 			return ForgeSchema.MAX_WALLS
+		"extra:inner_gates":
+			return 6
 		"extra:thresholds":
 			return ForgeSchema.MAX_THRESHOLDS
 		"pillars":

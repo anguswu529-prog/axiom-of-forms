@@ -119,7 +119,7 @@ static func record_play_clear(entry_id: String, actions: int, time_ms: int, secr
 		var prev_bt := int(prev_b.get("player_best_time_ms", 0))
 		var prev_bs := bool(prev_b.get("player_secret_found", false))
 		_builtin_records[entry_id] = {
-			"player_best_actions": actions if prev_ba <= 0 else mini(prev_ba, actions),
+			"player_best_actions": actions if prev_bt <= 0 else mini(prev_ba, actions),
 			"player_best_time_ms": time_ms if prev_bt <= 0 else mini(prev_bt, time_ms),
 			"player_secret_found": prev_bs or secret_found,
 		}
@@ -130,7 +130,7 @@ static func record_play_clear(entry_id: String, actions: int, time_ms: int, secr
 			var e: Dictionary = _cached_entries[i]
 			var prev_a := int(e.get("player_best_actions", 0))
 			var prev_t := int(e.get("player_best_time_ms", 0))
-			e["player_best_actions"] = actions if prev_a <= 0 else mini(prev_a, actions)
+			e["player_best_actions"] = actions if prev_t <= 0 else mini(prev_a, actions)
 			e["player_best_time_ms"] = time_ms if prev_t <= 0 else mini(prev_t, time_ms)
 			if secret_found:
 				e["player_secret_found"] = true

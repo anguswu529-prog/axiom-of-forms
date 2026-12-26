@@ -45,7 +45,7 @@ void fragment() {
 	// 3. 細膩宣紙纖維與礦彩微粒肌理（優先取樣啟動時預烘焙之 256x256 無縫宣紙 LUT，零每幀雜訊運算）
 	float paper_tex;
 	if (use_paper_lut > 0.5) {
-		paper_tex = (texture(paper_lut, uv * vec2(5.0, 2.8125)).r - 0.5) * 0.14;
+		paper_tex = (texture(paper_lut, FRAGCOORD.xy / 256.0).r - 0.5) * 0.14;
 	} else {
 		vec2 px = uv * vec2(1280.0, 720.0);
 		float fiber_h = noise(vec2(px.x * 0.035, px.y * 0.24));

@@ -195,10 +195,11 @@ func _setup_shaders() -> void:
 func sync_sky_and_atmosphere(force_sky: bool = true) -> void:
 	var pal := world.get_blended_sky_palette()
 	if _sky_mat != null:
-		var sig := "%d|%d|%d|%d" % [
+		var sig := "%d|%d|%d|%d|%d" % [
 			(pal["sky_top"] as Color).to_rgba32(),
 			(pal["sky_mid"] as Color).to_rgba32(),
 			(pal["sky_bottom"] as Color).to_rgba32(),
+			(pal["sun_tint"] as Color).to_rgba32(),
 			int(round(float(pal["cam_y"]) * 2.0))
 		]
 		var need_sky := force_sky or sig != _last_sky_sig or (_time_sec - _last_sky_update_t) >= 0.10
@@ -286,6 +287,10 @@ func _on_game_progress_reset() -> void:
 	hud.hide_epilogue()
 	if hud.has_method("set_speedrun_display"):
 		hud.call("set_speedrun_display", false, 0)
+	if hud.has_method("set_epilogue_speedrun_ms"):
+		hud.call("set_epilogue_speedrun_ms", 0)
+	world.focus_chapter(1, false, false, true, 0)
+	world.set_side_pan(272.0, true, 0.67)
 	if SoundScape != null:
 		SoundScape.set_environment_context(false, false)
 
@@ -438,6 +443,8 @@ func start_chapter(chapter_id: int) -> void:
 	hud.clear_banner()
 	if hud.has_method("set_speedrun_display"):
 		hud.call("set_speedrun_display", _speedrun_active, _speedrun_elapsed_ms)
+	if hud.has_method("set_epilogue_speedrun_ms"):
+		hud.call("set_epilogue_speedrun_ms", 0)
 
 
 func _on_seamless_chapter_entered(lv: Dictionary, st: Dictionary) -> void:
@@ -517,10 +524,12 @@ func show_summit_epilogue(total_actions: int) -> void:
 		final_sr_ms = _speedrun_elapsed_ms
 		_speedrun_active = false
 		GameState.record_speedrun_clear(final_sr_ms)
+		if hud.has_method("set_speedrun_display"):
+			hud.call("set_speedrun_display", false, 0)
 	GameState.unlock_achievement("summit_ascend")
 	GameState.evaluate_campaign_achievements(CourtyardLevels.get_all_levels())
 	var masters := GameState.get_master_count(CourtyardLevels.get_all_levels())
-	if hud.has_method("set_epilogue_speedrun_ms"):
+	if final_sr_ms > 0 and hud.has_method("set_epilogue_speedrun_ms"):
 		hud.call("set_epilogue_speedrun_ms", final_sr_ms)
 	hud.show_epilogue(total_actions, masters)
 

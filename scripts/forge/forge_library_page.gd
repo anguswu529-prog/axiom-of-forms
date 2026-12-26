@@ -119,7 +119,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 		var p_best_t := int(entry.get("player_best_time_ms", 0))
 		var a_acts := int(bp.get("author_actions", 0))
 		var a_time := int(bp.get("author_time_ms", 0))
-		var beat_author := is_ver and p_best_t > 0 and a_acts > 0 and (p_best_a < a_acts or (p_best_a == a_acts and p_best_t < a_time))
+		var beat_author := is_ver and p_best_t > 0 and a_time > 0 and (p_best_a < a_acts or (p_best_a == a_acts and p_best_t < a_time))
 
 		var seal_c: Color = UiStyleKit.GOLD if beat_author else (UiStyleKit.ACCENT if is_ver else UiStyleKit.INK_SUB)
 		row.add_child(UiStyleKit.make_seal(str(m_info["seal"]), 28, seal_c))

@@ -351,21 +351,28 @@ static func _is_global_body_valid_at_candidate(levels: Array[Dictionary], wstate
 	return ok
 
 
-## 緊急安全退讓搜尋（若身位因牆體／極性切換或邊緣擦碰而輕微嵌入牆體，自動沿優先方向平滑推回最近合法地面）
-static func find_safe_nudge_pos(level: Dictionary, state: Dictionary, p: Vector2, max_radius: float = 28.0, pref_dir: Vector2 = Vector2.ZERO) -> Dictionary:
-	if _is_body_valid_at_candidate(level, state, p):
+## 緊急安全退讓搜尋（收斂半徑 <= 14px 並驗中繼點，嚴防沿推牆方向瞬移穿過 16-20px 薄牆）
+static func find_safe_nudge_pos(level: Dictionary, state: Dictionary, p: Vector2, max_radius: float = 14.0, pref_dir: Vector2 = Vector2.ZERO, require_rect: Rect2 = Rect2()) -> Dictionary:
+	if _is_body_valid_at_candidate(level, state, p) and (require_rect.size == Vector2.ZERO or require_rect.has_point(p)):
 		return {"ok": true, "pos": p}
+	var cap_r := minf(max_radius, 14.0)
 	var base_ang := pref_dir.angle() if pref_dir.length_squared() > 0.01 else 0.0
-	for dist in [2.5, 5.0, 8.0, 11.5, 15.0, 20.0, 26.0, 32.0]:
-		if float(dist) > max_radius:
+	for dist in [2.5, 5.0, 8.0, 11.0, 14.0]:
+		if float(dist) > cap_r:
 			break
 		for i in range(16):
 			var step_i := (i + 1) / 2
 			var sgn := 1.0 if (i % 2 == 0) else -1.0
 			var ang := base_ang + sgn * float(step_i) * (TAU / 16.0)
 			var cand := p + Vector2(cos(ang), sin(ang)) * float(dist)
-			if _is_body_valid_at_candidate(level, state, cand):
-				return {"ok": true, "pos": cand}
+			if require_rect.size != Vector2.ZERO and not require_rect.has_point(cand):
+				continue
+			if not _is_body_valid_at_candidate(level, state, cand):
+				continue
+			# 中繼點防穿牆：若距離 > 6px，確保路徑三分之二處亦為可通行點，絕不跳越薄牆
+			if float(dist) > 6.0 and not is_point_walkable(level, state, p.lerp(cand, 0.55)):
+				continue
+			return {"ok": true, "pos": cand}
 	return {"ok": false, "pos": p}
 
 
@@ -373,14 +380,17 @@ static func _find_global_escape_pos(levels: Array[Dictionary], wstate: Dictionar
 	if _is_global_body_valid_at_candidate(levels, wstate, gp):
 		return {"ok": true, "pos": gp}
 	var base_ang := pref_dir.angle() if pref_dir.length_squared() > 0.01 else 0.0
-	for dist in [2.5, 5.0, 8.0, 12.0, 16.0, 22.0, 28.0, 36.0]:
+	for dist in [2.5, 5.0, 8.0, 11.0, 14.0]:
 		for i in range(16):
 			var step_i := (i + 1) / 2
 			var sgn := 1.0 if (i % 2 == 0) else -1.0
 			var ang := base_ang + sgn * float(step_i) * (TAU / 16.0)
 			var cand := gp + Vector2(cos(ang), sin(ang)) * float(dist)
-			if _is_global_body_valid_at_candidate(levels, wstate, cand):
-				return {"ok": true, "pos": cand}
+			if not _is_global_body_valid_at_candidate(levels, wstate, cand):
+				continue
+			if float(dist) > 6.0 and not is_global_point_walkable(levels, wstate, gp.lerp(cand, 0.55)):
+				continue
+			return {"ok": true, "pos": cand}
 	return {"ok": false, "pos": gp}
 
 
@@ -390,9 +400,9 @@ static func try_move_player(level: Dictionary, state: Dictionary, delta_move: Ve
 	if delta_move.length_squared() < 0.00001:
 		return {"pos": cur, "blocked": false}
 
-	# 防卡牆自動脫困安全網：若角色不慎輕微嵌入動態牆體，立即推離至最近合法位置
+	# 防卡牆自動脫困安全網：若角色不慎輕微嵌入動態牆體，立即推離至最近合法位置（限 <= 14px 且嚴禁穿牆）
 	if not _is_body_valid_at_candidate(level, state, cur):
-		var esc := find_safe_nudge_pos(level, state, cur, 32.0, delta_move.normalized())
+		var esc := find_safe_nudge_pos(level, state, cur, 14.0, delta_move.normalized())
 		if bool(esc["ok"]):
 			cur = esc["pos"] as Vector2
 			state["player_pos"] = cur
@@ -859,7 +869,7 @@ static func perform_secondary_action(level: Dictionary, state: Dictionary) -> Di
 			state["polarity"] = "wu" if prev_pol == "you" else "you"
 			if not is_body_valid(level, state, p):
 				var pref := (hit_th.get_center() - p).normalized()
-				var nudged := find_safe_nudge_pos(level, state, p, 14.0, pref)
+				var nudged := find_safe_nudge_pos(level, state, p, 14.0, pref, hit_th)
 				if bool(nudged["ok"]):
 					state["player_pos"] = nudged["pos"] as Vector2
 				else:

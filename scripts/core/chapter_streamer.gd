@@ -77,6 +77,8 @@ func _load_chapter(cid: int) -> void:
 	if bool(cleared_flags.get(cid, false)):
 		st["cleared"] = true
 		st["goal_unlocked"] = true
+	elif bool(preserved_bridges.get(cid, false)):
+		st["bridge_preserved"] = true
 	if bool(cleared_flags.get(cid, false)) or bool(preserved_bridges.get(cid, false)):
 		# 第肆境（有無相生）若已通關或已保留北橋，僅自第伍境南返重載時須維持北出口「無」態，自南境北上須維持「有」態！
 		if str(lv.get("mode", "")) == "yin_yang":
@@ -129,11 +131,13 @@ func reload_chapter_clean(cid: int, preserve_bridge: bool = false) -> void:
 
 func clear_progress_from(min_cid: int) -> void:
 	for i in range(min_cid, total_chapters + 1):
+		if resident_levels.has(i):
+			resident_levels.erase(i)
+			resident_states.erase(i)
+			chapter_unloaded.emit(i)
 		cleared_flags.erase(i)
 		preserved_bridges.erase(i)
 		action_records.erase(i)
-		if resident_levels.has(i):
-			_evict_chapter(i)
 	_resident_dirty = true
 
 

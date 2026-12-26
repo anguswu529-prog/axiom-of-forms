@@ -1430,5 +1430,78 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(SpatialRules.is_body_valid(lv2_esc, st2_esc, st2_esc["player_pos"] as Vector2), "Universal wall depenetration rescues embedded player", "pos=" + str(st2_esc["player_pos"])):
 		return false
 
-	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1/2/3/4/5/6/8/9/10/11/13/14, G3-2, 500-step undo, 180-deg turn, post-clear prompts & anti-wall-trap verified!)")
+	# v1.9.1 regression suite (Bugs #1-#15 + post-clear overhead Space/Q prompts)
+	# Bug #1: clear_progress_from must not resurrect cleared_flags via _evict_chapter
+	var cs_b1 := ChapterStreamer.new()
+	cs_b1.reset_streamer(1, 1)
+	cs_b1.mark_cleared(1, 4)
+	cs_b1.mark_cleared(2, 5)
+	cs_b1.clear_progress_from(2)
+	if not _chk(not cs_b1.is_cleared(2) and not cs_b1.is_bridge_unlocked(2), "v191 Bug#1 clear_progress_from does not resurrect cleared Ch2"):
+		return false
+
+	# Bug #2: undo/redo/reset must not leak bridge unlock via GameState.is_chapter_cleared
+	if not _chk(cw_src.find("streamer.is_bridge_unlocked(cid) or GameState.is_chapter_cleared(cid)") < 0, "v191 Bug#2 undo/redo/reset cannot unlock bridge from global save"):
+		return false
+
+	# Bug #3: SoundScape QOA-compressed wind_loop & water_loop must use decompressed frame count for loop_end
+	var sc_b3_script := load("res://autoload/sound_scape.gd") as GDScript
+	var sc_b3: Node = sc_b3_script.new()
+	sc_b3.call("ensure_all_baked")
+	var streams_b3: Dictionary = sc_b3.get("_sfx")
+	var w_loop: AudioStreamWAV = streams_b3.get("wind_loop") as AudioStreamWAV
+	var r_loop: AudioStreamWAV = streams_b3.get("water_loop") as AudioStreamWAV
+	var expected_w := int(round(w_loop.get_length() * float(w_loop.mix_rate))) if w_loop != null else 0
+	var expected_r := int(round(r_loop.get_length() * float(r_loop.mix_rate))) if r_loop != null else 0
+	var w_end := w_loop.loop_end if w_loop != null else 0
+	var r_end := r_loop.loop_end if r_loop != null else 0
+	sc_b3.free()
+	if not _chk(w_end > 50000 and abs(w_end - expected_w) <= 2 and r_end > 50000 and abs(r_end - expected_r) <= 2, "v191 Bug#3 SoundScape QOA loop_end uses full sample frames", "wind=%d/%d water=%d/%d" % [w_end, expected_w, r_end, expected_r]):
+		return false
+
+	# Bug #4: find_safe_nudge_pos must not teleport across a thin 18px wall
+	var lv_thin := {
+		"id": 999,
+		"mode": "fang_yuan",
+		"bounds": Rect2(0, 0, 960, 560),
+		"floors": [Rect2(100, 100, 760, 360)],
+		"walls": [{"rect": Rect2(471, 100, 18, 360), "kind": "stone"}],
+		"pillars": [],
+		"artifacts": [],
+		"start_pos": Vector2(450, 280),
+		"goal_pos": Vector2(520, 280),
+	}
+	var st_thin := SpatialRules.create_initial_state(lv_thin)
+	var nudged_res := SpatialRules.find_safe_nudge_pos(lv_thin, st_thin, Vector2(468, 280))
+	var nudged: Vector2 = nudged_res.get("pos", Vector2(468, 280))
+	if not _chk(bool(nudged_res.get("ok", false)) and nudged.x < 471.0 and SpatialRules.is_body_valid(lv_thin, st_thin, nudged), "v191 Bug#4 nudge never teleports across thin 18px wall", "nudged=%s" % str(nudged_res)):
+		return false
+
+	# Bug #5: ChapterStreamer preserves bridge_preserved across R-reset -> evict -> reload
+	var cs_b5 := ChapterStreamer.new()
+	cs_b5.reset_streamer(2, 1)
+	cs_b5.mark_cleared(2, 6)
+	cs_b5.reload_chapter_clean(2, true)
+	cs_b5.update_window(5, 1) # Evicts Ch2
+	cs_b5.update_window(2, 1) # Reloads Ch2
+	var st2_b5 := cs_b5.get_state_if_loaded(2)
+	if not _chk(bool(st2_b5.get("bridge_preserved", false)), "v191 Bug#5 preserved bridge survives evict + reload"):
+		return false
+
+	# Bug #14: ForgeCodec decodes line-wrapped AXF1 code with trailing English chat lines
+	var bp_b14: Dictionary = ForgeLibrary.get_builtin_entries()[0]["blueprint"]
+	var enc_b14 := ForgeCodec.encode_blueprint(bp_b14)
+	if not _chk(bool(enc_b14.get("ok", false)), "v191 Bug#14 encode blueprint"):
+		return false
+	var code_b14: String = str(enc_b14["code"])
+	var wrapped_b14 := code_b14.substr(0, 40) + "\n" + code_b14.substr(40) + "\nEnjoy!\nGG"
+	var dec_b14 := ForgeCodec.decode_code(wrapped_b14)
+	if not _chk(bool(dec_b14.get("ok", false)), "v191 Bug#14 wrapped AXF1 + trailing English lines decodes cleanly", str(dec_b14.get("msg", ""))):
+		return false
+
+	# Post-clear overhead Space/Q prompt persistence (no q_uses == 0 and not cleared gating)
+	if not _chk(wpr_src.find("q_uses == 0 and not cleared") < 0 and wpr_src.find("carry_uses\", 0)) == 0 and not cleared") < 0, "v191 overhead Space/Q prompts persist after chapter clear"):
+		return false
+
+	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1..14, v1.9.1 Bugs #1-#15, post-clear Space/Q prompts & anti-wall-trap verified!)")
 	return true

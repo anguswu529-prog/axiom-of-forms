@@ -486,7 +486,7 @@ func reset_active_chapter() -> void:
 		queue_redraw()
 		return
 	var cid := clampi(int(wstate.get("active_chapter", 1)), 1, GameState.TOTAL_CHAPTERS)
-	var keep_bridge := streamer.is_bridge_unlocked(cid) or GameState.is_chapter_cleared(cid)
+	var keep_bridge := streamer.is_bridge_unlocked(cid)
 	streamer.reload_chapter_clean(cid, keep_bridge)
 	_undo_stacks.erase(cid)
 	_redo_stacks.erase(cid)
@@ -663,7 +663,7 @@ func trigger_undo() -> bool:
 	if not _undo_stacks.has(cid) or (_undo_stacks[cid] as Array).is_empty():
 		_emit_state_updated(get_active_level(), get_active_state(), "目前無可回溯之操作步驟。")
 		return false
-	var keep_bridge := streamer.is_bridge_unlocked(cid) or GameState.is_chapter_cleared(cid)
+	var keep_bridge := streamer.is_bridge_unlocked(cid)
 	# 先將當前狀態壓入 Redo 堆疊供重做
 	if not _redo_stacks.has(cid):
 		_redo_stacks[cid] = []
@@ -721,7 +721,7 @@ func trigger_redo() -> bool:
 	if not _redo_stacks.has(cid) or (_redo_stacks[cid] as Array).is_empty():
 		_emit_state_updated(get_active_level(), get_active_state(), "目前無可重做之操作步驟。")
 		return false
-	var keep_bridge := streamer.is_bridge_unlocked(cid) or GameState.is_chapter_cleared(cid)
+	var keep_bridge := streamer.is_bridge_unlocked(cid)
 	_push_undo_snapshot(cid, get_active_state(), false)
 	var rstack: Array = _redo_stacks[cid]
 	var snap: Dictionary = rstack.pop_back()
@@ -1343,6 +1343,7 @@ func _process(delta: float) -> void:
 			var now_summit: bool = (cur_p.y < CourtyardLevels.SUMMIT_RECT.end.y + 120.0)
 			if now_summit != _in_summit_zone:
 				_in_summit_zone = now_summit
+				_probe_dirty = true
 				summit_zone_changed.emit(_in_summit_zone)
 			_emit_state_updated(get_active_level(), get_active_state(), "")
 		else:
@@ -1434,7 +1435,7 @@ func _draw() -> void:
 		if show_summit_and_bridges and _bridge_by_from.has(cid):
 			var br: Dictionary = _bridge_by_from[cid]
 			var arch_p: Vector2 = br["arch_pos"]
-			if absf(arch_p.y - _cam_center.y) <= cull_h + 40.0:
+			if absf(arch_p.y - _cam_center.y) <= cull_h + 140.0:
 				var pal_b: Dictionary = lv["palette"]
 				var unlocked_b := streamer.is_bridge_unlocked(cid)
 				var rev_t := float(_bridge_reveal.get(cid, 1.0))
@@ -1471,7 +1472,7 @@ func _draw() -> void:
 		if (show_summit_and_bridges or cid == active_cid) and _bridge_by_from.has(cid):
 			var br_a: Dictionary = _bridge_by_from[cid]
 			var arch_p: Vector2 = br_a["arch_pos"]
-			if absf(arch_p.y - _cam_center.y) <= cull_h + 40.0:
+			if absf(arch_p.y - _cam_center.y) <= cull_h + 140.0:
 				var unlocked_a := streamer.is_bridge_unlocked(cid) and show_summit_and_bridges
 				y_items.append({"y": arch_p.y + 4.0, "kind": "arch_pillars", "pos": arch_p, "unlocked": unlocked_a, "pal": lv["palette"]})
 				y_items.append({"y": arch_p.y + 44.0, "kind": "arch_roof", "pos": arch_p, "mode": str(lv["mode"]), "unlocked": unlocked_a, "pal": lv["palette"]})

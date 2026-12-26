@@ -248,7 +248,7 @@ func on_custom_level_cleared(actions: int, secret_found: bool, persist_record: b
 		_lbl_res_title.text = "自證通關・作者基準已封印"
 		var sec_txt := "　｜　並親證隱藏殘頁" if secret_found else ""
 		_lbl_res_stats.text = "《%s》　｜　作者基準：%d 步・%s%s" % [str(_ctrl.bp["title"]), acts_ok, ForgeSchema.format_time_ms(t_ms), sec_txt]
-		_lbl_res_sub.text = "本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。"
+		_lbl_res_sub.text = "警告：本機書架存檔受損處於唯讀護盾，本次自證尚未寫入磁碟；請回書架點選「重建書架」後再儲存。" if ForgeLibrary.is_load_corrupted() else "本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。"
 		_btn_res_copy.visible = true
 		_btn_res_card.visible = true
 		_btn_res_remix.visible = false
@@ -262,7 +262,7 @@ func on_custom_level_cleared(actions: int, secret_found: bool, persist_record: b
 		var auth_t := int(_ctrl.bp.get("author_time_ms", 0))
 		var beat_txt := "通關達成！"
 		var did_beat := false
-		if auth_a > 0:
+		if bool(_ctrl.bp.get("author_verified", false)) and auth_t > 0:
 			if actions < auth_a or (actions == auth_a and t_ms < auth_t):
 				beat_txt = "青出於藍・超越作者基準！"
 				did_beat = true
@@ -784,9 +784,14 @@ func _on_save_pressed() -> void:
 	_opened_verified = bool(_ctrl.bp.get("author_verified", false))
 	_clear_pending_exit_confirm()
 	blueprint_saved.emit(saved)
-	if SoundScape != null:
-		SoundScape.play_ui_confirm()
-	show_toast("已將《%s》存入本機工坊書架。" % str(_ctrl.bp["title"]))
+	if ForgeLibrary.is_load_corrupted():
+		if SoundScape != null:
+			SoundScape.play_drop(false)
+		show_toast("警告：本機書架存檔受損處於唯讀護盾，尚未寫入磁碟；請至工坊書架點選「重建書架」後再存檔。", 5.0)
+	else:
+		if SoundScape != null:
+			SoundScape.play_ui_confirm()
+		show_toast("已將《%s》存入本機工坊書架。" % str(_ctrl.bp["title"]))
 
 
 func _on_export_pressed() -> void:

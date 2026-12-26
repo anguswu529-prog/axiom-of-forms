@@ -69,7 +69,8 @@ static func get_active_pylon_curves(level: Dictionary, state: Dictionary, ignore
 		pts.append(fpv)
 		sig += "|F%.1f,%.1f" % [fpv.x, fpv.y]
 
-	if _pylon_curve_cache.has(sig):
+	var is_custom_lv := int(level.get("id", 0)) == ForgeSchema.CUSTOM_CHAPTER_ID
+	if not is_custom_lv and _pylon_curve_cache.has(sig):
 		return _pylon_curve_cache[sig] as Array[Dictionary]
 
 	var out: Array[Dictionary] = []
@@ -101,9 +102,10 @@ static func get_active_pylon_curves(level: Dictionary, state: Dictionary, ignore
 				min_y = minf(min_y, pt.y); max_y = maxf(max_y, pt.y)
 			var aabb := Rect2(min_x - 34.0, min_y - 34.0, (max_x - min_x) + 68.0, (max_y - min_y) + 68.0)
 			out.append({"p0": p0, "p1": p1, "p2": p2, "poly": poly, "aabb": aabb})
-	if _pylon_curve_cache.size() >= MAX_CURVE_CACHE:
-		_pylon_curve_cache.clear()
-	_pylon_curve_cache[sig] = out
+	if not is_custom_lv:
+		if _pylon_curve_cache.size() >= MAX_CURVE_CACHE:
+			_pylon_curve_cache.clear()
+		_pylon_curve_cache[sig] = out
 	return out
 
 

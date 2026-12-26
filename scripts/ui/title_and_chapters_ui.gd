@@ -1056,7 +1056,7 @@ func _rebuild_chapters() -> void:
 			var auth_t := int(bp.get("author_time_ms", 0))
 			var cleared_t := best_t > 0
 			var sec_t := bool(entry.get("player_secret_found", false))
-			var beat_auth := cleared_t and ((best_a > 0 and best_a < auth_a) or (best_a == auth_a and best_t < auth_t))
+			var beat_auth := cleared_t and auth_t > 0 and (best_a < auth_a or (best_a == auth_a and best_t < auth_t))
 
 			var card := PanelContainer.new()
 			card.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10, 9, 10))

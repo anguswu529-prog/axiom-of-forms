@@ -328,6 +328,9 @@ func _apply_colophon_content(lv: Dictionary) -> void:
 	var new_cid := int(lv.get("id", 1))
 	if new_cid != _active_chapter_id:
 		_colophon_hold_timer = 4.2
+		_hint_stage = 0
+		if _hint_overlay != null:
+			_hint_overlay.visible = false
 	_active_chapter_id = new_cid
 	# 取消學究書目出處標註，僅留雅致境名（原典出處與箋註收錄於典籍圖鑑）
 	_lbl_chapter.text = "%s・《%s》" % [lv["chapter_zh"], lv["title"]]
@@ -736,7 +739,7 @@ func is_challenge_button_visible() -> bool:
 
 ## H／Y 三段漸進式點撥循環：關閉 -> 一階微提示 -> 二階機制點撥 -> 三階完整思路 -> 收起
 func toggle_hint() -> void:
-	if _epilogue_overlay.visible:
+	if _epilogue_overlay.visible or _in_summit:
 		return
 	var hints: Array = _level.get("hints", [])
 	if hints.is_empty():

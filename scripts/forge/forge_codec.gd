@@ -43,9 +43,13 @@ static func decode_code(raw_input: String) -> Dictionary:
 	if rx_wrap.compile("AXF1:[0-9a-fA-F]{8}:[A-Za-z0-9_\\-\\r\\n]+") == OK:
 		var wmatches := rx_wrap.search_all(raw)
 		for i in range(wmatches.size() - 1, -1, -1):
-			var joined := wmatches[i].get_string().replace("\r", "").replace("\n", "")
-			if not candidates.has(joined):
-				candidates.append(joined)
+			var lines := wmatches[i].get_string().replace("\r", "").split("\n", false)
+			for end_idx in range(lines.size(), 0, -1):
+				var acc := ""
+				for li in range(end_idx):
+					acc += lines[li]
+				if not candidates.has(acc):
+					candidates.append(acc)
 	var trimmed := ""
 	for cand in candidates:
 		if cand.length() <= MAX_CODE_CHARS and _candidate_checksum_ok(cand):

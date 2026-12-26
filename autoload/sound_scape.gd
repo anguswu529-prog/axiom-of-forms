@@ -184,7 +184,7 @@ func ensure_all_baked() -> void:
 				if k == "wind_loop" or k == "water_loop":
 					wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 					wav.loop_begin = 0
-					wav.loop_end = int(wav.data.size() / 2)
+					wav.loop_end = int(round(wav.get_length() * float(wav.mix_rate)))
 				_sfx[k] = wav
 	_attach_loop_streams()
 
