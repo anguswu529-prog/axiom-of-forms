@@ -340,7 +340,7 @@ func _apply_colophon_content(lv: Dictionary) -> void:
 	else:
 		_lbl_chapter.text = "%s・《%s》" % [lv["chapter_zh"], loc_t]
 	_lbl_poem.text = _format_calligraphy_poem(loc_q)
-	_lbl_rule.text = str(lv.get("rule_short", ""))
+	_lbl_rule.text = LocHints.get_rule_short(cid_c, str(lv.get("mode", "")), str(lv.get("dual_law", "")), str(lv.get("rule_short", "")))
 	_apply_rule_hint_visibility()
 	_apply_font_scale_live()
 	_apply_sky_adaptive_tone(lv)
@@ -1161,7 +1161,8 @@ func _refresh_hint_text() -> void:
 			var body_h := raw_h.substr(close_idx + 1).strip_edges()
 			if GameState.locale != "zh_TW":
 				var loc_stage := LocKit.tr_key("HINT_STAGE_%d" % (i + 1), inner_tag)
-				parts.append("[%s]\n%s" % [loc_stage, body_h])
+				var loc_body := LocHints.get_hint_stage(int(_level.get("id", 1)), str(_level.get("mode", "")), str(_level.get("dual_law", "")), i, body_h)
+				parts.append("[%s]\n%s" % [loc_stage, loc_body])
 			else:
 				var s_lbl: String = stage_nums[i] if i < stage_nums.size() else ("%d 階" % (i + 1))
 				parts.append("【%s・%s】\n%s" % [s_lbl, inner_tag, body_h])

@@ -1683,7 +1683,8 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(en_begin == "Begin Journey" and ja_begin == "旅を始める", "v210 external CSV i18n loaded", "en=%s ja=%s" % [en_begin, ja_begin]):
 		return false
 
-	# 4) Complete 4-locale coverage across all 20 chapters & all 12 achievements
+	# 4) Complete 4-locale coverage across all 20 chapters, 12 achievements & all 10 law rules/3-stage hints
+	var all_modes_l: Array[String] = ["fang_yuan", "well_sky", "mirror_moon", "yin_yang", "leaf_blind", "winding_path", "tide_stones", "split_unite", "wormhole_fold", "grand_synthesis"]
 	for loc_all in ["en", "ja", "zh_CN"]:
 		LocKit.set_locale(loc_all)
 		for cid_l in range(1, 21):
@@ -1693,6 +1694,12 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 			var aid_l: String = str(adef_l["id"])
 			if not _chk(LocKit.get_achievement_text(aid_l, "title", "") != "" and LocKit.get_achievement_text(aid_l, "desc", "") != "", "v221 i18n %s ach=%s" % [loc_all, aid_l]):
 				return false
+		for m_l in all_modes_l:
+			if not _chk(LocHints.get_rule_short(1, m_l, "", "") != "", "v222 LocHints rule %s %s" % [loc_all, m_l]):
+				return false
+			for stg in range(3):
+				if not _chk(LocHints.get_hint_stage(1, m_l, "", stg, "") != "", "v222 LocHints hint %s %s s=%d" % [loc_all, m_l, stg]):
+					return false
 	LocKit.set_locale("zh_TW")
 
 	# 5) PlaytestTelemetry offline report formatting

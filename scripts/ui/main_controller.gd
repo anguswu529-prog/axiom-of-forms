@@ -453,13 +453,18 @@ func start_chapter(chapter_id: int) -> void:
 func _on_seamless_chapter_entered(lv: Dictionary, st: Dictionary) -> void:
 	if _mode != "playing":
 		return
+	var cid_e := int(lv.get("id", 1))
 	if PlaytestTelemetry != null:
-		PlaytestTelemetry.enter_chapter(int(lv.get("id", 1)))
+		PlaytestTelemetry.enter_chapter(cid_e)
 	hud.update_state(lv, st, "")
-	var sub_line := ("「%s」" % str(lv["quote"])) if GameState.rule_hint_mode == "quiet" else ("法則｜%s" % str(lv.get("rule_short", lv["quote"])))
+	var loc_title := LocKit.get_chapter_text(cid_e, "title", str(lv["title"]))
+	var loc_quote := LocKit.get_chapter_text(cid_e, "quote", str(lv["quote"]))
+	var loc_rule := LocHints.get_rule_short(cid_e, str(lv.get("mode", "")), str(lv.get("dual_law", "")), str(lv.get("rule_short", lv["quote"])))
+	var head_line := ("Realm %d · %s" % [cid_e, loc_title]) if GameState.locale == "en" else ("%s・《%s》" % [lv["chapter_zh"], loc_title])
+	var sub_line := ("「%s」" % loc_quote) if GameState.rule_hint_mode == "quiet" else loc_rule
 	hud.show_seamless_banner(
 		str(lv["seal_char"]),
-		"%s・《%s》" % [lv["chapter_zh"], lv["title"]],
+		head_line,
 		sub_line,
 		4.0
 	)
