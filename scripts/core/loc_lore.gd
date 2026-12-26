@@ -31,6 +31,64 @@ static func get_mode_name(mode: String, fallback: String) -> String:
 	return str(tbl.get(mode, fallback))
 
 
+## 場內即時狀態回饋與阻擋提示四語系轉譯（不改動 SpatialRules 核心回傳，維持 100% 測試相容）
+static func tr_status_msg(raw_zh: String) -> String:
+	var loc := LocKit.get_locale()
+	if loc == "zh_TW" or raw_zh == "":
+		return raw_zh
+	var is_en := (loc == "en")
+	var is_ja := (loc == "ja")
+	if raw_zh.find("回溯") >= 0:
+		return "Stepped back one action." if is_en else ("一手戻しました。" if is_ja else "已回溯上一步操作。")
+	if raw_zh.find("重做") >= 0:
+		return "Redid action." if is_en else ("操作をやり直しました。" if is_ja else "已重做操作。")
+	if raw_zh.find("復位") >= 0:
+		return "Courtyard reset." if is_en else ("庭園を初期化しました。" if is_ja else "本境已复位。")
+	if raw_zh.find("翠玉樁") >= 0:
+		return "Place the pylon on solid stone, not over the void." if is_en else ("曲径柱は実体の石畳の上に置いてください。" if is_ja else "翠玉桩须扎根于实体石台，不可悬空立于云雾之上。")
+	if raw_zh.find("曜光浮橋") >= 0:
+		return "Shadow would extinguish the sunlit bridge beneath you. Step onto stone first." if is_en else ("足元の陽光橋が影で消えてしまいます。石畳の上から操作してください。" if is_ja else "落叶之影将熄灭脚下曜光浮桥，请先立于实体石台。")
+	if raw_zh.find("轉樞台乃正負支點") >= 0:
+		return "Step off the gold threshold before placing the stone." if is_en else ("金枠の転枢から少し離れて配置してください。" if is_ja else "转枢台乃正负支点，请稍离转枢再安放印石。")
+	if raw_zh.find("覆及身位") >= 0 or raw_zh.find("牆壁或險境重疊") >= 0:
+		return "Cannot place here—step toward open space and try again." if is_en else ("ここには配置できません。開けた場所へ移動してください。" if is_ja else "此处无法安放，请稍移步至开阔处再试。")
+	if raw_zh.find("無可執取") >= 0:
+		return "No artifact in reach. Move closer and press Space." if is_en else ("近くに拾える器物がありません。近づいて Space を押してください。" if is_ja else "身旁无可执取之器物，请走近后再按空格键。")
+	if raw_zh.find("實體石台，方可凌空收回") >= 0 or raw_zh.find("正藉") >= 0:
+		return "Stand on solid stone before picking up this artifact." if is_en else ("実体の石畳の上に立ってから拾い上げてください。" if is_ja else "须立足于实体石台，方可收回此器物。")
+	if raw_zh.find("青黛天壁之內") >= 0:
+		return "Move clear of the indigo wall before reclaiming the orb." if is_en else ("青壁の外へ出てから玉枢を回収してください。" if is_ja else "此刻身处青黛壁内，请先移至空地再收回玉枢。")
+	if raw_zh.find("矩域邊角") >= 0:
+		return "Step slightly inward before rotating the square." if is_en else ("少し内側へ寄ってから曲尺を回転してください。" if is_ja else "脚下正踏于矩域边角，请向内移步再转矩向。")
+	if raw_zh.find("井口廣窄") >= 0:
+		return "Move clear of walls before resizing the well." if is_en else ("壁から離れて視界を切り替えてください。" if is_ja else "此刻身位与墙壁重叠，请移至开阔处再调整井口。")
+	if raw_zh.find("鏡軸後腳下") >= 0:
+		return "Step onto safe stone before flipping the mirror axis." if is_en else ("安全な石畳に移動してから鏡面を切り替えてください。" if is_ja else "切换镜轴后脚下将落水或受阻，请先移至安全处。")
+	if raw_zh.find("駐足鎏金陰陽轉樞") >= 0:
+		return "Stand on a gold threshold to invert space." if is_en else ("金の転枢の上で Q を押すと空間が反転します。" if is_ja else "须驻足鎏金阴阳转枢之上，方能发动翻转。")
+	if raw_zh.find("轉樞邊牆") >= 0:
+		return "Move closer to the center of the threshold to invert." if is_en else ("転枢の中央へ寄ってから反転してください。" if is_ja else "请往转枢中央移步半尺再翻转。")
+	if raw_zh.find("曲徑轉彎後") >= 0:
+		return "Step onto solid stone before flipping the curve." if is_en else ("安全な石畳の上で曲径を反転してください。" if is_ja else "曲径转弯后脚下将悬空或触岩，请先踏回安全石台。")
+	if raw_zh.find("潮汐起落") >= 0:
+		return "Stand on dry stone or a pier before switching the tide." if is_en else ("安全な岸や石柱の上で潮汐を切り替えてください。" if is_ja else "此刻脚下将受潮汐影响，请先立于高岸或石墩。")
+	if raw_zh.find("琉璃幕") >= 0 or raw_zh.find("對庭對應位置") >= 0:
+		return "Step slightly away from obstacles to split your echo." if is_en else ("障害物から離れて分身してください。" if is_ja else "请稍离障碍物再唤出分影。")
+	if raw_zh.find("香鼎沉重") >= 0:
+		return "Drop the bronze censer before uniting across the divider." if is_en else ("香炉を置いてから合一してください。" if is_ja else "青铜香鼎沉重不可随影跨幕，请先放下香鼎再合一。")
+	if raw_zh.find("阻星石屏") >= 0:
+		return "Astral barrier blocks the cast. Aim around it or trigger the star switch." if is_en else ("星障に阻まれています。角度を変えるか星枢を起動してください。" if is_ja else "星路遭阻星石屏截断，请绕寻缝隙或踏启星枢。")
+	if raw_zh.find("無落點浮台") >= 0:
+		return "No island ahead in range. Face an island edge and press Q." if is_en else ("前方に着地点がありません。対岸を向いて Q を押してください。" if is_ja else "前方星海无落点浮台，请面朝邻近浮岛再按 Q 投环。")
+	if raw_zh.find("轉軸後腳下") >= 0:
+		return "Step onto solid stone before toggling the celestial mirror." if is_en else ("安全な石畳の上で天鏡を切り替えてください。" if is_ja else "转轴后脚下将化为云海，请先踏上实石再切换。")
+	if raw_zh.find("已攜起") >= 0 or raw_zh.find("已執起") >= 0:
+		return "Artifact picked up. Move and press Space to place." if is_en else ("器物を拾いました。Space で配置できます。" if is_ja else "已执起器物：移动选址后按空格键即可安放。")
+	if raw_zh.find("已安放") >= 0:
+		return "Artifact placed." if is_en else ("器物を配置しました。" if is_ja else "已安放器物。")
+	return "Action blocked—adjust your position." if is_en else ("操作できません。位置を調整してください。" if is_ja else raw_zh)
+
+
 const _MODE_EN: Dictionary = {
 	"fang_yuan": "Compass & Square",
 	"well_sky": "Sky from the Well",

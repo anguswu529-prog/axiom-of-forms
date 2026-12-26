@@ -106,7 +106,7 @@ static func draw_ch2(
 			if i < count:
 				var frac := (float(i) + 0.5) / float(count)
 				var mid := Vector2(r.position.x + r.size.x * frac, r.position.y + r.size.y * 0.5) if horiz else Vector2(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * frac)
-				if cleared and int(lv.get("id", 2)) == 2 and north_avenue.has_point(mid):
+				if cleared and int(lv.get("id", 2)) in [2, 12] and north_avenue.has_point(mid):
 					is_solid = false
 				else:
 					var in_well := mid.distance_to(w_center_local) <= w_rad

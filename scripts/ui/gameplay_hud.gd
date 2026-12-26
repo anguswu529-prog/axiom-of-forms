@@ -537,7 +537,7 @@ func update_state(lv: Dictionary, state: Dictionary, status_msg: String, frame_p
 	_sync_par_and_badge_visibility()
 	# 僅於明確錯誤阻擋或點撥提醒時短暫浮現提示（2.6 秒自動淡出），常態零囉嗦旁白！
 	if status_msg != "" and (GameState.rule_hint_mode == "explicit" or status_msg.find("請") >= 0 or status_msg.find("回溯") >= 0 or status_msg.find("復位") >= 0 or status_msg.find("不可") >= 0 or status_msg.find("無法") >= 0):
-		_lbl_status.text = status_msg
+		_lbl_status.text = LocLore.tr_status_msg(status_msg)
 		_lbl_status.visible = true
 		_lbl_status.modulate.a = 1.0
 		_status_timer = 2.6

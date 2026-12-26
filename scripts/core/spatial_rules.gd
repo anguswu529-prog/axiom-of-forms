@@ -207,7 +207,7 @@ static func _walkable_well_sky(level: Dictionary, state: Dictionary, p: Vector2)
 	if not point_in_any_rect(p, level.get("floors", [])):
 		return false
 	# 第貳章通關或復位保橋後：北側中軸大道（x: 432..528, y: 40..176）重牆沉降退散，直通北門雲橋（僅限官方第貳章！）
-	if (bool(state.get("cleared", false)) or bool(state.get("bridge_preserved", false))) and int(level.get("id", 2)) == 2:
+	if (bool(state.get("cleared", false)) or bool(state.get("bridge_preserved", false))) and int(level.get("id", 2)) in [2, 12]:
 		if Rect2(432.0, 40.0, 96.0, 146.0).has_point(p):
 			return true
 
