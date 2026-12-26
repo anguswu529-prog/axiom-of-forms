@@ -68,7 +68,10 @@ static func kai() -> Font:
 			"BiauKai",
 			"Noto Serif TC",
 			"Source Han Serif TC",
+			"Yu Mincho",
+			"SimSun",
 			"Microsoft JhengHei",
+			"Microsoft YaHei",
 		])
 		sys.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 		sys.multichannel_signed_distance_field = false
@@ -84,7 +87,10 @@ static func serif() -> Font:
 			"Noto Serif TC",
 			"Source Han Serif TC",
 			"DFKai-SB",
+			"Yu Mincho",
+			"SimSun",
 			"Microsoft JhengHei",
+			"Microsoft YaHei",
 		])
 		sys.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 		var opt := _try_load_optional_font("res://assets/fonts/NotoSerifTC-Regular.ttf", sys)
@@ -98,6 +104,9 @@ static func sans() -> Font:
 		sys.font_names = PackedStringArray([
 			"Microsoft JhengHei UI",
 			"Microsoft JhengHei",
+			"Yu Gothic UI",
+			"Meiryo",
+			"Microsoft YaHei UI",
 			"Noto Sans TC",
 			"PingFang TC",
 		])

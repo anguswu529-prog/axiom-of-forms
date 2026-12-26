@@ -117,7 +117,7 @@ static func draw_summit_stele_prompt(canvas: CanvasItem, gp: Vector2, pal: Dicti
 	var k_sp := keycap_for("Space")
 	var gs := _gs()
 	var all_sec := gs != null and int(gs.call("get_secrets_count")) >= 10
-	var txt := "展讀十頁合卷" if all_sec else "重溫終卷碑銘"
+	var txt := LocKit.tr_text("展讀十頁合卷" if all_sec else "重溫終卷碑銘")
 	ArtifactDrawKit.draw_world_key_prompt(canvas, c + Vector2(0.0, -34.0), k_sp, txt, pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, false)
 
 
@@ -224,18 +224,18 @@ static func draw_contextual_prompts(
 			if has_sun and has_moon:
 				var recast: Dictionary = probe.get("recast_intent", {})
 				if bool(recast.get("recast", false)):
-					ArtifactDrawKit.draw_world_key_prompt(canvas, (recast["pos"] as Vector2) + off_y, k_q, "新月環", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+					ArtifactDrawKit.draw_world_key_prompt(canvas, (recast["pos"] as Vector2) + off_y, k_q, LocKit.tr_text("新月環"), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
 					return
 				if p_local.distance_to(st["portal_sun"] as Vector2) <= pr or p_local.distance_to(st["portal_moon"] as Vector2) <= pr:
-					ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_q, "折躍", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+					ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_q, LocKit.tr_text("折躍"), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
 					return
 			elif not has_sun:
-				ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_sp, "定陽環", pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, true)
+				ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_sp, LocKit.tr_text("定陽環"), pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, true)
 				return
 			elif has_sun and not has_moon:
 				var cast: Dictionary = probe.get("portal_cast", {})
 				if bool(cast.get("valid", false)):
-					ArtifactDrawKit.draw_world_key_prompt(canvas, (cast["pos"] as Vector2) + off_y, k_q, "投月環", pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+					ArtifactDrawKit.draw_world_key_prompt(canvas, (cast["pos"] as Vector2) + off_y, k_q, LocKit.tr_text("投月環"), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
 			return
 
 	var suppress_space := (mode == "yin_yang" and SpatialRules.point_in_any_rect(p_local, lv.get("thresholds", [])))
@@ -315,7 +315,7 @@ static func draw_contextual_prompts(
 			var qp_p: Vector2 = qp["pos"]
 			if absf(qp_p.x - sp_p.x) < 142.0 and absf(qp_p.y - sp_p.y) < 38.0:
 				qp["pos"] = Vector2(qp_p.x, minf(qp_p.y, sp_p.y) - 40.0)
-		ArtifactDrawKit.draw_world_key_prompt(canvas, sp_p, str(sp_prompt["key"]), str(sp_prompt["txt"]), pal["gold"], pal["accent"], pal["ink"], time_sec, false, bool(sp_prompt.get("hi", true)), is_night)
+		ArtifactDrawKit.draw_world_key_prompt(canvas, sp_p, str(sp_prompt["key"]), LocKit.tr_text(str(sp_prompt["txt"])), pal["gold"], pal["accent"], pal["ink"], time_sec, false, bool(sp_prompt.get("hi", true)), is_night)
 
 	for qp in q_prompts:
-		ArtifactDrawKit.draw_world_key_prompt(canvas, qp["pos"] as Vector2, str(qp["key"]), str(qp["txt"]), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, is_night)
+		ArtifactDrawKit.draw_world_key_prompt(canvas, qp["pos"] as Vector2, str(qp["key"]), LocKit.tr_text(str(qp["txt"])), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, is_night)

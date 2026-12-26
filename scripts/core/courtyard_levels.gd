@@ -3,8 +3,8 @@ extends RefCounted
 ## 四篇文言文無縫連境開放庭院藍圖（垂直連貫雲橋、飛簷牌坊、松柳燈籠與精雕建築座標）
 
 const CHAPTER_STRIDE_Y := 760.0
-const SUMMIT_RECT := Rect2(204.0, -7380.0, 552.0, 234.0)
-const SUMMIT_GOAL_POS := Vector2(480.0, -7262.0)
+const SUMMIT_RECT := Rect2(204.0, -14980.0, 552.0, 234.0)
+const SUMMIT_GOAL_POS := Vector2(480.0, -14862.0)
 
 static var _sky_palettes_cache: Dictionary = {}
 static var _bridges_cache: Array[Dictionary] = []
@@ -34,6 +34,8 @@ static func get_level(chapter_id: int) -> Dictionary:
 			return _build_ch4()
 		5, 6, 7, 8, 9, 10:
 			return CourtyardLevelsExt.get_level(chapter_id)
+		11, 12, 13, 14, 15, 16, 17, 18, 19, 20:
+			return CourtyardLevelsAct2.get_level(chapter_id)
 		_:
 			return _build_ch1()
 
@@ -68,8 +70,10 @@ static func get_sky_palette(chapter_id: int) -> Dictionary:
 				"sun_tint": Color("#FFE4B8"),
 			},
 		}
-		for ext_cid in range(5, GameState.TOTAL_CHAPTERS + 1):
+		for ext_cid in range(5, 11):
 			raw_pals[ext_cid] = CourtyardLevelsExt.get_sky_palette(ext_cid)
+		for act2_cid in range(11, GameState.TOTAL_CHAPTERS + 1):
+			raw_pals[act2_cid] = CourtyardLevelsAct2.get_sky_palette(act2_cid)
 		for k in raw_pals.keys():
 			(raw_pals[k] as Dictionary).make_read_only()
 		raw_pals.make_read_only()
@@ -158,15 +162,34 @@ static func get_seamless_bridges() -> Array[Dictionary]:
 			"arch_pos": Vector2(480.0, -6032.0),
 			"lanterns": [Vector2(436, -6114), Vector2(524, -6114), Vector2(436, -6226), Vector2(524, -6226)],
 		},
-		{
-			"id": "bridge_10_summit",
-			"from_chapter": 10,
-			"to_chapter": 11,
-			"rects": [Rect2(432.0, -7162.0, 96.0, 386.0)],
-			"arch_pos": Vector2(480.0, -6792.0),
-			"lanterns": [Vector2(436, -6880), Vector2(524, -6880), Vector2(436, -7008), Vector2(524, -7008), Vector2(436, -7118), Vector2(524, -7118)],
-		},
 	]
+	# 第拾境至第貳拾境（10->11 .. 19->20）垂直連境雲橋＋第貳拾境登頂雲橋
+	for cid_b in range(10, 20):
+		var by_b := get_chapter_base_y(cid_b)
+		built.append({
+			"id": "bridge_%d_%d" % [cid_b, cid_b + 1],
+			"from_chapter": cid_b,
+			"to_chapter": cid_b + 1,
+			"rects": [Rect2(432.0, by_b - 266.0, 96.0, 330.0)],
+			"arch_pos": Vector2(480.0, by_b + 48.0),
+			"lanterns": [
+				Vector2(436, by_b - 34.0), Vector2(524, by_b - 34.0),
+				Vector2(436, by_b - 146.0), Vector2(524, by_b - 146.0),
+			],
+		})
+	var by_20 := get_chapter_base_y(20)
+	built.append({
+		"id": "bridge_20_summit",
+		"from_chapter": 20,
+		"to_chapter": 21,
+		"rects": [Rect2(432.0, by_20 - 322.0, 96.0, 386.0)],
+		"arch_pos": Vector2(480.0, by_20 + 48.0),
+		"lanterns": [
+			Vector2(436, by_20 - 40.0), Vector2(524, by_20 - 40.0),
+			Vector2(436, by_20 - 168.0), Vector2(524, by_20 - 168.0),
+			Vector2(436, by_20 - 278.0), Vector2(524, by_20 - 278.0),
+		],
+	})
 	for br in built:
 		(br["rects"] as Array).make_read_only()
 		(br["lanterns"] as Array).make_read_only()

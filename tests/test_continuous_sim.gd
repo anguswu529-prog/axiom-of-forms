@@ -680,7 +680,7 @@ func _audit_seamless_journey() -> bool:
 	if not _chk(_walk_global(levels, wst, SpatialRules.to_global(levels[4]["start_pos"] as Vector2, levels[4])), "Bridge 4->5"): return false
 	if not _chk(int(wst["active_chapter"]) == 5, "active 5"): return false
 
-	for cid in range(5, 10):
+	for cid in range(5, GameState.TOTAL_CHAPTERS):
 		var st_c: Dictionary = wst["chapters"][cid]
 		st_c["cleared"] = true
 		st_c["goal_unlocked"] = true
@@ -690,14 +690,15 @@ func _audit_seamless_journey() -> bool:
 		if not _chk(_walk_global(levels, wst, SpatialRules.to_global(nxt_lv["start_pos"] as Vector2, nxt_lv)), "Bridge %d->%d" % [cid, cid + 1]): return false
 		if not _chk(int(wst["active_chapter"]) == cid + 1, "active %d" % (cid + 1)): return false
 
-	# 10->雲頂登高台
-	var st10: Dictionary = wst["chapters"][10]
-	st10["cleared"] = true
-	st10["goal_unlocked"] = true
-	wst["player_pos"] = SpatialRules.to_global(levels[9]["goal_pos"] as Vector2, levels[9])
-	if not _chk(_walk_global(levels, wst, CourtyardLevels.SUMMIT_GOAL_POS), "Bridge 10->Summit"): return false
+	# 20->雲頂登高台
+	var last_cid := GameState.TOTAL_CHAPTERS
+	var st_last: Dictionary = wst["chapters"][last_cid]
+	st_last["cleared"] = true
+	st_last["goal_unlocked"] = true
+	wst["player_pos"] = SpatialRules.to_global(levels[last_cid - 1]["goal_pos"] as Vector2, levels[last_cid - 1])
+	if not _chk(_walk_global(levels, wst, CourtyardLevels.SUMMIT_GOAL_POS), "Bridge %d->Summit" % last_cid): return false
 	if not _chk(bool(wst["summit_reached"]), "Summit reached"): return false
-	print("  ALL_10_BRIDGES_CH1_TO_SUMMIT_SEAMLESS = PASS")
+	print("  ALL_20_BRIDGES_CH1_TO_SUMMIT_SEAMLESS = PASS")
 	return true
 
 
@@ -769,19 +770,20 @@ func _audit_streamer_lifecycle() -> bool:
 	var lv5 := streamer.get_level_if_loaded(5)
 	if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(lv5["start_pos"] as Vector2, lv5), max_res), "stream 4->5"): return false
 
-	for cid in range(5, 10):
+	for cid in range(5, GameState.TOTAL_CHAPTERS):
 		streamer.mark_cleared(cid, 8)
 		var cur_lv := streamer.get_level_if_loaded(cid)
 		var nxt_lv := streamer.get_level_if_loaded(cid + 1)
 		wst["player_pos"] = SpatialRules.to_global(cur_lv["goal_pos"] as Vector2, cur_lv)
 		if not _chk(_walk_streamed(streamer, wst, SpatialRules.to_global(nxt_lv["start_pos"] as Vector2, nxt_lv), max_res), "stream %d->%d" % [cid, cid + 1]): return false
 
-	streamer.mark_cleared(10, 8)
-	var lv10 := streamer.get_level_if_loaded(10)
-	wst["player_pos"] = SpatialRules.to_global(lv10["goal_pos"] as Vector2, lv10)
-	if not _chk(_walk_streamed(streamer, wst, CourtyardLevels.SUMMIT_GOAL_POS, max_res), "stream 10->summit"): return false
+	var last_cid_s := GameState.TOTAL_CHAPTERS
+	streamer.mark_cleared(last_cid_s, 8)
+	var lv_last := streamer.get_level_if_loaded(last_cid_s)
+	wst["player_pos"] = SpatialRules.to_global(lv_last["goal_pos"] as Vector2, lv_last)
+	if not _chk(_walk_streamed(streamer, wst, CourtyardLevels.SUMMIT_GOAL_POS, max_res), "stream %d->summit" % last_cid_s): return false
 	if not _chk(bool(wst["summit_reached"]) and max_res[0] <= 3, "max_resident <= 3"): return false
-	print("  STREAM_ALL_10_CHAPTERS_AND_EVICT = PASS (max_resident=%d <= 3)" % max_res[0])
+	print("  STREAM_ALL_20_CHAPTERS_AND_EVICT = PASS (max_resident=%d <= 3)" % max_res[0])
 	return true
 
 
@@ -838,7 +840,7 @@ func _audit_v11_v13_v14_core() -> bool:
 
 	# 6. 快取唯讀＋SoundScape 背景烘焙與 ensure_all_baked() 20 軌
 	var bridges := CourtyardLevels.get_seamless_bridges()
-	if not _chk(bridges.size() == 10 and bridges.is_read_only(), "bridges read-only"): return false
+	if not _chk(bridges.size() == GameState.TOTAL_CHAPTERS and bridges.is_read_only(), "bridges read-only"): return false
 	var sc_script := load("res://autoload/sound_scape.gd") as GDScript
 	var sc: Node = sc_script.new()
 	var cnt_sc: int = int(sc.call("get_baked_stream_count"))
@@ -1503,5 +1505,28 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(wpr_src.find("q_uses == 0 and not cleared") < 0 and wpr_src.find("carry_uses\", 0)) == 0 and not cleared") < 0, "v191 overhead Space/Q prompts persist after chapter clear"):
 		return false
 
-	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1..14, v1.9.1 Bugs #1-#15, post-clear Space/Q prompts & anti-wall-trap verified!)")
+	# v2.0 Commercial readiness suite: 4-locale LocKit, Demo slice, SteamBridge offline safety, Act II Ch11-Ch20
+	for loc_code in LocKit.SUPPORTED_LOCALES:
+		LocKit.set_locale(loc_code)
+		if not _chk(LocKit.tr_text("執起") != "" and LocKit.get_chapter_text(20, "title", "萬象歸一・極境") != "", "v200 LocKit locale=%s" % loc_code):
+			return false
+	LocKit.set_locale("zh_TW")
+	if not _chk(GameState.TOTAL_CHAPTERS == 20 and GameState.DEMO_MAX_CHAPTER == 4, "v200 20 main chapters + 4-chapter demo slice"):
+		return false
+	if not _chk(FileAccess.file_exists("res://LICENSE_THIRD_PARTY.txt"), "v200 LICENSE_THIRD_PARTY.txt present"):
+		return false
+	var sb_script := load("res://autoload/steam_bridge.gd") as GDScript
+	var sb_node: Node = sb_script.new()
+	var ugc_off: Dictionary = sb_node.call("publish_blueprint_to_workshop", bp_b14)
+	var cloud_off: bool = bool(sb_node.call("sync_save_to_cloud", "test.json", "{}"))
+	sb_node.free()
+	if not _chk(not bool(ugc_off.get("ok", true)) and not cloud_off, "v200 SteamBridge safe offline degradation"):
+		return false
+	for cid_a2 in range(11, 21):
+		var lv_a2 := CourtyardLevels.get_level(cid_a2)
+		var st_a2 := SpatialRules.create_initial_state(lv_a2)
+		if not _chk(SpatialRules.is_body_valid(lv_a2, st_a2, lv_a2["start_pos"] as Vector2), "v200 Act2 Ch%d valid start" % cid_a2):
+			return false
+
+	print("  V20_COMMERCIAL_30_LEVELS_AND_ALL_REGRESSIONS_PASS")
 	return true

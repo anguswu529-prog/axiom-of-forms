@@ -625,7 +625,7 @@ static func sanitize_blueprint(raw: Variant) -> Dictionary:
 						mw_arr.append(cr)
 			ex_out["mountain_walls"] = mw_arr
 			var sb_arr: Array = []
-			if typeof(ex_in.get("sun_bridges", [])) == TYPE_ARRAY:
+			if ex_in.has("sun_bridges") and typeof(ex_in["sun_bridges"]) == TYPE_ARRAY:
 				for r in ex_in["sun_bridges"]:
 					if sb_arr.size() >= MAX_FLOORS:
 						break
@@ -701,7 +701,7 @@ static func sanitize_blueprint(raw: Variant) -> Dictionary:
 			ex_out["gate_rect"] = gr
 			ex_out["plates"] = pl_arr
 			var ig_arr: Array = []
-			if typeof(ex_in.get("inner_gates", [])) == TYPE_ARRAY:
+			if ex_in.has("inner_gates") and typeof(ex_in["inner_gates"]) == TYPE_ARRAY:
 				for ig in ex_in["inner_gates"]:
 					if ig_arr.size() >= 6:
 						break
@@ -715,7 +715,7 @@ static func sanitize_blueprint(raw: Variant) -> Dictionary:
 				ex_out["inner_gates"] = ig_arr
 		"wormhole_fold":
 			var pb_arr: Array = []
-			if typeof(ex_in.get("portal_blockers", [])) == TYPE_ARRAY:
+			if ex_in.has("portal_blockers") and typeof(ex_in["portal_blockers"]) == TYPE_ARRAY:
 				for r in ex_in["portal_blockers"]:
 					if pb_arr.size() >= MAX_WALLS:
 						break

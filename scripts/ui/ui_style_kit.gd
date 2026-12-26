@@ -15,7 +15,10 @@ const JADE_DEEP := Color("#1B524C")
 const GOLD := Color("#C9964A")
 const GOLD_LIGHT := Color("#F4D48E")
 
-const ZH_NUMS: Array[String] = ["壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖", "拾"]
+const ZH_NUMS: Array[String] = [
+	"壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖", "拾",
+	"拾壹", "拾貳", "拾參", "拾肆", "拾伍", "拾陸", "拾柒", "拾捌", "拾玖", "貳拾",
+]
 
 static var _cached_keycap_styles: Dictionary = {}
 static var _cached_jade_active_sb: StyleBoxFlat

@@ -64,6 +64,10 @@ var _btn_comp_seals: Button
 var _corrupt_save_banner: PanelContainer
 
 # 商業級設定撥片
+var _chip_loc_tw: Button
+var _chip_loc_en: Button
+var _chip_loc_ja: Button
+var _chip_loc_cn: Button
 var _chip_disp_win: Button
 var _chip_disp_border: Button
 var _chip_disp_full: Button
@@ -1033,7 +1037,7 @@ func _rebuild_chapters() -> void:
 	var main_cl := GameState.get_cleared_count()
 	var trial_cl := ForgeLibrary.get_official_cleared_count()
 	if _btn_chap_main != null:
-		_btn_chap_main.text = "主線十境（%d／10）" % main_cl
+		_btn_chap_main.text = "主線二十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_main, _chapters_subtab == "main")
 	if _btn_chap_trials != null:
 		_btn_chap_trials.text = "裏十境・宗師試煉（%d／10）" % trial_cl
@@ -1528,6 +1532,20 @@ func _build_settings_page() -> void:
 	_corrupt_save_banner.add_child(cb_lbl)
 	sv.add_child(_corrupt_save_banner)
 
+	# 0. 語系設定（繁體中文 / English / 日本語 / 简体中文）
+	_chip_loc_tw = UiStyleKit.make_seal_chip("繁中", true, 8)
+	_chip_loc_tw.pressed.connect(func(): GameState.set_locale("zh_TW"); _refresh_settings_ui())
+	_chip_loc_en = UiStyleKit.make_seal_chip("EN", false, 8)
+	_chip_loc_en.pressed.connect(func(): GameState.set_locale("en"); _refresh_settings_ui())
+	_chip_loc_ja = UiStyleKit.make_seal_chip("日本語", false, 8)
+	_chip_loc_ja.pressed.connect(func(): GameState.set_locale("ja"); _refresh_settings_ui())
+	_chip_loc_cn = UiStyleKit.make_seal_chip("简中", false, 8)
+	_chip_loc_cn.pressed.connect(func(): GameState.set_locale("zh_CN"); _refresh_settings_ui())
+	_add_setting_row(sv, "語言／Language", "即時切換繁體中文、English、日本語與简体中文", [_chip_loc_tw, _chip_loc_en, _chip_loc_ja, _chip_loc_cn], func():
+		GameState.cycle_locale()
+		_refresh_settings_ui()
+	)
+
 	# 1. 顯示模式（支援 Alt+Enter / F11 即時切換）
 	_chip_disp_win = UiStyleKit.make_seal_chip("視窗", true, 10)
 	_chip_disp_win.pressed.connect(func(): GameState.set_display_mode("windowed"); _refresh_settings_ui())
@@ -1702,6 +1720,10 @@ func _build_settings_page() -> void:
 	var note_lbl := _reg_scale(FontKit.make_label("內建東方五聲互動配樂與環境擬音；支援鍵盤與手把隨插即用自動切換按鍵提示。", 11, UiStyleKit.INK_SUB, false), 11.0)
 	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kv.add_child(note_lbl)
+
+	var lic_lbl := _reg_scale(FontKit.make_label("製作與授權聲明｜Built with Godot Engine (MIT License) · Calligraphy Font: Yuji Syuku (SIL OFL 1.1) · 完整第三方授權見 LICENSE_THIRD_PARTY.txt", 10, UiStyleKit.INK_SUB, false), 10.0)
+	lic_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	kv.add_child(lic_lbl)
 	sv.add_child(key_pad)
 
 	_page_settings.add_child(UiStyleKit.make_divider())
@@ -1773,6 +1795,11 @@ func _highlight_settings_row() -> void:
 func _refresh_settings_ui() -> void:
 	if _corrupt_save_banner != null:
 		_corrupt_save_banner.visible = GameState.is_load_corrupted()
+	if _chip_loc_tw != null:
+		UiStyleKit.apply_seal_chip_state(_chip_loc_tw, GameState.locale == "zh_TW")
+		UiStyleKit.apply_seal_chip_state(_chip_loc_en, GameState.locale == "en")
+		UiStyleKit.apply_seal_chip_state(_chip_loc_ja, GameState.locale == "ja")
+		UiStyleKit.apply_seal_chip_state(_chip_loc_cn, GameState.locale == "zh_CN")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_win, GameState.display_mode == "windowed")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_border, GameState.display_mode == "borderless")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_full, GameState.display_mode == "fullscreen")

@@ -417,6 +417,7 @@ func is_paused_in_play() -> bool:
 
 ## 零進關白幕：進入任意章節立即啟用互動並以 stream_radius=1 預載相鄰境域；首入初章觸發 3.4 秒吹散手札開場演出
 func start_chapter(chapter_id: int) -> void:
+	var clamped_cid := clampi(chapter_id, 1, GameState.get_playable_max_chapter())
 	var from_title := (_mode == "title" and not _paused_in_play)
 	_mode = "playing"
 	_paused_in_play = false
@@ -426,14 +427,14 @@ func start_chapter(chapter_id: int) -> void:
 	if forge_ui != null:
 		forge_ui.hide_forge()
 	world.set_side_pan(0.0, true, 1.0)
-	world.focus_chapter(chapter_id, true, true, true, 1)
-	if chapter_id == 1 and GameState.speedrun_timer_enabled:
+	world.focus_chapter(clamped_cid, true, true, true, 1)
+	if clamped_cid == 1 and GameState.speedrun_timer_enabled:
 		_speedrun_active = true
 		_speedrun_elapsed_ms = 0
 	else:
 		_speedrun_active = false
 		_speedrun_elapsed_ms = 0
-	if from_title and chapter_id == 1 and not _opening_played:
+	if from_title and clamped_cid == 1 and not _opening_played:
 		_opening_played = true
 		world.start_opening_cutscene()
 	hud.bind_level(world.get_active_level())
@@ -469,6 +470,15 @@ func _on_chapter_cleared_seamless(lv: Dictionary, actions: int) -> void:
 	GameState.mark_chapter_cleared(cid, actions, undo_used)
 	GameState.evaluate_campaign_achievements(CourtyardLevels.get_all_levels())
 	var whisper: String = str(CHAPTER_WHISPERS.get(cid, "北門雲橋已開，循雲光前行即可。"))
+	if GameState.is_demo_build() and cid >= GameState.DEMO_MAX_CHAPTER:
+		hud.show_seamless_banner(
+			"試",
+			LocKit.tr_text("試玩版終點・感謝遊玩"),
+			LocKit.tr_text("免費試玩版包含前四境主線。完整版收錄主線二十境（含十道雙法複合境）、十法宗師試煉、自造工坊與 Steam 工作坊！"),
+			8.0
+		)
+		hud.update_state(lv, world.get_active_state(), "")
+		return
 	var next_desc := "循雲橋直登雲頂" if cid >= GameState.TOTAL_CHAPTERS else "北門雲橋已開"
 	var sub_txt := whisper
 	if GameState.show_par_challenge:

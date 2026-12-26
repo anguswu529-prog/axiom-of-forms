@@ -2,8 +2,18 @@ extends Node
 ## 全域進度、商業標配設定、12 枚文境成就印鑑與原子安全存檔單例（持久化至 user://axiom_save_v2.json）
 
 const SAVE_PATH := "user://axiom_save_v2.json"
-const TOTAL_CHAPTERS := 10
+const TOTAL_CHAPTERS := 20
+const DEMO_MAX_CHAPTER := 4
+const IS_DEMO_BUILD := false
 const MAX_SAVE_BYTES := 131072
+
+
+static func is_demo_build() -> bool:
+	return OS.has_feature("demo") or IS_DEMO_BUILD
+
+
+static func get_playable_max_chapter() -> int:
+	return mini(DEMO_MAX_CHAPTER, TOTAL_CHAPTERS) if is_demo_build() else TOTAL_CHAPTERS
 
 const ACHIEVEMENT_DEFS: Array[Dictionary] = [
 	{"id": "first_step", "seal": "初", "title": "初入方圓", "desc": "首度通關任意一境"},
@@ -44,10 +54,12 @@ var show_par_challenge: bool = false  # 是否顯示步數計分挑戰（預設�
 var speedrun_timer_enabled: bool = false # 是否開啟十境速通計時
 var best_speedrun_ms: int = 0         # 十境速通最快登頂紀錄（毫秒）
 var use_gamepad_prompts: bool = false # 動態偵測最後有效輸入裝置（false=鍵盤 | true=手把）
+var locale: String = "zh_TW"          # "zh_TW" | "en" | "ja" | "zh_CN"
 
 
 func _ready() -> void:
 	load_state()
+	LocKit.set_locale(locale)
 	apply_display_mode()
 
 
@@ -155,6 +167,10 @@ func load_state() -> void:
 	show_par_challenge = bool(d.get("show_par_challenge", false)) if typeof(d.get("show_par_challenge", false)) == TYPE_BOOL else false
 	speedrun_timer_enabled = bool(d.get("speedrun_timer_enabled", false)) if typeof(d.get("speedrun_timer_enabled", false)) == TYPE_BOOL else false
 	best_speedrun_ms = clampi(_safe_int(d.get("best_speedrun_ms", 0), 0), 0, 86399999)
+	var loc_v: Variant = d.get("locale", "zh_TW")
+	var loc_s := str(loc_v) if typeof(loc_v) == TYPE_STRING else "zh_TW"
+	locale = loc_s if loc_s in LocKit.SUPPORTED_LOCALES else "zh_TW"
+	LocKit.set_locale(locale)
 
 
 ## 原子寫入（先寫 .tmp 再更名替換；若讀檔毀損則維持唯讀護盾絕不覆寫原檔，直至明確清除存檔）
@@ -180,12 +196,14 @@ func save_state() -> void:
 		"show_par_challenge": show_par_challenge,
 		"speedrun_timer_enabled": speedrun_timer_enabled,
 		"best_speedrun_ms": best_speedrun_ms,
+		"locale": locale,
 	}
 	var tmp_path := SAVE_PATH + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		return
-	file.store_string(JSON.stringify(payload, "\t"))
+	var json_str := JSON.stringify(payload, "\t")
+	file.store_string(json_str)
 	file.flush()
 	file.close()
 	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
@@ -193,11 +211,14 @@ func save_state() -> void:
 	if DirAccess.rename_absolute(abs_tmp, abs_dst) != OK:
 		var fb := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 		if fb != null:
-			fb.store_string(JSON.stringify(payload, "\t"))
+			fb.store_string(json_str)
 			fb.flush()
 			fb.close()
 		if FileAccess.file_exists(tmp_path):
 			DirAccess.remove_absolute(abs_tmp)
+	var sb := get_node_or_null("/root/SteamBridge")
+	if sb != null and sb.has_method("sync_save_to_cloud"):
+		sb.call("sync_save_to_cloud", "axiom_save_v2.json", json_str)
 
 
 func apply_display_mode() -> void:
@@ -300,6 +321,22 @@ func set_font_scale(scale_val: float) -> void:
 	font_scale = 1.12 if scale_val > 1.05 else 1.0
 	save_state()
 	settings_changed.emit()
+
+
+func set_locale(loc: String) -> void:
+	var target := loc if loc in LocKit.SUPPORTED_LOCALES else "zh_TW"
+	if locale == target:
+		return
+	locale = target
+	LocKit.set_locale(locale)
+	save_state()
+	settings_changed.emit()
+
+
+func cycle_locale() -> void:
+	var idx := LocKit.SUPPORTED_LOCALES.find(locale)
+	var nxt := LocKit.SUPPORTED_LOCALES[(idx + 1) % LocKit.SUPPORTED_LOCALES.size()]
+	set_locale(nxt)
 
 
 func set_grid_guide(enabled: bool) -> void:
