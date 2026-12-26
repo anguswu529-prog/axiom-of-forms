@@ -1530,6 +1530,76 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 		if not _chk(not _flood_can_touch(lv_a2, st_a2, lv_a2["goal_pos"] as Vector2, 32.0, 8.0), "v221 Act2 Ch%d 0-action anti-freebie goal" % cid_a2):
 			return false
 
+	# Ch11 (fang_yuan + dual_law well_walls): bridge south->west_mid with gui, bring well_orb & ju up, bridge to north, dissolve terracotta wall with well_orb, bring gui+ju to goal & Q 45°
+	var lv11 := CourtyardLevels.get_level(11)
+	var st11 := SpatialRules.create_initial_state(lv11)
+	if not _chk(_walk_to(lv11, st11, Vector2(408, 460)) and SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 pick gui"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(342, 434)), "Act2 Ch11 move NW south"): return false
+	st11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 drop gui bridge 1"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 pick well_orb"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(330, 380)) and _walk_to(lv11, st11, Vector2(240, 272)), "Act2 Ch11 ferry well_orb to west_mid"): return false
+	st11["facing"] = Vector2(0.0, 1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 drop well_orb on west_mid"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(326, 326)) and _walk_to(lv11, st11, Vector2(552, 460)) and SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 pick ju"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(330, 380)) and _walk_to(lv11, st11, Vector2(326, 258)), "Act2 Ch11 carry ju to west_mid NE"): return false
+	st11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 drop ju bridge 2a"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(326, 326)) and SpatialRules.perform_primary_action(lv11, st11)["ok"] and str(st11["carrying_id"]) == "gui", "Act2 Ch11 reclaim gui from west_mid"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(326, 224)), "Act2 Ch11 step onto ju with gui"): return false
+	st11["facing"] = Vector2(0.45, -0.89).normalized()
+	if not _chk(SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 drop gui bridge 2b"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(240, 290)) and SpatialRules.perform_primary_action(lv11, st11)["ok"] and str(st11["carrying_id"]) == "well_orb", "Act2 Ch11 pick well_orb on west_mid"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(326, 224)) and _walk_to(lv11, st11, Vector2(368, 160)) and _walk_to(lv11, st11, Vector2(380, 108)) and _walk_to(lv11, st11, Vector2(548, 108)) and SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 cross terracotta with well_orb & drop east"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(368, 122)) and SpatialRules.perform_primary_action(lv11, st11)["ok"] and str(st11["carrying_id"]) == "gui", "Act2 Ch11 pick gui from north"): return false
+	if not _chk(_walk_to(lv11, st11, Vector2(534, 96)), "Act2 Ch11 carry gui to goal"): return false
+	st11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv11, st11)["ok"], "Act2 Ch11 place gui on goal"): return false
+	var ok_w11 := _walk_to(lv11, st11, Vector2(362, 124))
+	var pk_j11 := SpatialRules.perform_primary_action(lv11, st11)
+	if not _chk(ok_w11 and bool(pk_j11["ok"]) and str(st11["carrying_id"]) == "ju", "Act2 Ch11 pick ju from north", "w=%s res=%s pos=%s ju=%s" % [str(ok_w11), str(pk_j11), str(st11["player_pos"]), str(SpatialRules.find_artifact(st11, "ju"))]): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv11, st11)["ok"] and _walk_to(lv11, st11, Vector2(480, 108)), "Act2 Ch11 rotate ju 45° & carry to goal"): return false
+	st11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv11, st11)["ok"] and _walk_to(lv11, st11, Vector2(480, 96)) and bool(st11["cleared"]), "Act2 Ch11 zero-cheat dual-law clear"): return false
+
+	# Ch13 (mirror_moon + dual_law well_walls): place flower at (480,366) to bridge south->mid AND mirror-bridge mid->north, carry well_orb through terracotta wall to goal
+	var lv13 := CourtyardLevels.get_level(13)
+	var st13 := SpatialRules.create_initial_state(lv13)
+	if not _chk(_walk_to(lv13, st13, Vector2(424, 434)) and SpatialRules.perform_primary_action(lv13, st13)["ok"], "Act2 Ch13 pick flower"): return false
+	if not _chk(_walk_to(lv13, st13, Vector2(480, 422)), "Act2 Ch13 align south lip"): return false
+	st13["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv13, st13)["ok"], "Act2 Ch13 drop flower mirror bridge"): return false
+	if not _chk(_walk_to(lv13, st13, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv13, st13)["ok"], "Act2 Ch13 pick well_orb"): return false
+	if not _chk(_walk_to(lv13, st13, Vector2(480, 280)) and _walk_to(lv13, st13, Vector2(480, 96)) and bool(st13["cleared"]), "Act2 Ch13 zero-cheat dual-law clear"): return false
+
+	# Ch16 (winding_path + dual_law well_walls): pick well_orb, cross initial west-bending south curve to mid, flip Q east around north rock, dissolve terracotta & clear
+	var lv16 := CourtyardLevels.get_level(16)
+	var st16 := SpatialRules.create_initial_state(lv16)
+	if not _chk(_walk_to(lv16, st16, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv16, st16)["ok"], "Act2 Ch16 pick well_orb"): return false
+	if not _chk(_walk_to(lv16, st16, Vector2(436, 426)) and _walk_to(lv16, st16, Vector2(430, 358)) and _walk_to(lv16, st16, Vector2(480, 284)), "Act2 Ch16 cross south curve to mid"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv16, st16)["ok"], "Act2 Ch16 flip curve east"): return false
+	if not _chk(_walk_to(lv16, st16, Vector2(510, 202)) and _walk_to(lv16, st16, Vector2(480, 96)) and bool(st16["cleared"]), "Act2 Ch16 zero-cheat dual-law clear"): return false
+
+	# Ch20 (grand_synthesis): Q horizontal mirror + gui dissolves terracotta & unlocks gui-goal, ju bridges & mirrors to unlock ju-goal
+	var lv20 := CourtyardLevels.get_level(20)
+	var st20 := SpatialRules.create_initial_state(lv20)
+	if not _chk(_walk_to(lv20, st20, Vector2(374, 454)) and SpatialRules.perform_primary_action(lv20, st20)["ok"], "Act2 Ch20 pick gui"): return false
+	if not _chk(_walk_to(lv20, st20, Vector2(480, 476)), "Act2 Ch20 align gui mirror to north goal"): return false
+	st20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv20, st20)["ok"], "Act2 Ch20 place gui"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv20, st20)["ok"], "Act2 Ch20 Q 45° + horizontal mirror"): return false
+	if not _chk(_walk_to(lv20, st20, Vector2(586, 454)) and SpatialRules.perform_primary_action(lv20, st20)["ok"], "Act2 Ch20 pick ju"): return false
+	if not _chk(_walk_to(lv20, st20, Vector2(480, 424)), "Act2 Ch20 align ju bridge"): return false
+	st20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv20, st20)["ok"], "Act2 Ch20 drop ju mirror bridge"): return false
+	if not _chk(_walk_to(lv20, st20, Vector2(480, 280)), "Act2 Ch20 cross to mid"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv20, st20)["ok"] and _walk_to(lv20, st20, Vector2(480, 250)), "Act2 Ch20 reclaim ju on mid"): return false
+	st20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv20, st20)["ok"] and _walk_to(lv20, st20, Vector2(480, 122)), "Act2 Ch20 bridge mid->north & cross"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv20, st20)["ok"] and _walk_to(lv20, st20, Vector2(480, 114)), "Act2 Ch20 reclaim ju on north"): return false
+	st20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv20, st20)["ok"] and _walk_to(lv20, st20, Vector2(480, 96)) and bool(st20["cleared"]), "Act2 Ch20 zero-cheat finale clear"): return false
+
 	# Zero-cheat solvability proofs for Act II coupled realms (Ch12, Ch14, Ch15, Ch17, Ch18, Ch19):
 	# Ch12 (well_sky twin walls): pick up well_orb, cross terracotta wall at y=320, face south & drop well_orb outside indigo wall, cross indigo wall to goal
 	var lv12 := CourtyardLevels.get_level(12)

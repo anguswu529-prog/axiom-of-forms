@@ -59,7 +59,7 @@ static func get_active_pylon_curves(level: Dictionary, state: Dictionary, ignore
 	var sig := "%d|%.1f|%.1f|%s|%s" % [int(level.get("id", 0)), max_span, c_sign, cid, ignore_id]
 	for a in state.get("artifacts", []):
 		var aid: String = str(a["id"])
-		if aid == cid or aid == ignore_id:
+		if aid == cid or aid == ignore_id or aid == "well_orb":
 			continue
 		var ap: Vector2 = a["pos"]
 		pts.append(ap)
