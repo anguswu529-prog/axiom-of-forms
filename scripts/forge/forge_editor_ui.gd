@@ -584,15 +584,15 @@ func _refresh_verify_pill() -> void:
 		_lbl_verify_pill.text = "已自證・%d 步・%s" % [int(_ctrl.bp["author_actions"]), ForgeSchema.format_time_ms(int(_ctrl.bp["author_time_ms"]))]
 		_lbl_verify_pill.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 		_verify_pill_panel.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0.86, 0.95, 0.93, 0.96), UiStyleKit.JADE, 9, 4, 8))
-		_btn_export.text = "複製碼"
+		_btn_export.text = LocKit.tr_text("複製碼")
 		UiStyleKit.apply_seal_chip_state(_btn_export, true)
 		_btn_export.modulate.a = 1.0
 		_btn_export.tooltip_text = "複製 AXF1 離線分享短碼至剪貼簿"
 	else:
-		_lbl_verify_pill.text = "未自證"
+		_lbl_verify_pill.text = LocKit.tr_text("待自證")
 		_lbl_verify_pill.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
 		_verify_pill_panel.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0.99, 0.93, 0.89, 0.96), UiStyleKit.ACCENT, 9, 4, 8))
-		_btn_export.text = "待自證"
+		_btn_export.text = LocKit.tr_text("待自證")
 		UiStyleKit.apply_seal_chip_state(_btn_export, false)
 		_btn_export.modulate.a = 0.72
 		_btn_export.tooltip_text = "請先點選「實機自證」親手通關一次以解鎖分享碼"
@@ -1137,41 +1137,52 @@ func _build_ui() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tr.add_child(sp)
 
-	_btn_undo = UiStyleKit.make_seal_chip("復原", false)
+	_btn_undo = UiStyleKit.make_seal_chip(LocKit.tr_text("復原"), false)
 	_btn_undo.custom_minimum_size = Vector2(52, 30)
 	_btn_undo.tooltip_text = "復原上一步（Ctrl+Z）"
 	_btn_undo.pressed.connect(trigger_undo)
 	tr.add_child(_btn_undo)
 
-	_btn_redo = UiStyleKit.make_seal_chip("重做", false)
+	_btn_redo = UiStyleKit.make_seal_chip(LocKit.tr_text("重做"), false)
 	_btn_redo.custom_minimum_size = Vector2(52, 30)
 	_btn_redo.tooltip_text = "重做步驟（Ctrl+Y）"
 	_btn_redo.pressed.connect(trigger_redo)
 	tr.add_child(_btn_redo)
 
-	_btn_q_prev = UiStyleKit.make_seal_chip("法則預覽", false)
+	_btn_q_prev = UiStyleKit.make_seal_chip(LocKit.tr_text("法則預覽"), false)
 	_btn_q_prev.custom_minimum_size = Vector2(82, 30)
 	_btn_q_prev.tooltip_text = "於編輯畫布即時預覽空間射程、鏡映與日影（P）"
 	_btn_q_prev.pressed.connect(_toggle_q_preview)
 	tr.add_child(_btn_q_prev)
 
-	_btn_playtest = UiStyleKit.make_primary_pill_button("實機自證", 13)
+	_btn_playtest = UiStyleKit.make_primary_pill_button(LocKit.tr_text("實機自證"), 13)
 	_btn_playtest.custom_minimum_size = Vector2(88, 30)
 	_btn_playtest.tooltip_text = "親手試玩通關以驗證可解性（F5）"
 	_btn_playtest.pressed.connect(start_author_verify_playtest)
 	tr.add_child(_btn_playtest)
 
-	_btn_export = UiStyleKit.make_seal_chip("待自證", false)
+	_btn_export = UiStyleKit.make_seal_chip(LocKit.tr_text("待自證"), false)
 	_btn_export.custom_minimum_size = Vector2(68, 30)
 	_btn_export.pressed.connect(_on_export_pressed)
 	tr.add_child(_btn_export)
 
-	_btn_save = UiStyleKit.make_seal_chip("存書架", false)
+	var sb_u := get_node_or_null("/root/SteamBridge")
+	if sb_u != null and bool(sb_u.get("is_active")):
+		var btn_ugc := UiStyleKit.make_seal_chip(LocKit.tr_text("工作坊"), false)
+		btn_ugc.custom_minimum_size = Vector2(72, 30)
+		btn_ugc.pressed.connect(func():
+			_commit_text_fields()
+			var res_u: Dictionary = sb_u.call("publish_blueprint_to_workshop", _ctrl.bp)
+			show_toast(str(res_u.get("msg", "")), 4.0)
+		)
+		tr.add_child(btn_ugc)
+
+	_btn_save = UiStyleKit.make_seal_chip(LocKit.tr_text("存書架"), false)
 	_btn_save.custom_minimum_size = Vector2(68, 30)
 	_btn_save.pressed.connect(_on_save_pressed)
 	tr.add_child(_btn_save)
 
-	_btn_back = UiStyleKit.make_seal_chip("返回", false)
+	_btn_back = UiStyleKit.make_seal_chip(LocKit.tr_text("返回"), false)
 	_btn_back.custom_minimum_size = Vector2(54, 30)
 	_btn_back.pressed.connect(_on_exit_editor)
 	tr.add_child(_btn_back)
@@ -1192,7 +1203,7 @@ func _build_ui() -> void:
 	left_panel.add_child(lv)
 
 	var lbl_pal := Label.new()
-	lbl_pal.text = "造景器物庫"
+	lbl_pal.text = LocKit.tr_text("造景器物庫")
 	lbl_pal.add_theme_font_override("font", FontKit.kai())
 	lbl_pal.add_theme_font_size_override("font_size", 15)
 	lbl_pal.add_theme_color_override("font_color", UiStyleKit.INK)
