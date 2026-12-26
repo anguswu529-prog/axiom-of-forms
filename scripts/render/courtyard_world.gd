@@ -864,20 +864,22 @@ func trigger_secondary_action() -> void:
 	if bool(res["ok"]):
 		_push_undo_snapshot(cid, pre_snap)
 		var new_lp: Vector2 = st["player_pos"]
-		if new_lp.distance_to(lp) > 2.0:
+		var shift_d := new_lp.distance_to(lp)
+		if shift_d > 0.05:
 			var new_gp := SpatialRules.to_global(new_lp, lv)
-			if mode == "split_unite":
-				_unite_from = old_gp
-				_unite_to = new_gp
-				_unite_t = 0.0
-			elif mode == "wormhole_fold":
-				_warp_from = old_gp
-				_warp_to = new_gp
-				_warp_t = 0.0
+			if shift_d > 20.0:
+				if mode == "split_unite":
+					_unite_from = old_gp
+					_unite_to = new_gp
+					_unite_t = 0.0
+				elif mode == "wormhole_fold":
+					_warp_from = old_gp
+					_warp_to = new_gp
+					_warp_t = 0.0
+				_trail.clear()
+				for _i in range(7):
+					_trail.append(new_gp)
 			wstate["player_pos"] = new_gp
-			_trail.clear()
-			for _i in range(7):
-				_trail.append(new_gp)
 		wstate["total_actions"] = int(wstate["total_actions"]) + 1
 		_action_pulse_pos = wstate["player_pos"]
 		_action_pulse_t = 0.0

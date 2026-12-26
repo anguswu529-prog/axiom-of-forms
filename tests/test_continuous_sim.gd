@@ -1406,5 +1406,29 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(hud_src.find("if on_bridge and not _in_summit:") >= 0, "GameplayHUD keeps Space/Q keycaps inside cleared courtyard"):
 		return false
 
-	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1/2/3/4/5/6/8/9/10/11/13/14, G3-2, 500-step undo, 180-deg turn & post-clear prompts verified!)")
+	# Wall-switch anti-stuck regression suite:
+	# 1) Ch4 yin_yang Q flip right on threshold edge (184, 426) auto-nudges safely instead of trapping inside YOU wall
+	var lv4_trap := CourtyardLevels.get_level(4)
+	var st4_trap := SpatialRules.create_initial_state(lv4_trap)
+	st4_trap["player_pos"] = Vector2(184.0, 426.0)
+	var yy_q := SpatialRules.perform_secondary_action(lv4_trap, st4_trap)
+	if not _chk(bool(yy_q["ok"]) and SpatialRules.is_body_valid(lv4_trap, st4_trap, st4_trap["player_pos"] as Vector2), "Ch4 threshold-edge Q flip never traps inside wall", str(yy_q) + " pos=" + str(st4_trap["player_pos"])):
+		return false
+	# 2) Ch8 split_unite walking off West Switch while inside NE Inner Gate never slams gate onto player
+	var lv8_trap := CourtyardLevels.get_level(8)
+	var st8_trap := SpatialRules.create_initial_state(lv8_trap)
+	st8_trap["split_active"] = true
+	st8_trap["player_pos"] = Vector2(750.0, 258.0) # Inside NE inner gate while Echo is at (210, 258) on West Switch
+	SpatialRules.try_move_player(lv8_trap, st8_trap, Vector2(40.0, 0.0)) # Try stepping east off West Switch while inside gate
+	if not _chk(SpatialRules.is_body_valid(lv8_trap, st8_trap, st8_trap["player_pos"] as Vector2), "Ch8 stepping off switch inside inner gate never traps player", "pos=" + str(st8_trap["player_pos"])):
+		return false
+	# 3) Universal depenetration failsafe rescues player embedded inside a wall
+	var lv2_esc := CourtyardLevels.get_level(2)
+	var st2_esc := SpatialRules.create_initial_state(lv2_esc)
+	st2_esc["player_pos"] = Vector2(480.0, 326.0) # Overlapping Ch2 narrow gate wall
+	SpatialRules.try_move_player(lv2_esc, st2_esc, Vector2(0.0, 4.0))
+	if not _chk(SpatialRules.is_body_valid(lv2_esc, st2_esc, st2_esc["player_pos"] as Vector2), "Universal wall depenetration rescues embedded player", "pos=" + str(st2_esc["player_pos"])):
+		return false
+
+	print("  V18_26_FIXES_AND_HARDCORE_PASS (G1-1/2/3/4/5/6/8/9/10/11/13/14, G3-2, 500-step undo, 180-deg turn, post-clear prompts & anti-wall-trap verified!)")
 	return true

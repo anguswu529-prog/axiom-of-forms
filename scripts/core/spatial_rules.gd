@@ -312,11 +312,82 @@ static func is_global_body_valid(resident_levels: Array[Dictionary], wstate: Dic
 	return true
 
 
+## 檢查目標候選位置是否合法（於 split_unite 模式下同步以候選位置評估感應樞／共鳴台，杜絕跨出開關瞬間內門夾死行者）
+static func _is_body_valid_at_candidate(level: Dictionary, state: Dictionary, cand: Vector2) -> bool:
+	if str(level.get("mode", "")) == "split_unite":
+		var saved_p: Vector2 = state["player_pos"]
+		state["player_pos"] = cand
+		var ok := is_body_valid(level, state, cand)
+		state["player_pos"] = saved_p
+		return ok
+	return is_body_valid(level, state, cand)
+
+
+static func _is_global_body_valid_at_candidate(levels: Array[Dictionary], wstate: Dictionary, gp: Vector2) -> bool:
+	var chapters: Dictionary = wstate["chapters"]
+	var saved_cid := -1
+	var saved_p := Vector2.ZERO
+	for lv in levels:
+		if str(lv.get("mode", "")) == "split_unite":
+			var cid: int = int(lv["id"])
+			if chapters.has(cid):
+				var lp := to_local(gp, lv)
+				if (lv["bounds"] as Rect2).has_point(lp):
+					saved_cid = cid
+					saved_p = (chapters[cid] as Dictionary)["player_pos"]
+					(chapters[cid] as Dictionary)["player_pos"] = lp
+					break
+	var ok := is_global_body_valid(levels, wstate, gp)
+	if saved_cid != -1 and chapters.has(saved_cid):
+		(chapters[saved_cid] as Dictionary)["player_pos"] = saved_p
+	return ok
+
+
+## 緊急安全退讓搜尋（若身位因牆體／極性切換或邊緣擦碰而輕微嵌入牆體，自動沿優先方向平滑推回最近合法地面）
+static func find_safe_nudge_pos(level: Dictionary, state: Dictionary, p: Vector2, max_radius: float = 28.0, pref_dir: Vector2 = Vector2.ZERO) -> Dictionary:
+	if _is_body_valid_at_candidate(level, state, p):
+		return {"ok": true, "pos": p}
+	var base_ang := pref_dir.angle() if pref_dir.length_squared() > 0.01 else 0.0
+	for dist in [2.5, 5.0, 8.0, 11.5, 15.0, 20.0, 26.0, 32.0]:
+		if float(dist) > max_radius:
+			break
+		for i in range(16):
+			var step_i := (i + 1) / 2
+			var sgn := 1.0 if (i % 2 == 0) else -1.0
+			var ang := base_ang + sgn * float(step_i) * (TAU / 16.0)
+			var cand := p + Vector2(cos(ang), sin(ang)) * float(dist)
+			if _is_body_valid_at_candidate(level, state, cand):
+				return {"ok": true, "pos": cand}
+	return {"ok": false, "pos": p}
+
+
+static func _find_global_escape_pos(levels: Array[Dictionary], wstate: Dictionary, gp: Vector2, pref_dir: Vector2) -> Dictionary:
+	if _is_global_body_valid_at_candidate(levels, wstate, gp):
+		return {"ok": true, "pos": gp}
+	var base_ang := pref_dir.angle() if pref_dir.length_squared() > 0.01 else 0.0
+	for dist in [2.5, 5.0, 8.0, 12.0, 16.0, 22.0, 28.0, 36.0]:
+		for i in range(16):
+			var step_i := (i + 1) / 2
+			var sgn := 1.0 if (i % 2 == 0) else -1.0
+			var ang := base_ang + sgn * float(step_i) * (TAU / 16.0)
+			var cand := gp + Vector2(cos(ang), sin(ang)) * float(dist)
+			if _is_global_body_valid_at_candidate(levels, wstate, cand):
+				return {"ok": true, "pos": cand}
+	return {"ok": false, "pos": gp}
+
+
 ## 單章移動（保留供單章測試與相容）
 static func try_move_player(level: Dictionary, state: Dictionary, delta_move: Vector2) -> Dictionary:
 	var cur: Vector2 = state["player_pos"]
 	if delta_move.length_squared() < 0.00001:
 		return {"pos": cur, "blocked": false}
+
+	# 防卡牆自動脫困安全網：若角色不慎輕微嵌入動態牆體，立即推離至最近合法位置
+	if not _is_body_valid_at_candidate(level, state, cur):
+		var esc := find_safe_nudge_pos(level, state, cur, 32.0, delta_move.normalized())
+		if bool(esc["ok"]):
+			cur = esc["pos"] as Vector2
+			state["player_pos"] = cur
 
 	var max_step := 4.5
 	var steps := maxi(1, ceili(delta_move.length() / max_step))
@@ -325,14 +396,14 @@ static func try_move_player(level: Dictionary, state: Dictionary, delta_move: Ve
 
 	for _s in range(steps):
 		var cand := cur + step_v
-		if is_body_valid(level, state, cand):
+		if _is_body_valid_at_candidate(level, state, cand):
 			cur = cand
 			continue
 		blocked = true
 		var cx := cur + Vector2(step_v.x, 0.0)
 		var cy := cur + Vector2(0.0, step_v.y)
-		var ok_x := absf(step_v.x) > 0.001 and is_body_valid(level, state, cx)
-		var ok_y := absf(step_v.y) > 0.001 and is_body_valid(level, state, cy)
+		var ok_x := absf(step_v.x) > 0.001 and _is_body_valid_at_candidate(level, state, cx)
+		var ok_y := absf(step_v.y) > 0.001 and _is_body_valid_at_candidate(level, state, cy)
 		if ok_x and ok_y:
 			cur = cx if absf(step_v.x) >= absf(step_v.y) else cy
 		elif ok_x:
@@ -343,7 +414,7 @@ static func try_move_player(level: Dictionary, state: Dictionary, delta_move: Ve
 			var slid := false
 			for ang in [0.55, -0.55, 1.05, -1.05]:
 				var rot_v := step_v.rotated(ang) * 0.72
-				if is_body_valid(level, state, cur + rot_v):
+				if _is_body_valid_at_candidate(level, state, cur + rot_v):
 					cur += rot_v
 					slid = true
 					break
@@ -366,6 +437,13 @@ static func try_move_seamless(levels: Array[Dictionary], wstate: Dictionary, del
 	if delta_move.length_squared() < 0.00001:
 		return {"pos": cur, "blocked": false, "newly_cleared": 0, "chapter_changed": 0, "summit": false}
 
+	# 全域防卡牆自動脫困安全網：確保任何動態牆體／機關切換都不會令行者永久動彈不得
+	if not _is_global_body_valid_at_candidate(levels, wstate, cur):
+		var gesc := _find_global_escape_pos(levels, wstate, cur, delta_move.normalized())
+		if bool(gesc["ok"]):
+			cur = gesc["pos"] as Vector2
+			wstate["player_pos"] = cur
+
 	var max_step := 4.5
 	var steps := maxi(1, ceili(delta_move.length() / max_step))
 	var step_v := delta_move / float(steps)
@@ -373,14 +451,14 @@ static func try_move_seamless(levels: Array[Dictionary], wstate: Dictionary, del
 
 	for _s in range(steps):
 		var cand := cur + step_v
-		if is_global_body_valid(levels, wstate, cand):
+		if _is_global_body_valid_at_candidate(levels, wstate, cand):
 			cur = cand
 			continue
 		blocked = true
 		var cx := cur + Vector2(step_v.x, 0.0)
 		var cy := cur + Vector2(0.0, step_v.y)
-		var ok_x := absf(step_v.x) > 0.001 and is_global_body_valid(levels, wstate, cx)
-		var ok_y := absf(step_v.y) > 0.001 and is_global_body_valid(levels, wstate, cy)
+		var ok_x := absf(step_v.x) > 0.001 and _is_global_body_valid_at_candidate(levels, wstate, cx)
+		var ok_y := absf(step_v.y) > 0.001 and _is_global_body_valid_at_candidate(levels, wstate, cy)
 		if ok_x and ok_y:
 			cur = cx if absf(step_v.x) >= absf(step_v.y) else cy
 		elif ok_x:
@@ -391,7 +469,7 @@ static func try_move_seamless(levels: Array[Dictionary], wstate: Dictionary, del
 			var slid := false
 			for ang in [0.55, -0.55, 1.05, -1.05]:
 				var rot_v := step_v.rotated(ang) * 0.72
-				if is_global_body_valid(levels, wstate, cur + rot_v):
+				if _is_global_body_valid_at_candidate(levels, wstate, cur + rot_v):
 					cur += rot_v
 					slid = true
 					break
@@ -665,8 +743,13 @@ static func perform_primary_action(level: Dictionary, state: Dictionary) -> Dict
 			var desc := "化作玄青「無」石（切至無態即成青玉浮橋）。" if new_stamp == "wu" else "化作月白「有」石（切回有態即成穿牆石門）。"
 			return {"ok": true, "msg": "已安放「%s」：%s" % [str(art["label"]), desc], "dropped_id": cid, "dropped_pos": drop_pos}
 
+		var prev_art_pos: Vector2 = art["pos"]
 		art["pos"] = drop_pos
 		state["carrying_id"] = ""
+		if not is_body_valid(level, state, p):
+			art["pos"] = prev_art_pos
+			state["carrying_id"] = cid
+			return {"ok": false, "msg": "安放器物後將與牆壁或險境重疊，請稍移步至開闊處再放。"}
 		state["actions"] = int(state["actions"]) + 1
 		_refresh_goal_state(level, state)
 		var drop_msg := "已安放器物。"
@@ -754,9 +837,26 @@ static func perform_secondary_action(level: Dictionary, state: Dictionary) -> Di
 			return {"ok": true, "msg": "鏡軸轉為%s。" % mname}
 
 		"yin_yang":
-			if not point_in_any_rect(p, level.get("thresholds", [])):
+			var hit_th := Rect2()
+			var on_th := false
+			for th in level.get("thresholds", []):
+				var tr: Rect2 = th
+				if tr.has_point(p):
+					hit_th = tr
+					on_th = true
+					break
+			if not on_th:
 				return {"ok": false, "msg": "須駐足鎏金陰陽轉樞之上，方能發動正負翻轉。"}
-			state["polarity"] = "wu" if str(state["polarity"]) == "you" else "you"
+			var prev_pol: String = str(state["polarity"])
+			state["polarity"] = "wu" if prev_pol == "you" else "you"
+			if not is_body_valid(level, state, p):
+				var pref := (hit_th.get_center() - p).normalized()
+				var nudged := find_safe_nudge_pos(level, state, p, 14.0, pref)
+				if bool(nudged["ok"]):
+					state["player_pos"] = nudged["pos"] as Vector2
+				else:
+					state["polarity"] = prev_pol
+					return {"ok": false, "msg": "身位過於貼近轉樞邊牆，請往轉樞中央移步半尺再翻轉。"}
 			state["actions"] = int(state["actions"]) + 1
 			state["q_uses"] = int(state.get("q_uses", 0)) + 1
 			_refresh_goal_state(level, state)
