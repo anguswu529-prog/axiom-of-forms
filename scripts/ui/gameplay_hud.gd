@@ -150,7 +150,8 @@ func _set_shortcut_key(btn: Button, key_txt: String, label_txt: String, accent_s
 		_set_cap_text(cap, key_txt)
 	if row.has_node("Lbl"):
 		(row.get_node("Lbl") as Label).text = label_txt
-	btn.custom_minimum_size = Vector2(float(key_txt.length()) * 7.5 + float(label_txt.length()) * 15.0 + 34.0, 32.0)
+	var char_w := 8.2 if GameState.locale == "en" else 15.0
+	btn.custom_minimum_size = Vector2(float(key_txt.length()) * 7.2 + float(label_txt.length()) * char_w + 26.0, 32.0)
 	UiStyleKit.apply_floating_shortcut_tone(btn, _dark_tr, accent_style)
 
 
@@ -1431,16 +1432,16 @@ class _AscensionAxis extends Control:
 				draw_circle(p, 7.6 + pulse * 1.8, Color(active_col.r, active_col.g, active_col.b, 0.24 + pulse * 0.10))
 				draw_arc(p, 6.0, 0.0, TAU, 24, Color(1.0, 0.99, 0.95, 0.88) if on_mtn_or_dark else Color(active_col.r, active_col.g, active_col.b, 0.85), 1.35, true)
 				draw_circle(p, 3.8, active_col)
-				var zh: String = str(UiStyleKit.ZH_NUMS[cid - 1])
-				var tpos := Vector2(ax - 24.0, ny + 4.8)
+				var zh: String = str(cid) if GameState.locale == "en" else str(UiStyleKit.ZH_NUMS[cid - 1])
+				var tpos := Vector2(ax - 54.0, ny + 4.8)
 				var num_col := Color("#FFFDF8") if on_mtn_or_dark else Color("#7A2416")
 				var num_sh := Color(0.04, 0.08, 0.14, 0.86) if on_mtn_or_dark else Color(0.99, 0.985, 0.97, 0.72)
 				if on_mtn_or_dark:
-					var glow_c := Vector2(ax - 17.5, ny + 0.5)
-					draw_circle(glow_c, 10.5, Color(0.06, 0.10, 0.16, 0.12))
-					draw_circle(glow_c, 7.2, Color(0.06, 0.10, 0.16, 0.14))
-				draw_string(font, tpos + Vector2(0.0, 1.0), zh, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, num_sh)
-				draw_string(font, tpos, zh, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, num_col)
+					var glow_c := Vector2(ax - 22.0, ny + 0.5)
+					draw_circle(glow_c, 11.5, Color(0.06, 0.10, 0.16, 0.12))
+					draw_circle(glow_c, 8.0, Color(0.06, 0.10, 0.16, 0.14))
+				draw_string(font, tpos + Vector2(0.0, 1.0), zh, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, 13, num_sh)
+				draw_string(font, tpos, zh, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, 13, num_col)
 			elif is_clr:
 				if is_mst:
 					var mpulse := 0.5 + 0.5 * sin(_t * 2.4 + float(cid) * 0.7)

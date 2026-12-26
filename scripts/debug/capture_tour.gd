@@ -592,3 +592,68 @@ static func run_v18_tour(main_ctrl: Node, raw_out_dir: String) -> void:
 	GameState.settings_changed.emit()
 	GameState.input_device_changed.emit(orig_gamepad)
 	tree.quit(0)
+
+
+## v2.2 商業化實機驗收巡航：英文介面零殘留＋第二幕雙法則庭院實機截圖
+static func run_v22_tour(main_ctrl: Node, raw_out_dir: String) -> void:
+	if not OS.is_debug_build():
+		return
+	var out_dir := raw_out_dir.strip_edges()
+	if out_dir == "":
+		return
+	if DirAccess.make_dir_recursive_absolute(out_dir) != OK:
+		main_ctrl.get_tree().quit(1)
+		return
+	var world: CourtyardWorld = main_ctrl.get("world")
+	var hud: GameplayHUD = main_ctrl.get("hud")
+	var title_ui: TitleAndChaptersUI = main_ctrl.get("title_ui")
+	var tree: SceneTree = main_ctrl.get_tree()
+	var vp: Viewport = main_ctrl.get_viewport()
+	var orig_loc := GameState.locale
+	var orig_hint := GameState.rule_hint_mode
+
+	# 1. English Title Screen
+	GameState.locale = "en"
+	LocKit.set_locale("en")
+	GameState.rule_hint_mode = "explicit"
+	GameState.settings_changed.emit()
+	main_ctrl.call("enter_title_screen")
+	title_ui.snap_transitions_now()
+	world.snap_visuals_now()
+	main_ctrl.call("sync_sky_and_atmosphere")
+	await _wait_frames(tree, 6)
+	await _snap(vp, out_dir.path_join("01_en_title.png"))
+
+	# 2. English Chapters Drawer (20 Realms)
+	title_ui.show_chapters()
+	title_ui.snap_transitions_now()
+	world.set_side_pan(272.0, true, 0.67)
+	world.snap_visuals_now()
+	main_ctrl.call("sync_sky_and_atmosphere")
+	await _wait_frames(tree, 6)
+	await _snap(vp, out_dir.path_join("02_en_chapters_drawer.png"))
+
+	# 3. English Ch11 Dual-Law HUD (Fang-Yuan x Well-Walls)
+	main_ctrl.call("start_chapter", 11)
+	world.snap_visuals_now()
+	hud.snap_hud_now(false)
+	main_ctrl.call("sync_sky_and_atmosphere")
+	await _wait_frames(tree, 6)
+	await _snap(vp, out_dir.path_join("03_en_ch11_dual_law_hud.png"))
+
+	# 4. Traditional Chinese Ch15 Dual-Law (Leaf-Blind x Mirror-Leaf)
+	GameState.locale = "zh_TW"
+	LocKit.set_locale("zh_TW")
+	GameState.settings_changed.emit()
+	main_ctrl.call("start_chapter", 15)
+	world.snap_visuals_now()
+	hud.snap_hud_now(false)
+	main_ctrl.call("sync_sky_and_atmosphere")
+	await _wait_frames(tree, 6)
+	await _snap(vp, out_dir.path_join("04_zh_ch15_mirror_leaf.png"))
+
+	GameState.locale = orig_loc
+	LocKit.set_locale(orig_loc)
+	GameState.rule_hint_mode = orig_hint
+	GameState.settings_changed.emit()
+	tree.quit(0)

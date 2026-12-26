@@ -201,8 +201,22 @@ func _on_drawer_close_triggered() -> void:
 		show_title()
 
 
+func _refresh_all_loc_nodes() -> void:
+	for ln in _loc_nodes:
+		if is_instance_valid(ln) and ln.has_meta("loc_zh"):
+			var raw_zh := str(ln.get_meta("loc_zh"))
+			if ln is Label:
+				(ln as Label).text = LocKit.tr_text(raw_zh)
+			elif ln is Button:
+				(ln as Button).text = LocKit.tr_text(raw_zh)
+
+
 func _on_settings_changed() -> void:
 	_apply_font_scale_live()
+	_refresh_all_loc_nodes()
+	_refresh_title_labels()
+	if _active_view in ["story", "chapters", "compendium", "forge", "settings"]:
+		_sync_drawer_header_and_tabs(_active_view)
 	if _active_view == "chapters":
 		_rebuild_chapters()
 	elif _active_view == "compendium":
@@ -887,7 +901,7 @@ func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 		c.queue_free()
 	_drawer_seal_slot.add_child(UiStyleKit.make_seal(str(cur["seal"]), 34, UiStyleKit.ACCENT))
 	_drawer_heading.text = LocKit.tr_text(str(cur["head"]))
-	_drawer_sub.text = str(cur["sub"])
+	_drawer_sub.text = LocKit.tr_text(str(cur["sub"]))
 	for tid in _tab_buttons.keys():
 		var tb: Button = _tab_buttons[tid] as Button
 		if meta.has(str(tid)):

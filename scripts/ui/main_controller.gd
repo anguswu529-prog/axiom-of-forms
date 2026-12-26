@@ -123,6 +123,11 @@ func _ready() -> void:
 				if v18_dir != "":
 					call_deferred("_launch_capture_tour", v18_dir, "run_v18_tour")
 				break
+			elif arg.begins_with("--v22-capture-dir="):
+				var v22_dir := arg.trim_prefix("--v22-capture-dir=").strip_edges()
+				if v22_dir != "":
+					call_deferred("_launch_capture_tour", v22_dir, "run_v22_tour")
+				break
 
 
 func _build_xuan_paper_lut() -> ImageTexture:

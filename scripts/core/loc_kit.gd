@@ -394,6 +394,11 @@ const _UI_EN: Dictionary = {
 	"自證檢核": "Verify",
 	"工坊挑戰": "Trial",
 	"並親證隱藏殘頁": "Secret Verified",
+	"PROLOGUE・風散的手札": "PROLOGUE · Scattered Pages",
+	"CHAPTERS・主線二十境與裏十境宗師試煉（共 30 關）": "CHAPTERS · 20 Main Realms & 10 Master Trials (30 Levels)",
+	"COMPENDIUM・原典、殘頁典藏與十二印鑑": "COMPENDIUM · Scrolls, Secret Pages & 12 Seals",
+	"AXIOM FORGE・全十法自訂工坊與分享短碼": "AXIOM FORGE · Custom Courtyards & Share Codes",
+	"SETTINGS・顯示、雙軌音效與輔助偏好": "SETTINGS · Display, Audio & Accessibility",
 }
 
 const _UI_JA: Dictionary = {
@@ -687,6 +692,11 @@ const _UI_JA: Dictionary = {
 	"自證檢核": "自証検証",
 	"工坊挑戰": "工房試練",
 	"並親證隱藏殘頁": "残頁も確認済",
+	"PROLOGUE・風散的手札": "PROLOGUE・風に散った手記",
+	"CHAPTERS・主線二十境與裏十境宗師試煉（共 30 關）": "CHAPTERS・本編二十境＆宗師試練十選（全30境）",
+	"COMPENDIUM・原典、殘頁典藏與十二印鑑": "COMPENDIUM・原典・残頁・十二印鑑",
+	"AXIOM FORGE・全十法自訂工坊與分享短碼": "AXIOM FORGE・十法カスタム工房＆共有コード",
+	"SETTINGS・顯示、雙軌音效與輔助偏好": "SETTINGS・画面・音量・アクセシビリティ",
 }
 
 const _UI_ZH_CN: Dictionary = {
@@ -980,6 +990,11 @@ const _UI_ZH_CN: Dictionary = {
 	"自證檢核": "自证检核",
 	"工坊挑戰": "工坊挑战",
 	"並親證隱藏殘頁": "并亲证隐藏残页",
+	"PROLOGUE・風散的手札": "PROLOGUE・风散的手札",
+	"CHAPTERS・主線二十境與裏十境宗師試煉（共 30 關）": "CHAPTERS・主线二十境与里十境宗师试炼（共 30 关）",
+	"COMPENDIUM・原典、殘頁典藏與十二印鑑": "COMPENDIUM・原典、残页典藏与十二印鉴",
+	"AXIOM FORGE・全十法自訂工坊與分享短碼": "AXIOM FORGE・全十法自订工坊与分享短码",
+	"SETTINGS・顯示、雙軌音效與輔助偏好": "SETTINGS・显示、双轨音效与辅助偏好",
 }
 
 const _CH_EN: Dictionary = {
