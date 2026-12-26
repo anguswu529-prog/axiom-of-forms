@@ -4,8 +4,45 @@ extends RefCounted
 ## 設計原則：繁體中文為權威原文零查表開銷，其餘三語以精簡靜態字典 O(1) 映射，支援即時切換與 Steam 商業化。
 
 const SUPPORTED_LOCALES: Array[String] = ["zh_TW", "en", "ja", "zh_CN"]
+const CSV_PATH: String = "res://assets/i18n/translations.csv"
 
 static var _locale: String = "zh_TW"
+static var _csv_loaded: bool = false
+static var _csv_rows: Dictionary = {} # key -> {zh_TW, en, ja, zh_CN}
+
+
+static func ensure_csv_loaded() -> void:
+	if _csv_loaded:
+		return
+	_csv_loaded = true
+	if not FileAccess.file_exists(CSV_PATH):
+		return
+	var f := FileAccess.open(CSV_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var header := f.get_csv_line()
+	if header.size() < 5:
+		f.close()
+		return
+	while not f.eof_reached():
+		var row := f.get_csv_line()
+		if row.size() < 5 or row[0].strip_edges() == "":
+			continue
+		_csv_rows[row[0].strip_edges()] = {
+			"zh_TW": row[1],
+			"en": row[2],
+			"ja": row[3],
+			"zh_CN": row[4],
+		}
+	f.close()
+
+
+static func tr_key(key: String, fallback: String = "") -> String:
+	ensure_csv_loaded()
+	if _csv_rows.has(key):
+		var d: Dictionary = _csv_rows[key]
+		return str(d.get(_locale, d.get("zh_TW", fallback)))
+	return fallback if fallback != "" else key
 
 
 static func set_locale(loc: String) -> void:

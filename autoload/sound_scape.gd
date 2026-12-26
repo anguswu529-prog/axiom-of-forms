@@ -19,7 +19,16 @@ var _water_player: AudioStreamPlayer
 var _water_target_db: float = -60.0
 var _water_cur_db: float = -60.0
 var _ambient_chime_timer: float = 4.5
+var _bgm_phrase_timer: float = 2.6
+var _bgm_bowl_timer: float = 11.0
+var _bgm_phrase_step: int = 0
 var _last_chime_idx: int = 2
+const BGM_MOTIFS: Array = [
+	[0, 2, 4, 3],
+	[4, 5, 4, 2],
+	[2, 3, 5, 6],
+	[5, 4, 2, 0],
+]
 var _is_gameplay: bool = false
 var _has_water: bool = false
 var _headless: bool = false
@@ -49,11 +58,28 @@ func _process(delta: float) -> void:
 
 	_ambient_chime_timer -= delta
 	if _ambient_chime_timer <= 0.0:
-		_ambient_chime_timer = _rng.randf_range(7.0, 12.5) if _is_gameplay else _rng.randf_range(9.5, 15.0)
+		_ambient_chime_timer = _rng.randf_range(6.0, 10.5) if _is_gameplay else _rng.randf_range(9.0, 14.0)
 		var step_opts: Array[int] = [-2, -1, 1, 2]
 		_last_chime_idx = clampi(_last_chime_idx + step_opts[_rng.randi_range(0, step_opts.size() - 1)], 0, 6)
 		var pitch_ratio := float(PENTATONIC_HZ[_last_chime_idx]) / 440.0
 		_play_one_shot("ambient_pluck", -21.0 if _is_gameplay else -23.5, pitch_ratio, true)
+
+	# 動態三軌東方五聲環境配樂（層二：古琴四音動機樂句；層三：深境頌缽低音五度長鳴）
+	if _is_gameplay:
+		_bgm_phrase_timer -= delta
+		if _bgm_phrase_timer <= 0.0:
+			var motif: Array = BGM_MOTIFS[(_bgm_phrase_step / 4) % BGM_MOTIFS.size()]
+			var note_idx: int = int(motif[_bgm_phrase_step % 4])
+			_bgm_phrase_step += 1
+			var is_rest := (_bgm_phrase_step % 4) == 0
+			_bgm_phrase_timer = _rng.randf_range(3.8, 5.4) if is_rest else _rng.randf_range(0.85, 1.35)
+			var p_ratio := float(PENTATONIC_HZ[clampi(note_idx, 0, PENTATONIC_HZ.size() - 1)]) / 440.0
+			_play_one_shot("ambient_pluck", -24.5, p_ratio, true)
+		_bgm_bowl_timer -= delta
+		if _bgm_bowl_timer <= 0.0:
+			_bgm_bowl_timer = _rng.randf_range(13.0, 19.0)
+			var bowl_p := 0.75 if (_bgm_phrase_step % 8 < 4) else 0.50
+			_play_one_shot("law_bowl", -27.5, bowl_p, true)
 
 
 func _is_ambient_on() -> bool:

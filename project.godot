@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 GameState="*res://autoload/game_state.gd"
 SoundScape="*res://autoload/sound_scape.gd"
 SteamBridge="*res://autoload/steam_bridge.gd"
+PlaytestTelemetry="*res://autoload/playtest_telemetry.gd"
 
 [display]
 

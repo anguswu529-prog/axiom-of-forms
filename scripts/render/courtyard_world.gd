@@ -1814,6 +1814,66 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 				_time_sec, _vis_ju_rot, _vis_tide_blend, _vis_facing, _walk_phase, y_items, vis_extra
 			)
 
+	# 雙法則耦合視覺層（well_walls 顯示玉樞光環與陶青雙色壁；mirror_leaf 顯示水平鏡軸與北岸鏡影虛葉）
+	var dual_law: String = str(lv.get("dual_law", ""))
+	if dual_law == "well_walls":
+		var wc_d := SpatialRules.get_well_center(st)
+		var wr_d := SpatialRules.get_well_radius(st)
+		if wc_d.x > -1000.0:
+			var wc_g := wc_d + off_y
+			draw_circle(wc_g, wr_d, Color(pal["gold"].r, pal["gold"].g, pal["gold"].b, 0.08))
+			draw_arc(wc_g, wr_d, 0.0, TAU, 56, Color(pal["gold"].r, pal["gold"].g, pal["gold"].b, 0.56), 2.0, true)
+		for w_d in lv.get("walls", []):
+			var wr_r: Rect2 = w_d["rect"]
+			var wt_s: String = str(w_d["wall_type"])
+			var in_w := wr_r.get_center().distance_to(wc_d) <= wr_d
+			var solid_w := (wt_s == "solid") or (wt_s == "terracotta" and not in_w) or (wt_s == "indigo" and in_w)
+			var w_top: Color = Color("#D68F72") if wt_s == "terracotta" else Color("#5F8EA6")
+			var w_front: Color = Color("#A86048") if wt_s == "terracotta" else Color("#3D647A")
+			var gr_d := Rect2(wr_r.position + off_y, wr_r.size)
+			if solid_w:
+				y_items.append({"y": gr_d.end.y, "kind": "wall_box", "rect": gr_d, "h": 28.0, "top": w_top, "front": w_front, "ink": pal["ink"], "alpha": 0.96, "hatch": wt_s == "indigo"})
+			else:
+				draw_rect(gr_d, Color(w_top.r, w_top.g, w_top.b, 0.14))
+				draw_rect(gr_d, Color(w_top.r, w_top.g, w_top.b, 0.42), false, 1.3)
+	elif dual_law == "mirror_leaf":
+		var my_g := 280.0 + off_y.y
+		ObliqueDrawKit.draw_dashed_line(self, Vector2(96.0, my_g), Vector2(864.0, my_g), Color(pal["gold"].r, pal["gold"].g, pal["gold"].b, 0.46), 1.8, 10.0)
+		for a_ml in st.get("artifacts", []):
+			if str(a_ml.get("id", "")) == cid:
+				continue
+			var m_pos := SpatialRules.reflect_point(a_ml["pos"] as Vector2, "horizontal") + off_y
+			draw_circle(m_pos, 22.0, Color(0.92, 0.78, 0.36, 0.18))
+			draw_arc(m_pos, 22.0, 0.0, TAU, 28, Color(0.92, 0.78, 0.36, 0.54), 1.6, true)
+
+	# 環境活體細節：石台邊角青苔與細紋（確定性雜湊零抖動）＋水域漣漪與緩游墨錦鯉
+	var cid_env: int = int(lv.get("id", 1))
+	var moss_c := Color(0.36, 0.52, 0.42, 0.22)
+	var crack_c := Color(pal["ink"].r, pal["ink"].g, pal["ink"].b, 0.10)
+	for fl_i in range(lv.get("floors", []).size()):
+		var fr: Rect2 = lv["floors"][fl_i]
+		if fr.size.x < 80.0 or fr.size.y < 60.0:
+			continue
+		var h_seed := (cid_env * 31 + fl_i * 17) % 100
+		var mp1 := fr.position + off_y + Vector2(10.0 + float(h_seed % 14), 8.0 + float((h_seed * 3) % 10))
+		draw_circle(mp1, 6.5, moss_c)
+		draw_circle(mp1 + Vector2(5.0, 2.5), 4.0, moss_c)
+		var cp := fr.position + off_y + Vector2(fr.size.x * 0.25 + float(h_seed % 28), fr.size.y * 0.72)
+		draw_line(cp, cp + Vector2(14.0, -5.0), crack_c, 1.0, true)
+		draw_line(cp + Vector2(14.0, -5.0), cp + Vector2(22.0, -1.0), crack_c, 1.0, true)
+	if lv.has("water_rect"):
+		var wr: Rect2 = lv["water_rect"]
+		var wc_e := wr.get_center() + off_y
+		var rip_t := fmod(_time_sec * 0.42 + float(cid_env) * 0.23, 1.0)
+		draw_arc(wc_e + Vector2(-84.0, 12.0), lerpf(6.0, 34.0, rip_t), 0.0, TAU, 28, Color(1.0, 0.98, 0.94, (1.0 - rip_t) * 0.24), 1.2, true)
+		for fk in range(2):
+			var fa := _time_sec * (0.28 + float(fk) * 0.11) + float(fk) * 2.7 + float(cid_env)
+			var kp := wc_e + Vector2(cos(fa) * minf(wr.size.x * 0.28, 120.0), sin(fa * 1.4) * minf(wr.size.y * 0.24, 52.0))
+			var kdir := Vector2(-sin(fa), cos(fa * 1.4) * 0.6).normalized()
+			var kcol := Color(0.84, 0.36, 0.26, 0.28) if fk == 0 else Color(0.18, 0.26, 0.32, 0.24)
+			draw_circle(kp, 3.6, kcol)
+			draw_line(kp, kp - kdir * 11.0, kcol, 2.4, true)
+
 	if interactive and is_active and GameState.show_grid_guide:
 		var b: Rect2 = lv["bounds"]
 		var gc := Color(pal["ink"].r, pal["ink"].g, pal["ink"].b, 0.06)

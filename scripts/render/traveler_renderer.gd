@@ -71,11 +71,16 @@ static func draw_traveler(
 		_:
 			_draw_side_pose(canvas, pos, body_c, dir_x, bob, step_sway, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, skin_col, hair_col, outline_c, gold_a)
 
-	# 4. 手持古器時身側懸浮之純符號微圖騰＋暖金共鳴絲線
+	# 4. 手持古器時身側懸浮之純符號微圖騰＋暖金共鳴絲線＋環繞靈塵微粒
 	if is_carrying and not is_reflection:
 		var side_s := -dir_x if view_mode == "side" else (1.0 if f.x >= -0.1 else -1.0)
 		var orb_p := body_c + Vector2(21.0 * side_s, -11.0 + sin(time_sec * 3.5) * 2.4)
-		canvas.draw_line(body_c + Vector2(6.0 * side_s, -2.0), orb_p, Color(gold_col.r, gold_col.g, gold_col.b, 0.35), 1.4, true)
+		canvas.draw_line(body_c + Vector2(6.0 * side_s, -2.0), orb_p, Color(gold_col.r, gold_col.g, gold_col.b, 0.42), 1.5, true)
+		canvas.draw_arc(orb_p, 13.5 + sin(time_sec * 4.2) * 1.2, time_sec * 1.4, time_sec * 1.4 + PI * 1.35, 18, Color(gold_col.r, gold_col.g, gold_col.b, 0.48), 1.2, true)
+		for k in range(3):
+			var ang_m := time_sec * 2.1 + float(k) * (TAU / 3.0)
+			var mp := orb_p + Vector2(cos(ang_m) * 15.0, sin(ang_m) * 9.0)
+			canvas.draw_circle(mp, 1.7, Color(1.0, 0.96, 0.80, 0.65))
 		ArtifactDrawKit.draw_carried_mini_icon(canvas, orb_p, carrying_icon, gold_col, accent_col, ink_col, time_sec)
 
 

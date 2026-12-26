@@ -133,19 +133,47 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 			return false
 
 	var mode: String = str(level["mode"])
+	var ok := false
 	match mode:
 		"fang_yuan":
-			return _walkable_fang_yuan(level, state, p, ignore_artifact_id)
+			ok = _walkable_fang_yuan(level, state, p, ignore_artifact_id)
 		"well_sky":
-			return _walkable_well_sky(level, state, p)
+			ok = _walkable_well_sky(level, state, p)
 		"mirror_moon":
-			return _walkable_mirror_moon(level, state, p, ignore_artifact_id)
+			ok = _walkable_mirror_moon(level, state, p, ignore_artifact_id)
 		"yin_yang":
-			return _walkable_yin_yang(level, state, p, ignore_artifact_id)
+			ok = _walkable_yin_yang(level, state, p, ignore_artifact_id)
 		"leaf_blind", "winding_path", "tide_stones", "split_unite", "wormhole_fold", "grand_synthesis":
-			return SpatialRulesExt.is_point_walkable_ext(level, state, p, ignore_artifact_id)
+			ok = SpatialRulesExt.is_point_walkable_ext(level, state, p, ignore_artifact_id)
 		_:
-			return point_in_any_rect(p, level.get("floors", []))
+			ok = point_in_any_rect(p, level.get("floors", []))
+	if not ok:
+		return false
+	if _dual_law_blocks(level, state, p):
+		return false
+	return true
+
+
+## 引擎級跨法則耦合約束（雙法則同時於同一庭院生效，例如：方圓×坐井、鏡月×坐井、曲徑×坐井、星海×坐井）
+static func _dual_law_blocks(level: Dictionary, state: Dictionary, p: Vector2) -> bool:
+	var dl: String = str(level.get("dual_law", ""))
+	if dl == "":
+		return false
+	if dl == "well_walls":
+		var w_center := get_well_center(state)
+		var w_rad := get_well_radius(state)
+		var in_well := p.distance_to(w_center) <= w_rad
+		for w in level.get("walls", []):
+			var r: Rect2 = w["rect"]
+			if r.has_point(p):
+				var wtype: String = str(w["wall_type"])
+				if wtype == "solid":
+					return true
+				if wtype == "terracotta" and not in_well:
+					return true
+				if wtype == "indigo" and in_well:
+					return true
+	return false
 
 
 static func _walkable_fang_yuan(level: Dictionary, state: Dictionary, p: Vector2, ignore_id: String) -> bool:

@@ -1528,5 +1528,48 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 		if not _chk(SpatialRules.is_body_valid(lv_a2, st_a2, lv_a2["start_pos"] as Vector2), "v200 Act2 Ch%d valid start" % cid_a2):
 			return false
 
-	print("  V20_COMMERCIAL_30_LEVELS_AND_ALL_REGRESSIONS_PASS")
+	# v2.1 True Dual-Law coupling physics + CSV i18n + PlaytestTelemetry verification
+	# 1) Ch11 (fang_yuan + well_walls): terracotta wall blocks when well_orb is far, dissolves when well_orb is near
+	var lv11_dl := CourtyardLevels.get_level(11)
+	var st11_dl := SpatialRules.create_initial_state(lv11_dl)
+	if not _chk(not SpatialRules.is_point_walkable(lv11_dl, st11_dl, Vector2(480.0, 142.0)), "v210 Ch11 dual_law well_walls blocks terracotta when orb far"):
+		return false
+	var well11 := SpatialRules.find_artifact(st11_dl, "well_orb")
+	well11["pos"] = Vector2(480.0, 142.0)
+	if not _chk(SpatialRules.is_point_walkable(lv11_dl, st11_dl, Vector2(480.0, 142.0)), "v210 Ch11 dual_law well_walls dissolves terracotta when orb near"):
+		return false
+
+	# 2) Ch15 (leaf_blind + mirror_leaf): south leaf casts horizontally mirrored shadow onto north mountain wall
+	var lv15_dl := CourtyardLevels.get_level(15)
+	var st15_dl := SpatialRules.create_initial_state(lv15_dl)
+	var leaf15: Dictionary = st15_dl["artifacts"][0]
+	# Put leaf on south side along ray from east sun (930,480) to reflected north mountain wall (480,370)
+	leaf15["pos"] = Vector2(560.0, 390.0)
+	var north_pt := Vector2(480.0, 190.0)
+	var m_shadow := SpatialRulesExt.is_point_in_leaf_shadow(st15_dl, SpatialRules.reflect_point(north_pt, "horizontal"))
+	if not _chk(m_shadow, "v210 Ch15 dual_law mirror_leaf casts reflection shadow onto north mountain wall"):
+		return false
+
+	# 3) External CSV translations load cleanly across all 4 locales
+	LocKit.set_locale("en")
+	var en_begin := LocKit.tr_key("BTN_BEGIN", "")
+	LocKit.set_locale("ja")
+	var ja_begin := LocKit.tr_key("BTN_BEGIN", "")
+	LocKit.set_locale("zh_TW")
+	if not _chk(en_begin == "Begin Journey" and ja_begin == "旅を始める", "v210 external CSV i18n loaded", "en=%s ja=%s" % [en_begin, ja_begin]):
+		return false
+
+	# 4) PlaytestTelemetry offline report formatting
+	var pt_script := load("res://autoload/playtest_telemetry.gd") as GDScript
+	var pt_node: Node = pt_script.new()
+	pt_node.call("enter_chapter", 1)
+	pt_node.call("record_action", 1)
+	pt_node.call("record_hint", 1, 2)
+	pt_node.call("record_clear", 1, 12)
+	var rpt: String = str(pt_node.call("build_report_text"))
+	pt_node.free()
+	if not _chk(rpt.find("Ch01 | YES |") >= 0 and rpt.find("| 2") >= 0, "v210 PlaytestTelemetry offline report", rpt):
+		return false
+
+	print("  V21_DUAL_LAW_AUDIO_VISUAL_I18N_TELEMETRY_PASS")
 	return true

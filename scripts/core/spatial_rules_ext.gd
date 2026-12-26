@@ -267,14 +267,16 @@ static func is_point_walkable_ext(level: Dictionary, state: Dictionary, p: Vecto
 	var mode: String = str(level["mode"])
 	match mode:
 		"leaf_blind":
-			# 雙面代價「曜光浮橋」：葉影雖可隱去山障，卻亦同時熄滅受影覆蓋之曜光浮橋
+			# 雙面代價「曜光浮橋」＋跨法則耦合「鏡影遮山」（dual_law == "mirror_leaf" 時南岸青葉同時將陰影水平映至北岸！）
+			var has_ml := str(level.get("dual_law", "")) == "mirror_leaf"
+			var shadowed := is_point_in_leaf_shadow(state, p, ignore_id) or (has_ml and is_point_in_leaf_shadow(state, SpatialRules.reflect_point(p, "horizontal"), ignore_id))
 			var on_stone := SpatialRules.point_in_any_rect(p, level.get("floors", []))
-			var on_sun_br := (not on_stone) and SpatialRules.point_in_any_rect(p, level.get("sun_bridges", [])) and (not is_point_in_leaf_shadow(state, p, ignore_id))
+			var on_sun_br := (not on_stone) and SpatialRules.point_in_any_rect(p, level.get("sun_bridges", [])) and (not shadowed)
 			if not (on_stone or on_sun_br):
 				return false
 			for mw in level.get("mountain_walls", []):
 				if (mw as Rect2).has_point(p):
-					if not is_point_in_leaf_shadow(state, p, ignore_id):
+					if not shadowed:
 						return false
 			return true
 

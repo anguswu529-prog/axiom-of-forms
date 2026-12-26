@@ -446,11 +446,15 @@ func start_chapter(chapter_id: int) -> void:
 		hud.call("set_speedrun_display", _speedrun_active, _speedrun_elapsed_ms)
 	if hud.has_method("set_epilogue_speedrun_ms"):
 		hud.call("set_epilogue_speedrun_ms", 0)
+	if PlaytestTelemetry != null:
+		PlaytestTelemetry.enter_chapter(clamped_cid)
 
 
 func _on_seamless_chapter_entered(lv: Dictionary, st: Dictionary) -> void:
 	if _mode != "playing":
 		return
+	if PlaytestTelemetry != null:
+		PlaytestTelemetry.enter_chapter(int(lv.get("id", 1)))
 	hud.update_state(lv, st, "")
 	var sub_line := ("「%s」" % str(lv["quote"])) if GameState.rule_hint_mode == "quiet" else ("法則｜%s" % str(lv.get("rule_short", lv["quote"])))
 	hud.show_seamless_banner(
@@ -468,6 +472,9 @@ func _on_chapter_cleared_seamless(lv: Dictionary, actions: int) -> void:
 	if world.has_method("was_undo_used_in_chapter"):
 		undo_used = bool(world.call("was_undo_used_in_chapter"))
 	GameState.mark_chapter_cleared(cid, actions, undo_used)
+	if PlaytestTelemetry != null:
+		PlaytestTelemetry.record_clear(cid, actions)
+		PlaytestTelemetry.save_report()
 	GameState.evaluate_campaign_achievements(CourtyardLevels.get_all_levels())
 	var whisper: String = str(CHAPTER_WHISPERS.get(cid, "北門雲橋已開，循雲光前行即可。"))
 	if GameState.is_demo_build() and cid >= GameState.DEMO_MAX_CHAPTER:
