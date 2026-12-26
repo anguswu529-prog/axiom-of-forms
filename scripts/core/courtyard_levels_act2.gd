@@ -140,8 +140,13 @@ static func get_sky_palette(chapter_id: int) -> Dictionary:
 		_:  return {"sky_top": Color("#4A5D7A"), "sky_mid": Color("#9BB0C8"), "sky_bottom": Color("#F5EFE2"), "sun_tint": Color("#FFF0C8")}
 
 
+static var _level_cache: Dictionary = {}
+
+
 static func get_level(chapter_id: int) -> Dictionary:
 	var cid := clampi(chapter_id, 11, 20)
+	if _level_cache.has(cid):
+		return (_level_cache[cid] as Dictionary).duplicate(true)
 	var bp := _build_blueprint(cid)
 	var lv := ForgeSchema.compile_to_level(bp)
 	var meta: Dictionary = ACT2_META[cid]
@@ -175,6 +180,7 @@ static func get_level(chapter_id: int) -> Dictionary:
 			lv["artifacts"] = arts_a
 	elif cid == 15:
 		lv["dual_law"] = "mirror_leaf"
+	_level_cache[cid] = lv.duplicate(true)
 	return lv
 
 

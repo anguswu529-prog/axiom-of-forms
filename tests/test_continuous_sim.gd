@@ -1791,5 +1791,21 @@ func _audit_fuzz_and_invariants() -> bool:
 			if not _chk(int(st.get("actions", 0)) >= 0, "Fuzz Ch%d actions non-negative" % cid):
 				return false
 
-	print("  FUZZ_AND_INVARIANTS_PASS (8 hostile AXF1, nasty NaN/Inf blueprint, %d random steps across 20 realms with ZERO traps)" % total_steps)
+	# 4. 效能回歸門禁：確認 20 境快取載入 < 5ms、雙法則耦合熱路徑碰撞 < 50us/次
+	var t_all0 := Time.get_ticks_usec()
+	var _warm_all := CourtyardLevels.get_all_levels()
+	var all_ms := float(Time.get_ticks_usec() - t_all0) / 1000.0
+	if not _chk(all_ms < 5.0, "Perf warm get_all_levels() < 5ms", "%.2f ms" % all_ms):
+		return false
+	var lv11_p := CourtyardLevels.get_level(11)
+	var st11_p := SpatialRules.create_initial_state(lv11_p)
+	var p11_s: Vector2 = lv11_p["start_pos"]
+	var t_c0 := Time.get_ticks_usec()
+	for _k in range(500):
+		SpatialRules.is_body_valid(lv11_p, st11_p, p11_s)
+	var us_per_call := float(Time.get_ticks_usec() - t_c0) / 500.0
+	if not _chk(us_per_call < 50.0, "Perf Ch11 dual_law is_body_valid < 50us", "%.2f us" % us_per_call):
+		return false
+
+	print("  FUZZ_AND_INVARIANTS_PASS (8 hostile AXF1, nasty NaN/Inf blueprint, %d random steps ZERO traps, get_all=%.2fms, dual_law=%.2fus/call)" % [total_steps, all_ms, us_per_call])
 	return true
