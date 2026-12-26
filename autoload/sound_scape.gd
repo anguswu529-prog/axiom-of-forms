@@ -3,6 +3,13 @@ extends Node
 
 const POOL_SIZE := 10
 const PENTATONIC_HZ := [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00]
+const MOOD_SCALES: Dictionary = {
+	"dawn": [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00],
+	"twilight": [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99],
+	"act2": [246.94, 293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99],
+	"celestial": [329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77],
+}
+var _mood_key: String = "dawn"
 
 const ALL_STREAM_KEYS: Array[String] = [
 	"ui_tick", "ui_confirm", "wind_loop", "water_loop", "ambient_pluck",
@@ -56,15 +63,16 @@ func _process(delta: float) -> void:
 		elif _water_cur_db <= -55.0 and _water_player.playing:
 			_water_player.stop()
 
+	var scale: Array = MOOD_SCALES.get(_mood_key, PENTATONIC_HZ)
 	_ambient_chime_timer -= delta
 	if _ambient_chime_timer <= 0.0:
 		_ambient_chime_timer = _rng.randf_range(6.0, 10.5) if _is_gameplay else _rng.randf_range(9.0, 14.0)
 		var step_opts: Array[int] = [-2, -1, 1, 2]
 		_last_chime_idx = clampi(_last_chime_idx + step_opts[_rng.randi_range(0, step_opts.size() - 1)], 0, 6)
-		var pitch_ratio := float(PENTATONIC_HZ[_last_chime_idx]) / 440.0
+		var pitch_ratio := float(scale[_last_chime_idx]) / 440.0
 		_play_one_shot("ambient_pluck", -21.0 if _is_gameplay else -23.5, pitch_ratio, true)
 
-	# 動態三軌東方五聲環境配樂（層二：古琴四音動機樂句；層三：深境頌缽低音五度長鳴）
+	# 動態三軌東方五聲環境配樂（依境域情緒動態切換調式：晨曦／暮霧／第二幕雙法／星海極境）
 	if _is_gameplay:
 		_bgm_phrase_timer -= delta
 		if _bgm_phrase_timer <= 0.0:
@@ -72,13 +80,14 @@ func _process(delta: float) -> void:
 			var note_idx: int = int(motif[_bgm_phrase_step % 4])
 			_bgm_phrase_step += 1
 			var is_rest := (_bgm_phrase_step % 4) == 0
-			_bgm_phrase_timer = _rng.randf_range(3.8, 5.4) if is_rest else _rng.randf_range(0.85, 1.35)
-			var p_ratio := float(PENTATONIC_HZ[clampi(note_idx, 0, PENTATONIC_HZ.size() - 1)]) / 440.0
+			var tempo_mul := 0.86 if _mood_key == "act2" else (1.12 if _mood_key == "celestial" else 1.0)
+			_bgm_phrase_timer = (_rng.randf_range(3.8, 5.4) if is_rest else _rng.randf_range(0.85, 1.35)) * tempo_mul
+			var p_ratio := float(scale[clampi(note_idx, 0, scale.size() - 1)]) / 440.0
 			_play_one_shot("ambient_pluck", -24.5, p_ratio, true)
 		_bgm_bowl_timer -= delta
 		if _bgm_bowl_timer <= 0.0:
-			_bgm_bowl_timer = _rng.randf_range(13.0, 19.0)
-			var bowl_p := 0.75 if (_bgm_phrase_step % 8 < 4) else 0.50
+			_bgm_bowl_timer = _rng.randf_range(12.0, 17.5) if _mood_key == "act2" else _rng.randf_range(13.5, 19.5)
+			var bowl_p := (0.667 if _mood_key == "act2" else 0.75) if (_bgm_phrase_step % 8 < 4) else 0.50
 			_play_one_shot("law_bowl", -27.5, bowl_p, true)
 
 
@@ -125,6 +134,17 @@ func set_environment_context(in_gameplay: bool, has_water: bool) -> void:
 	_is_gameplay = in_gameplay
 	_has_water = has_water
 	_sync_audio_enabled()
+
+
+func set_realm_mood(chapter_id: int) -> void:
+	if chapter_id >= 19:
+		_mood_key = "celestial"
+	elif chapter_id >= 11:
+		_mood_key = "act2"
+	elif chapter_id >= 6:
+		_mood_key = "twilight"
+	else:
+		_mood_key = "dawn"
 
 
 func play_footstep(on_bridge: bool = false) -> void:

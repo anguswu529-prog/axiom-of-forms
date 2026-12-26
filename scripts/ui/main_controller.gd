@@ -449,6 +449,8 @@ func start_chapter(chapter_id: int) -> void:
 		hud.call("set_epilogue_speedrun_ms", 0)
 	if PlaytestTelemetry != null:
 		PlaytestTelemetry.enter_chapter(clamped_cid)
+	if SoundScape != null and SoundScape.has_method("set_realm_mood"):
+		SoundScape.set_realm_mood(clamped_cid)
 
 
 func _on_seamless_chapter_entered(lv: Dictionary, st: Dictionary) -> void:
@@ -457,6 +459,8 @@ func _on_seamless_chapter_entered(lv: Dictionary, st: Dictionary) -> void:
 	var cid_e := int(lv.get("id", 1))
 	if PlaytestTelemetry != null:
 		PlaytestTelemetry.enter_chapter(cid_e)
+	if SoundScape != null and SoundScape.has_method("set_realm_mood"):
+		SoundScape.set_realm_mood(cid_e)
 	hud.update_state(lv, st, "")
 	var loc_title := LocKit.get_chapter_text(cid_e, "title", str(lv["title"]))
 	var loc_quote := LocKit.get_chapter_text(cid_e, "quote", str(lv["quote"]))
