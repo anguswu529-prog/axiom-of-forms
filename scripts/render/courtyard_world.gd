@@ -1488,6 +1488,30 @@ func _draw() -> void:
 				var unlocked_a := streamer.is_bridge_unlocked(cid) and show_summit_and_bridges
 				y_items.append({"y": arch_p.y + 4.0, "kind": "arch_pillars", "pos": arch_p, "unlocked": unlocked_a, "pal": lv["palette"]})
 				y_items.append({"y": arch_p.y + 44.0, "kind": "arch_roof", "pos": arch_p, "mode": str(lv["mode"]), "unlocked": unlocked_a, "pal": lv["palette"]})
+				# 北門通關後於牌坊簷下緩緩升騰之暖金靈塵（視覺通行引導）
+				if unlocked_a and not GameState.reduce_motion:
+					var g_col: Color = lv["palette"]["gold"]
+					for m_i in range(4):
+						var mu := fposmod(_time_sec * (0.28 + float(m_i) * 0.04) + float(m_i) * 0.25, 1.0)
+						var mx_a := arch_p.x + sin(_time_sec * 1.4 + float(m_i) * 2.1) * 24.0 + (float(m_i) - 1.5) * 14.0
+						var my_a := arch_p.y - 6.0 - mu * 54.0
+						var ma_a := sin(mu * PI) * 0.62
+						draw_circle(Vector2(mx_a, my_a), 2.2 + (1.0 - mu) * 1.4, Color(1.0, 0.96, 0.78, ma_a))
+						draw_circle(Vector2(mx_a, my_a), 5.2, Color(g_col.r, g_col.g, g_col.b, ma_a * 0.24))
+
+	# 浮雲緩掠石庭投影（極低算力 3 朵雙層透墨雲影斜掠庭院，賦予高空雲海立體呼吸感）
+	if not forge_edit_mode and not GameState.reduce_motion:
+		var cs_col_outer := Color(0.10, 0.16, 0.24, 0.036)
+		var cs_col_inner := Color(0.08, 0.14, 0.22, 0.028)
+		for ci in range(3):
+			var phase_c := float(ci) * 0.333
+			var u_c := fposmod(_time_sec * (0.014 + float(ci) * 0.002) + phase_c, 1.0)
+			var cx_c := lerpf(-220.0, 1180.0, u_c)
+			var cy_c := _cam_center.y - 180.0 + float(ci) * 165.0 + sin(_time_sec * 0.22 + float(ci) * 1.9) * 24.0
+			var rx_c := 155.0 + float(ci % 2) * 45.0
+			var ry_c := 46.0 + float(ci % 2) * 12.0
+			ObliqueDrawKit.draw_rotated_ellipse(self, Vector2(cx_c, cy_c), rx_c, ry_c, -0.18, cs_col_outer)
+			ObliqueDrawKit.draw_rotated_ellipse(self, Vector2(cx_c + 18.0, cy_c + 4.0), rx_c * 0.62, ry_c * 0.58, -0.18, cs_col_inner)
 
 	# 漫步漸消淡青墨足印（貼地繪製於立體物之下）
 	for fp in _footprints:

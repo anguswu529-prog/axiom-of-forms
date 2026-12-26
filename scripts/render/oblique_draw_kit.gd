@@ -245,18 +245,26 @@ static func _emit_terrace_top_mesh(
 	if rect.size.x >= 52.0 and rect.size.y >= 46.0:
 		var inset := rect.grow(-7.0)
 		_append_rect_outline(verts, cols, inset, Color(ink_col.r, ink_col.g, ink_col.b, 0.12), 1.0)
+		# 暖陽內緣斜光亮邊（單次烘焙入靜態 ArrayMesh，每幀零成本拉出浮雕石板立體層次）
+		_append_rect(verts, cols, Rect2(inset.position.x + 1.0, inset.position.y + 1.0, maxf(0.0, inset.size.x - 2.0), 1.4), Color(1.0, 0.98, 0.91, 0.34))
+		_append_rect(verts, cols, Rect2(inset.position.x + 1.0, inset.position.y + 1.0, 1.4, maxf(0.0, inset.size.y - 2.0)), Color(1.0, 0.98, 0.91, 0.22))
 		var fcol := Color(ink_col.r, ink_col.g, ink_col.b, 0.22)
+		var gdot := Color(0.84, 0.67, 0.36, 0.36)
 		var s := 10.0
 		var flen := s - 3.0
-		# Top-left, Top-right, Bottom-right, Bottom-left corner frets
+		# Top-left, Top-right, Bottom-right, Bottom-left corner frets + subtle gilded corner pins
 		_append_rect(verts, cols, Rect2(inset.position.x + 3.0, inset.position.y + 2.4, flen, 1.2), fcol)
 		_append_rect(verts, cols, Rect2(inset.position.x + 2.4, inset.position.y + 3.0, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.position.x + 4.4, inset.position.y + 4.4, 2.2, 2.2), gdot)
 		_append_rect(verts, cols, Rect2(inset.end.x - s, inset.position.y + 2.4, flen, 1.2), fcol)
 		_append_rect(verts, cols, Rect2(inset.end.x - 3.6, inset.position.y + 3.0, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.end.x - 6.6, inset.position.y + 4.4, 2.2, 2.2), gdot)
 		_append_rect(verts, cols, Rect2(inset.end.x - s, inset.end.y - 3.6, flen, 1.2), fcol)
 		_append_rect(verts, cols, Rect2(inset.end.x - 3.6, inset.end.y - s, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.end.x - 6.6, inset.end.y - 6.6, 2.2, 2.2), gdot)
 		_append_rect(verts, cols, Rect2(inset.position.x + 3.0, inset.end.y - 3.6, flen, 1.2), fcol)
 		_append_rect(verts, cols, Rect2(inset.position.x + 2.4, inset.end.y - s, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.position.x + 4.4, inset.end.y - 6.6, 2.2, 2.2), gdot)
 
 
 static func draw_terrace_cliff(
