@@ -86,8 +86,10 @@ func refresh_library(emit_preview: bool = true) -> void:
 
 	if _lbl_trial_prog != null:
 		var off_clr := ForgeLibrary.get_official_cleared_count()
-		_lbl_trial_prog.text = "十法宗師試煉 %d／10" % off_clr
+		_lbl_trial_prog.text = ("Trials %d/10" % off_clr) if GameState.locale == "en" else ("十法宗師試煉 %d／10" % off_clr)
 		_lbl_trial_prog.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP if off_clr >= 10 else UiStyleKit.JADE_DEEP)
+	if has_meta("_loc_refresh_cb"):
+		(get_meta("_loc_refresh_cb") as Callable).call()
 
 	for c in _list_box.get_children():
 		c.queue_free()
@@ -96,7 +98,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 
 	var fs := clampf(GameState.font_scale, 0.95, 1.20)
 	if _entries.is_empty():
-		var empty_lbl := FontKit.make_label("此分類尚無庭院卷軸。可點選上方「新建自訂庭院」或貼上好友 AXF1 分享碼。", int(round(12.0 * fs)), UiStyleKit.INK_SUB, false)
+		var empty_lbl := FontKit.make_label(LocKit.tr_text("此分類尚無庭院卷軸。可點選上方「新建自訂庭院」或貼上好友 AXF1 分享碼。"), int(round(12.0 * fs)), UiStyleKit.INK_SUB, false)
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_list_box.add_child(empty_lbl)
 		return
@@ -129,8 +131,9 @@ func refresh_library(emit_preview: bool = true) -> void:
 		info.clip_contents = true
 		info.add_theme_constant_override("separation", 2)
 
-		var badge := "宗師試煉" if is_builtin else ("好友分享" if is_imp else ("自造已證" if is_ver else "草稿待證"))
-		var head_str := "%s・%s・%s" % [badge, str(m_info["name"]), str(bp.get("author", "旅人"))]
+		var badge := LocKit.tr_text("宗師試煉" if is_builtin else ("好友分享" if is_imp else ("自造已證" if is_ver else "草稿待證")))
+		var loc_m := LocLore.get_mode_name(str(bp.get("mode", "grand_synthesis")), str(m_info["name"]))
+		var head_str := "%s · %s · %s" % [badge, loc_m, str(bp.get("author", "Traveler" if GameState.locale == "en" else "旅人"))]
 		if beat_author:
 			head_str += " ◆青出於藍"
 		var head_meta := FontKit.make_label(head_str, int(round(10.5 * fs)), UiStyleKit.ACCENT_DEEP if beat_author else UiStyleKit.INK_SUB, false)
@@ -150,19 +153,24 @@ func refresh_library(emit_preview: bool = true) -> void:
 		var sub_txt := ""
 		var sub_col := UiStyleKit.INK_SUB
 		if is_ver:
-			sub_txt = "基準 %d 步・%s" % [a_acts, ForgeSchema.format_time_ms(a_time)]
-			if p_best_t > 0:
-				sub_txt += " ｜ 最佳 %d 步・%s" % [p_best_a, ForgeSchema.format_time_ms(p_best_t)]
+			if GameState.locale == "en":
+				sub_txt = "Par %d · %s" % [a_acts, ForgeSchema.format_time_ms(a_time)]
+				if p_best_t > 0:
+					sub_txt += " | Best %d · %s" % [p_best_a, ForgeSchema.format_time_ms(p_best_t)]
+			else:
+				sub_txt = "基準 %d 步・%s" % [a_acts, ForgeSchema.format_time_ms(a_time)]
+				if p_best_t > 0:
+					sub_txt += " ｜ 最佳 %d 步・%s" % [p_best_a, ForgeSchema.format_time_ms(p_best_t)]
 			if not (bp.get("secret", []) as Array).is_empty():
 				if bool(entry.get("player_secret_found", false)):
-					sub_txt += "\n◆ 隱藏殘頁已收錄"
+					sub_txt += "\n" + LocKit.tr_text("◆ 隱藏殘頁已收錄")
 				elif bool(bp.get("author_secret_cleared", false)):
-					sub_txt += "\n◆ 作者親證隱藏殘頁"
+					sub_txt += "\n◆ " + LocKit.tr_text("並親證隱藏殘頁")
 				else:
-					sub_txt += "\n◇ 內藏殘頁（作者未自證）"
+					sub_txt += "\n" + LocKit.tr_text("◇ 尚藏殘頁")
 			sub_col = UiStyleKit.ACCENT_DEEP if beat_author else UiStyleKit.JADE_DEEP
 		else:
-			sub_txt = "尚未自證通關（須親手走通一次方可匯出分享碼與名片）"
+			sub_txt = LocKit.tr_text("尚未自證通關（須親手走通一次方可匯出分享碼與名片）")
 			sub_col = UiStyleKit.ACCENT_DEEP
 		var sub_lbl := FontKit.make_label(sub_txt, int(round(10.5 * fs)), sub_col, false)
 		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -412,7 +420,7 @@ func _build_layout() -> void:
 
 	var new_row := HBoxContainer.new()
 	new_row.add_theme_constant_override("separation", 8)
-	var btn_new := UiStyleKit.make_primary_pill_button("＋ 新建自訂庭院（全十法）", 14)
+	var btn_new := UiStyleKit.make_primary_pill_button(LocKit.tr_text("＋ 新建自訂庭院（全十法）"), 14)
 	btn_new.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_new.custom_minimum_size = Vector2(0, 32)
 	btn_new.pressed.connect(func():
@@ -463,13 +471,13 @@ func _build_layout() -> void:
 	_code_edit.text_submitted.connect(func(_t: String): _on_import_code())
 	imp_row.add_child(_code_edit)
 
-	var btn_paste := UiStyleKit.make_seal_chip("貼上匯入", false, 9)
+	var btn_paste := UiStyleKit.make_seal_chip(LocKit.tr_text("貼上匯入"), false, 9)
 	btn_paste.custom_minimum_size = Vector2(64, 28)
 	btn_paste.add_theme_font_size_override("font_size", 12)
 	btn_paste.pressed.connect(_on_paste_clipboard)
 	imp_row.add_child(btn_paste)
 
-	var btn_imp := UiStyleKit.make_seal_chip("匯入", true, 9)
+	var btn_imp := UiStyleKit.make_seal_chip(LocKit.tr_text("匯入"), true, 9)
 	btn_imp.custom_minimum_size = Vector2(44, 28)
 	btn_imp.add_theme_font_size_override("font_size", 12)
 	btn_imp.pressed.connect(_on_import_code)
@@ -487,7 +495,8 @@ func _build_layout() -> void:
 	]
 	for fd in filt_defs:
 		var fid := str(fd["id"])
-		var fb := UiStyleKit.make_seal_chip(str(fd["lbl"]), fid == "all", 8)
+		var fb := UiStyleKit.make_seal_chip(LocKit.tr_text(str(fd["lbl"])), fid == "all", 8)
+		fb.set_meta("loc_zh", str(fd["lbl"]))
 		fb.custom_minimum_size = Vector2(0, 24)
 		fb.add_theme_font_size_override("font_size", 12)
 		fb.pressed.connect(func(): set_filter(fid))
@@ -532,9 +541,26 @@ func _build_layout() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	foot.add_child(_make_dyn_cap("W／S", "D-Pad／LS", false))
-	foot.add_child(FontKit.make_label("預覽庭院", 12, UiStyleKit.INK_SUB, false))
+	var fl_prev := FontKit.make_label(LocKit.tr_text("預覽庭院"), 12, UiStyleKit.INK_SUB, false)
+	foot.add_child(fl_prev)
 	foot.add_child(_make_dyn_cap("Enter", "A", true))
-	foot.add_child(FontKit.make_label("立即試玩", 12, UiStyleKit.INK_SUB, false))
+	var fl_play := FontKit.make_label(LocKit.tr_text("立即試玩"), 12, UiStyleKit.INK_SUB, false)
+	foot.add_child(fl_play)
 	foot.add_child(_make_dyn_cap("A／D", "LB／RB", false))
-	foot.add_child(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false))
+	var fl_tab := FontKit.make_label(LocKit.tr_text("切換分頁"), 12, UiStyleKit.INK_SUB, false)
+	foot.add_child(fl_tab)
 	add_child(foot)
+
+	set_meta("_loc_refresh_cb", func():
+		btn_new.text = LocKit.tr_text("＋ 新建自訂庭院（全十法）")
+		_code_edit.placeholder_text = LocKit.tr_text("貼上 AXF1: 短碼或整段邀請文案即可匯入……")
+		btn_paste.text = LocKit.tr_text("貼上匯入")
+		btn_imp.text = LocKit.tr_text("匯入")
+		for f_k in _filter_btns.keys():
+			var fb_r: Button = _filter_btns[f_k] as Button
+			if fb_r != null and fb_r.has_meta("loc_zh"):
+				fb_r.text = LocKit.tr_text(str(fb_r.get_meta("loc_zh")))
+		fl_prev.text = LocKit.tr_text("預覽庭院")
+		fl_play.text = LocKit.tr_text("立即試玩")
+		fl_tab.text = LocKit.tr_text("切換分頁")
+	)

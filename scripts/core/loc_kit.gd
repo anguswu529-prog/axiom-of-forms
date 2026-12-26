@@ -399,6 +399,20 @@ const _UI_EN: Dictionary = {
 	"COMPENDIUM・原典、殘頁典藏與十二印鑑": "COMPENDIUM · Scrolls, Secret Pages & 12 Seals",
 	"AXIOM FORGE・全十法自訂工坊與分享短碼": "AXIOM FORGE · Custom Courtyards & Share Codes",
 	"SETTINGS・顯示、雙軌音效與輔助偏好": "SETTINGS · Display, Audio & Accessibility",
+	"＋ 新建自訂庭院（全十法）": "+ New Custom Courtyard (All 10 Laws)",
+	"貼上 AXF1: 短碼或整段邀請文案即可匯入……": "Paste an AXF1: share code to import...",
+	"貼上匯入": "Paste",
+	"匯入": "Import",
+	"全部": "All",
+	"官方十法": "10 Trials",
+	"自造": "My Works",
+	"好友分享": "Shared",
+	"宗師試煉": "Master Trial",
+	"自造已證": "Verified",
+	"草稿待證": "Draft",
+	"立即試玩": "Play Now",
+	"此分類尚無庭院卷軸。可點選上方「新建自訂庭院」或貼上好友 AXF1 分享碼。": "No courtyards here yet. Create a custom courtyard above or paste an AXF1 share code.",
+	"尚未自證通關（須親手走通一次方可匯出分享碼與名片）": "Unverified (clear it once to unlock share code & card export)",
 }
 
 const _UI_JA: Dictionary = {
@@ -697,6 +711,20 @@ const _UI_JA: Dictionary = {
 	"COMPENDIUM・原典、殘頁典藏與十二印鑑": "COMPENDIUM・原典・残頁・十二印鑑",
 	"AXIOM FORGE・全十法自訂工坊與分享短碼": "AXIOM FORGE・十法カスタム工房＆共有コード",
 	"SETTINGS・顯示、雙軌音效與輔助偏好": "SETTINGS・画面・音量・アクセシビリティ",
+	"＋ 新建自訂庭院（全十法）": "＋ 新規庭園を作成（全十法）",
+	"貼上 AXF1: 短碼或整段邀請文案即可匯入……": "AXF1: 共有コードを貼り付けて読込……",
+	"貼上匯入": "貼付",
+	"匯入": "読込",
+	"全部": "すべて",
+	"官方十法": "公式十試練",
+	"自造": "自作",
+	"好友分享": "共有",
+	"宗師試煉": "宗師試練",
+	"自造已證": "検証済",
+	"草稿待證": "下書き",
+	"立即試玩": "すぐ遊ぶ",
+	"此分類尚無庭院卷軸。可點選上方「新建自訂庭院」或貼上好友 AXF1 分享碼。": "この分類にはまだ庭園がありません。上から新規作成するか AXF1 コードを貼り付けてください。",
+	"尚未自證通關（須親手走通一次方可匯出分享碼與名片）": "未検証（一度クリアすると共有コードと名刺が解放されます）",
 }
 
 const _UI_ZH_CN: Dictionary = {
@@ -995,6 +1023,20 @@ const _UI_ZH_CN: Dictionary = {
 	"COMPENDIUM・原典、殘頁典藏與十二印鑑": "COMPENDIUM・原典、残页典藏与十二印鉴",
 	"AXIOM FORGE・全十法自訂工坊與分享短碼": "AXIOM FORGE・全十法自订工坊与分享短码",
 	"SETTINGS・顯示、雙軌音效與輔助偏好": "SETTINGS・显示、双轨音效与辅助偏好",
+	"＋ 新建自訂庭院（全十法）": "＋ 新建自订庭院（全十法）",
+	"貼上 AXF1: 短碼或整段邀請文案即可匯入……": "粘贴 AXF1: 短码或整段邀请文案即可导入……",
+	"貼上匯入": "粘贴导入",
+	"匯入": "导入",
+	"全部": "全部",
+	"官方十法": "官方十法",
+	"自造": "自造",
+	"好友分享": "好友分享",
+	"宗師試煉": "宗师试炼",
+	"自造已證": "自造已证",
+	"草稿待證": "草稿待证",
+	"立即試玩": "立即试玩",
+	"此分類尚無庭院卷軸。可點選上方「新建自訂庭院」或貼上好友 AXF1 分享碼。": "此分类尚无庭院卷轴。可点选上方「新建自订庭院」或粘贴好友 AXF1 分享码。",
+	"尚未自證通關（須親手走通一次方可匯出分享碼與名片）": "尚未自证通关（须亲手走通一次方可导出分享码与名片）",
 }
 
 const _CH_EN: Dictionary = {
