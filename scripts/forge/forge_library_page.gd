@@ -177,7 +177,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 		var bp_cap := bp.duplicate(true)
 		var idx_cap := idx
 
-		var btn_play := UiStyleKit.make_seal_chip("試玩", true, 7)
+		var btn_play := UiStyleKit.make_seal_chip(LocKit.tr_text("試玩"), true, 7)
 		btn_play.custom_minimum_size = Vector2(38, 25)
 		btn_play.add_theme_font_size_override("font_size", 11)
 		btn_play.pressed.connect(func():
@@ -187,7 +187,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 		acts_row.add_child(btn_play)
 
 		var is_remix := is_builtin or is_imp
-		var btn_edit := UiStyleKit.make_seal_chip("改編" if is_remix else "編輯", false, 7)
+		var btn_edit := UiStyleKit.make_seal_chip(LocKit.tr_text("改編" if is_remix else "編輯"), false, 7)
 		btn_edit.custom_minimum_size = Vector2(38, 25)
 		btn_edit.add_theme_font_size_override("font_size", 11)
 		btn_edit.pressed.connect(func():
@@ -199,7 +199,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 		)
 		acts_row.add_child(btn_edit)
 
-		var btn_code := UiStyleKit.make_seal_chip("分享", false, 7)
+		var btn_code := UiStyleKit.make_seal_chip(LocKit.tr_text("分享"), false, 7)
 		btn_code.custom_minimum_size = Vector2(38, 25)
 		btn_code.add_theme_font_size_override("font_size", 11)
 		btn_code.tooltip_text = "複製完整社群邀請文案與 AXF1 離線分享碼"
@@ -210,7 +210,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 		acts_row.add_child(btn_code)
 
 		if is_ver:
-			var btn_card := UiStyleKit.make_seal_chip("名片", false, 7)
+			var btn_card := UiStyleKit.make_seal_chip(LocKit.tr_text("名片"), false, 7)
 			btn_card.custom_minimum_size = Vector2(38, 25)
 			btn_card.add_theme_font_size_override("font_size", 11)
 			btn_card.tooltip_text = "匯出 960×640 宣紙燙金卷軸名片 PNG"
@@ -222,7 +222,7 @@ func refresh_library(emit_preview: bool = true) -> void:
 
 		if not is_builtin:
 			var eid_del := str(entry["id"])
-			var btn_del := UiStyleKit.make_seal_chip("刪", false, 5)
+			var btn_del := UiStyleKit.make_seal_chip(LocKit.tr_text("刪"), false, 5)
 			btn_del.custom_minimum_size = Vector2(24, 25)
 			btn_del.add_theme_font_size_override("font_size", 11)
 			btn_del.pressed.connect(func(): _on_delete_clicked(eid_del))
