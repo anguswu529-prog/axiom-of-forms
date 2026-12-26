@@ -1683,7 +1683,19 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(en_begin == "Begin Journey" and ja_begin == "旅を始める", "v210 external CSV i18n loaded", "en=%s ja=%s" % [en_begin, ja_begin]):
 		return false
 
-	# 4) PlaytestTelemetry offline report formatting
+	# 4) Complete 4-locale coverage across all 20 chapters & all 12 achievements
+	for loc_all in ["en", "ja", "zh_CN"]:
+		LocKit.set_locale(loc_all)
+		for cid_l in range(1, 21):
+			if not _chk(LocKit.get_chapter_text(cid_l, "title", "") != "" and LocKit.get_chapter_text(cid_l, "quote", "") != "", "v221 i18n %s Ch%d" % [loc_all, cid_l]):
+				return false
+		for adef_l in GameState.ACHIEVEMENT_DEFS:
+			var aid_l: String = str(adef_l["id"])
+			if not _chk(LocKit.get_achievement_text(aid_l, "title", "") != "" and LocKit.get_achievement_text(aid_l, "desc", "") != "", "v221 i18n %s ach=%s" % [loc_all, aid_l]):
+				return false
+	LocKit.set_locale("zh_TW")
+
+	# 5) PlaytestTelemetry offline report formatting
 	var pt_script := load("res://autoload/playtest_telemetry.gd") as GDScript
 	var pt_node: Node = pt_script.new()
 	pt_node.call("enter_chapter", 1)

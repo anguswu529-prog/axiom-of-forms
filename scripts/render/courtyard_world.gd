@@ -486,6 +486,8 @@ func reset_active_chapter() -> void:
 		queue_redraw()
 		return
 	var cid := clampi(int(wstate.get("active_chapter", 1)), 1, GameState.TOTAL_CHAPTERS)
+	if PlaytestTelemetry != null:
+		PlaytestTelemetry.record_reset(cid)
 	var keep_bridge := streamer.is_bridge_unlocked(cid)
 	streamer.reload_chapter_clean(cid, keep_bridge)
 	_undo_stacks.erase(cid)
@@ -699,6 +701,8 @@ func trigger_undo() -> bool:
 	for _i in range(7):
 		_trail.append(gp_old)
 	_chapter_undo_used[cid] = true
+	if not custom_mode and PlaytestTelemetry != null:
+		PlaytestTelemetry.record_undo(cid)
 	_undo_wave_pos = gp_old
 	_undo_wave_t = 0.0
 	_probe_dirty = true
