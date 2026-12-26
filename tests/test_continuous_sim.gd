@@ -1661,8 +1661,13 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	if not _chk(_walk_to(lv18, st18, Vector2(648, 326)) and SpatialRules.perform_primary_action(lv18, st18)["ok"] and bool(st18["gate_open"]), "Act2 Ch18 place east censer latches gate_open"): return false
 	if not _chk(_walk_to(lv18, st18, Vector2(648, 120)) and _walk_to(lv18, st18, Vector2(480, 96)) and bool(st18["cleared"]), "Act2 Ch18 zero-cheat clear"): return false
 
-	# Ch19 (wormhole_fold): set sun ring on east south bank (avoiding west blocker), cast moon onto mid island, warp, hit star switch, recast moon onto north altar, warp to goal
+	# Ch19 (wormhole_fold): anti-skip-switch check (shooting north from west/mid/east rim before star switch MUST be blocked), then set sun ring on east south bank, cast moon onto mid island, warp, hit star switch, recast moon onto north altar, warp to goal
 	var lv19 := CourtyardLevels.get_level(19)
+	var st19_blk := SpatialRules.create_initial_state(lv19)
+	st19_blk["facing"] = Vector2(0.0, -1.0)
+	for bx19 in [336.0, 480.0, 620.0]:
+		st19_blk["player_pos"] = Vector2(bx19, 252.0)
+		if not _chk(not bool(SpatialRulesExt.get_portal_cast_target(lv19, st19_blk)["valid"]), "Act2 Ch19 anti-skip star_gate_blocker at x=%.0f" % bx19): return false
 	var st19 := SpatialRules.create_initial_state(lv19)
 	if not _chk(_walk_to(lv19, st19, Vector2(540, 440)) and SpatialRules.perform_primary_action(lv19, st19)["ok"], "Act2 Ch19 set sun ring"): return false
 	st19["facing"] = Vector2(0.0, -1.0)

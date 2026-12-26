@@ -306,7 +306,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"extra": {
 					"portal_blockers": [[312, 360, 120, 18]],
 					"star_switch": [376, 278],
-					"star_gate_blocker": [360, 180, 240, 18],
+					"star_gate_blocker": [280, 180, 400, 18],
 				},
 			}
 		_: # 20: 萬象歸一・極境（三合天鏡 × 陶青雙壁）
