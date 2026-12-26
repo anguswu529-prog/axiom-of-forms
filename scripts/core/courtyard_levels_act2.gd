@@ -289,7 +289,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"trees": [[94, 452, "pine"], [860, 114, "plum"]],
 				"artifacts": [["censer", 240, 420], ["censer", 648, 420]],
 				"extra": {
-					"divider_walls": [[471, 152, 18, 356]],
+					"divider_walls": [[471, 152, 18, 322], [471, 456, 345, 18]],
 					"gate_rect": [144, 152, 672, 20],
 					"plates": [[312, 296], [648, 296]],
 				},
