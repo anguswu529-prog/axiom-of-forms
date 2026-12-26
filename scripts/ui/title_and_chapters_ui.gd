@@ -1127,7 +1127,9 @@ func _rebuild_chapters() -> void:
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			info.add_theme_constant_override("separation", 2)
 			var zh_idx := UiStyleKit.ZH_NUMS[mini(idx, 9)]
-			info.add_child(FontKit.make_label("裏第%s試・%s　｜　宗師基準 %d 步" % [zh_idx, str(minfo["name"]), auth_a], int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
+			var loc_mname := LocLore.get_mode_name(mode_s, str(minfo["name"]))
+			var trial_meta := ("Trial %d · %s · Par %d" % [idx + 1, loc_mname, auth_a]) if GameState.locale == "en" else ("裏第%s試・%s　｜　宗師基準 %d 步" % [zh_idx, loc_mname, auth_a])
+			info.add_child(FontKit.make_label(trial_meta, int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
 			var t_lbl := Label.new()
 			t_lbl.text = str(bp["title"]) + (" ◆ 青出於藍" if beat_auth else "")
 			t_lbl.add_theme_font_override("font", FontKit.kai())
@@ -1190,7 +1192,8 @@ func _rebuild_chapters() -> void:
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_theme_constant_override("separation", 2)
-		info.add_child(FontKit.make_label("%s・%s" % [lv["chapter_zh"], lv["source"]], int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
+		var ch_meta := ("Realm %d · %s" % [cid, LocLore.get_mode_name(str(lv["mode"]), str(lv["source"]))]) if GameState.locale == "en" else ("%s・%s" % [lv["chapter_zh"], lv["source"]])
+		info.add_child(FontKit.make_label(ch_meta, int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
 		var t_lbl := Label.new()
 		var loc_title := LocKit.get_chapter_text(cid, "title", str(lv["title"]))
 		t_lbl.text = loc_title + (" [Demo Locked]" if (GameState.is_demo_build() and cid > GameState.DEMO_MAX_CHAPTER) else "")
@@ -1527,7 +1530,8 @@ func _rebuild_compendium() -> void:
 			poem.add_theme_font_size_override("font_size", int(round(15.5 * fs)))
 			poem.add_theme_color_override("font_color", UiStyleKit.INK)
 			v.add_child(poem)
-			var note := FontKit.make_label(str(lv["compendium_note"]), int(round(12.0 * fs)), UiStyleKit.INK_SUB, false)
+			var loc_note := LocHints.get_rule_short(cid, str(lv.get("mode", "")), str(lv.get("dual_law", "")), str(lv["compendium_note"])) if GameState.locale != "zh_TW" else str(lv["compendium_note"])
+			var note := FontKit.make_label(loc_note, int(round(12.0 * fs)), UiStyleKit.INK_SUB, false)
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(note)
 		else:
@@ -1543,7 +1547,9 @@ func _rebuild_compendium() -> void:
 			sec_box.add_theme_stylebox_override("panel", UiStyleKit.paper_box(s_bg, s_bd, 10, 6, 8))
 			var sec_lbl: Label
 			if secret_found:
-				sec_lbl = FontKit.make_label("◆ %s・%s：%s" % [LocKit.tr_text("尋得隱藏殘頁"), str(stele.get("title", "")), str(stele.get("line", ""))], int(round(11.5 * fs)), UiStyleKit.JADE_DEEP, false)
+				var st_t := LocLore.get_stele_title(cid, str(stele.get("title", "")))
+				var st_l := LocLore.get_stele_line(cid, str(stele.get("line", "")))
+				sec_lbl = FontKit.make_label("◆ %s · %s: %s" % [LocKit.tr_text("尋得隱藏殘頁"), st_t, st_l], int(round(11.5 * fs)), UiStyleKit.JADE_DEEP, false)
 			else:
 				sec_lbl = FontKit.make_label(LocKit.tr_text("◇ 境內尚藏一頁失落殘頁，留待細察庭院角落。"), int(round(11.0 * fs)), UiStyleKit.INK_SUB, false)
 			sec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

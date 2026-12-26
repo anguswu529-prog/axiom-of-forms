@@ -520,11 +520,14 @@ func _on_secret_stele_discovered(lv: Dictionary, stele: Dictionary) -> void:
 			4.6
 		)
 		return
+	var cid_sc := int(lv.get("id", 1))
+	var st_title := LocLore.get_stele_title(cid_sc, str(stele.get("title", "")))
+	var st_line := LocLore.get_stele_line(cid_sc, str(stele.get("line", "")))
 	GameState.evaluate_campaign_achievements(CourtyardLevels.get_all_levels())
 	hud.show_seamless_banner(
 		"頁",
-		"%s (%d/%d)" % [LocKit.tr_text("尋得隱藏殘頁"), GameState.get_secrets_count(), GameState.TOTAL_CHAPTERS],
-		str(stele.get("line", "")),
+		"%s · %s (%d/%d)" % [LocKit.tr_text("尋得隱藏殘頁"), st_title, GameState.get_secrets_count(), GameState.TOTAL_CHAPTERS],
+		st_line,
 		4.8
 	)
 

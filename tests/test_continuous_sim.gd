@@ -1719,6 +1719,22 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 			var ucode := en_val.unicode_at(ci_u)
 			if not _chk(ucode < 0x4E00 or ucode > 0x9FFF, "v224 EN zero-CJK-leakage key=%s val=%s" % [ks, en_val]):
 				return false
+	for loc_lore in ["en", "ja", "zh_CN"]:
+		LocKit.set_locale(loc_lore)
+		for cid_st in range(1, 21):
+			var st_t := LocLore.get_stele_title(cid_st, "")
+			var st_l := LocLore.get_stele_line(cid_st, "")
+			if not _chk(st_t != "" and st_l != "", "v225 LocLore stele %s Ch%d" % [loc_lore, cid_st]):
+				return false
+			if loc_lore == "en":
+				for ch_s in (st_t + st_l).length():
+					var uc2 := (st_t + st_l).unicode_at(ch_s)
+					if not _chk(uc2 < 0x4E00 or uc2 > 0x9FFF, "v225 LocLore EN zero-CJK Ch%d" % cid_st):
+						return false
+		for m_s in all_modes_l:
+			if not _chk(LocLore.get_mode_name(m_s, "") != "", "v225 LocLore mode %s %s" % [loc_lore, m_s]):
+				return false
+	LocKit.set_locale("zh_TW")
 
 	# 5) PlaytestTelemetry offline report formatting
 	var pt_script := load("res://autoload/playtest_telemetry.gd") as GDScript
