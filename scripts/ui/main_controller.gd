@@ -22,6 +22,11 @@ const CHAPTER_WHISPERS := {
 
 var _sky_mat: ShaderMaterial
 var _atmo_mat: ShaderMaterial
+var _sky_vp: SubViewport
+var _sky_display: TextureRect
+var _last_sky_update_t: float = -10.0
+var _last_sky_sig: String = ""
+var _paper_lut_tex: ImageTexture
 var _mode: String = "title" # title | playing | forge_edit | forge_play
 var _paused_in_play: bool = false
 var _time_sec: float = 0.0
@@ -120,27 +125,94 @@ func _ready() -> void:
 				break
 
 
+func _build_xuan_paper_lut() -> ImageTexture:
+	var sz := 256
+	var img := Image.create(sz, sz, false, Image.FORMAT_L8)
+	var data := PackedByteArray()
+	data.resize(sz * sz)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 104729
+	# 預烘焙可無縫平鋪之宣紙橫縱長纖維＋礦彩細粒（啟動僅算 1 次，每幀零雜訊）
+	var row_f: Array[float] = []
+	var col_f: Array[float] = []
+	row_f.resize(sz)
+	col_f.resize(sz)
+	for i in range(sz):
+		var a := float(i) / float(sz) * TAU
+		row_f[i] = 0.5 + 0.26 * sin(a * 9.0 + 0.4) + 0.16 * sin(a * 23.0 + 1.9) + 0.08 * sin(a * 41.0)
+		col_f[i] = 0.5 + 0.24 * sin(a * 11.0 + 1.1) + 0.16 * sin(a * 27.0 + 0.3) + 0.10 * sin(a * 47.0)
+	var idx := 0
+	for y in range(sz):
+		var rf := row_f[y]
+		for x in range(sz):
+			var fiber := (rf * 0.5 + col_f[x] * 0.5 - 0.5) * 0.58
+			var grain := (rng.randf() - 0.5) * 0.34
+			var v := clampf(0.5 + fiber + grain, 0.0, 1.0)
+			data[idx] = int(round(v * 255.0))
+			idx += 1
+	img.set_data(sz, sz, false, Image.FORMAT_L8, data)
+	return ImageTexture.create_from_image(img)
+
+
 func _setup_shaders() -> void:
 	var sh_sky := load("res://shaders/pastel_sky.gdshader") as Shader
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = sh_sky
-	sky_rect.material = _sky_mat
+	# 方案 B：將 60 次雜訊／像素之天幕著色器移入 640x360 半解析離屏 SubViewport 降頻快取（像素量 1/4、更新頻率 10Hz）
+	if DisplayServer.get_name() != "headless":
+		_sky_vp = SubViewport.new()
+		_sky_vp.size = Vector2i(640, 360)
+		_sky_vp.disable_3d = true
+		_sky_vp.transparent_bg = false
+		_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var vp_rect := ColorRect.new()
+		vp_rect.size = Vector2(640, 360)
+		vp_rect.material = _sky_mat
+		_sky_vp.add_child(vp_rect)
+		add_child(_sky_vp)
+
+		_sky_display = TextureRect.new()
+		_sky_display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_sky_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_sky_display.stretch_mode = TextureRect.STRETCH_SCALE
+		_sky_display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_sky_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sky_display.texture = _sky_vp.get_texture()
+		sky_rect.get_parent().add_child(_sky_display)
+		sky_rect.visible = false
+	else:
+		sky_rect.material = _sky_mat
 
 	var sh_atmo := load("res://shaders/atmosphere_overlay.gdshader") as Shader
 	_atmo_mat = ShaderMaterial.new()
 	_atmo_mat.shader = sh_atmo
+	_paper_lut_tex = _build_xuan_paper_lut()
+	_atmo_mat.set_shader_parameter("paper_lut", _paper_lut_tex)
+	_atmo_mat.set_shader_parameter("use_paper_lut", 1.0)
 	atmosphere_rect.material = _atmo_mat
 
 
-func sync_sky_and_atmosphere() -> void:
+func sync_sky_and_atmosphere(force_sky: bool = true) -> void:
 	var pal := world.get_blended_sky_palette()
 	if _sky_mat != null:
-		_sky_mat.set_shader_parameter("sky_top", pal["sky_top"])
-		_sky_mat.set_shader_parameter("sky_mid", pal["sky_mid"])
-		_sky_mat.set_shader_parameter("sky_bottom", pal["sky_bottom"])
-		_sky_mat.set_shader_parameter("sun_tint", pal["sun_tint"])
-		_sky_mat.set_shader_parameter("time_sec", _time_sec)
-		_sky_mat.set_shader_parameter("cam_y", pal["cam_y"])
+		var sig := "%d|%d|%d|%d" % [
+			(pal["sky_top"] as Color).to_rgba32(),
+			(pal["sky_mid"] as Color).to_rgba32(),
+			(pal["sky_bottom"] as Color).to_rgba32(),
+			int(round(float(pal["cam_y"]) * 2.0))
+		]
+		var need_sky := force_sky or sig != _last_sky_sig or (_time_sec - _last_sky_update_t) >= 0.10
+		if need_sky:
+			_last_sky_sig = sig
+			_last_sky_update_t = _time_sec
+			_sky_mat.set_shader_parameter("sky_top", pal["sky_top"])
+			_sky_mat.set_shader_parameter("sky_mid", pal["sky_mid"])
+			_sky_mat.set_shader_parameter("sky_bottom", pal["sky_bottom"])
+			_sky_mat.set_shader_parameter("sun_tint", pal["sun_tint"])
+			_sky_mat.set_shader_parameter("time_sec", _time_sec)
+			_sky_mat.set_shader_parameter("cam_y", pal["cam_y"])
+			if _sky_vp != null:
+				_sky_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _atmo_mat != null:
 		_atmo_mat.set_shader_parameter("sun_tint", pal["sun_tint"])
 		_atmo_mat.set_shader_parameter("time_sec", _time_sec)
@@ -516,7 +588,7 @@ func _process(delta: float) -> void:
 				hud.call("set_speedrun_display", true, _speedrun_elapsed_ms)
 	if _mode == "title":
 		_poll_gamepad_menu_stick(delta)
-	sync_sky_and_atmosphere()
+	sync_sky_and_atmosphere(false)
 
 
 ## 手把左類比搖桿選單導覽（支援多手把裝置 ID，附防連觸冷卻，釋放立即歸零）

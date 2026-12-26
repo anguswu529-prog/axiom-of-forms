@@ -1013,7 +1013,7 @@ func _get_world_origin() -> Vector2:
 
 func _get_cull_half_h() -> float:
 	var vp_h := maxf(720.0, get_viewport_rect().size.y)
-	return (vp_h * 0.5) / maxf(0.25, _vis_scale) + 380.0
+	return (vp_h * 0.5) / maxf(0.25, _vis_scale) + 310.0
 
 
 func _update_water_children_transform() -> void:

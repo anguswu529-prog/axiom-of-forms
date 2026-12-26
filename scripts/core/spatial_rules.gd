@@ -6,6 +6,18 @@ const WORLD_H := 560.0
 const PLAYER_R := 11.0
 const REACH_RADIUS := 152.0
 const MIRROR_CENTER := Vector2(480.0, 280.0)
+const BODY_R := 8.58 # PLAYER_R * 0.78
+const BODY_OFFSETS: Array[Vector2] = [
+	Vector2(0.0, 0.0),
+	Vector2(8.58, 0.0),
+	Vector2(6.066976, 6.066976),
+	Vector2(0.0, 8.58),
+	Vector2(-6.066976, 6.066976),
+	Vector2(-8.58, 0.0),
+	Vector2(-6.066976, -6.066976),
+	Vector2(0.0, -8.58),
+	Vector2(6.066976, -6.066976),
+]
 
 
 static func create_initial_state(level: Dictionary) -> Dictionary:
@@ -224,13 +236,13 @@ static func _walkable_yin_yang(level: Dictionary, state: Dictionary, p: Vector2,
 
 
 static func is_body_valid(level: Dictionary, state: Dictionary, pos: Vector2, ignore_artifact_id: String = "") -> bool:
-	if not is_point_walkable(level, state, pos, ignore_artifact_id):
-		return false
-	var r := PLAYER_R * 0.78
-	for i in range(8):
-		var ang := float(i) * PI * 0.25
-		var sample := pos + Vector2(cos(ang), sin(ang)) * r
-		if not is_point_walkable(level, state, sample, ignore_artifact_id):
+	var mode: String = str(level["mode"])
+	if mode == "split_unite":
+		return SpatialRulesExt.is_split_body_valid_fast(level, state, pos)
+	if mode == "grand_synthesis":
+		return SpatialRulesExt.is_grand_synthesis_body_valid_fast(level, state, pos, ignore_artifact_id)
+	for off in BODY_OFFSETS:
+		if not is_point_walkable(level, state, pos + off, ignore_artifact_id):
 			return false
 	return true
 
@@ -302,12 +314,8 @@ static func _inset_bridge_walk_rect(r: Rect2) -> Rect2:
 
 
 static func is_global_body_valid(resident_levels: Array[Dictionary], wstate: Dictionary, gp: Vector2) -> bool:
-	if not is_global_point_walkable(resident_levels, wstate, gp):
-		return false
-	var r := PLAYER_R * 0.78
-	for i in range(8):
-		var ang := float(i) * PI * 0.25
-		if not is_global_point_walkable(resident_levels, wstate, gp + Vector2(cos(ang), sin(ang)) * r):
+	for off in BODY_OFFSETS:
+		if not is_global_point_walkable(resident_levels, wstate, gp + off):
 			return false
 	return true
 

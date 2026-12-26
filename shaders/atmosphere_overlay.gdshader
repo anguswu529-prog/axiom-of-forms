@@ -4,6 +4,8 @@ shader_type canvas_item;
 uniform vec4 sun_tint : source_color = vec4(1.0, 0.92, 0.78, 1.0);
 uniform float time_sec = 0.0;
 uniform float celebration_glow = 0.0;
+uniform sampler2D paper_lut : repeat_enable, filter_linear;
+uniform float use_paper_lut = 0.0;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(173.7, 291.3));
@@ -40,12 +42,17 @@ void fragment() {
 	float burst_glow = exp(-dot(ctr_d, ctr_d) * 2.4) * celebration_glow * 0.22;
 	sun_alpha += corner_glow * (0.095 + celebration_glow * 0.11) + burst_glow;
 
-	// 3. 細膩宣紙纖維與礦彩微粒肌理（改採解析度無關基準座標，避免高解析度下細紋過密或閃爍）
-	vec2 px = uv * vec2(1280.0, 720.0);
-	float fiber_h = noise(vec2(px.x * 0.035, px.y * 0.24));
-	float fiber_v = noise(vec2(px.x * 0.22, px.y * 0.038));
-	float fine_grain = hash21(floor(px * 0.5)) - 0.5;
-	float paper_tex = (fiber_h * 0.5 + fiber_v * 0.5 - 0.5) * 0.075 + fine_grain * 0.035;
+	// 3. 細膩宣紙纖維與礦彩微粒肌理（優先取樣啟動時預烘焙之 256x256 無縫宣紙 LUT，零每幀雜訊運算）
+	float paper_tex;
+	if (use_paper_lut > 0.5) {
+		paper_tex = (texture(paper_lut, uv * vec2(5.0, 2.8125)).r - 0.5) * 0.14;
+	} else {
+		vec2 px = uv * vec2(1280.0, 720.0);
+		float fiber_h = noise(vec2(px.x * 0.035, px.y * 0.24));
+		float fiber_v = noise(vec2(px.x * 0.22, px.y * 0.038));
+		float fine_grain = hash21(floor(px * 0.5)) - 0.5;
+		paper_tex = (fiber_h * 0.5 + fiber_v * 0.5 - 0.5) * 0.075 + fine_grain * 0.035;
+	}
 
 	// 4. 極柔和邊緣氛圍收斂（讓視線自然聚攏至中央庭院）
 	vec2 edge = (uv - vec2(0.5, 0.48)) * vec2(1.05, 1.12);

@@ -3,6 +3,53 @@ extends RefCounted
 ## 精雕東方粉彩 2.5D 建築、飛簷石牌坊、連境雲橋、石燈籠、松梅垂柳與星盤幾何光場繪製庫
 
 static var _unit_circle_18: PackedVector2Array = PackedVector2Array()
+static var _terrace_mesh_cache: Dictionary = {}
+static var _box_mesh_cache: Dictionary = {}
+const MAX_MESH_CACHE := 384
+
+
+static func _append_quad(verts: PackedVector2Array, cols: PackedColorArray, p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, c0: Color, c1: Color, c2: Color, c3: Color) -> void:
+	verts.append(p0); verts.append(p1); verts.append(p2)
+	verts.append(p0); verts.append(p2); verts.append(p3)
+	cols.append(c0); cols.append(c1); cols.append(c2)
+	cols.append(c0); cols.append(c2); cols.append(c3)
+
+
+static func _append_rect(verts: PackedVector2Array, cols: PackedColorArray, r: Rect2, c: Color) -> void:
+	var p0 := r.position
+	var p1 := Vector2(r.end.x, r.position.y)
+	var p2 := r.end
+	var p3 := Vector2(r.position.x, r.end.y)
+	_append_quad(verts, cols, p0, p1, p2, p3, c, c, c, c)
+
+
+static func _append_rect_outline(verts: PackedVector2Array, cols: PackedColorArray, r: Rect2, c: Color, t: float = 1.0) -> void:
+	_append_rect(verts, cols, Rect2(r.position.x, r.position.y, r.size.x, t), c)
+	_append_rect(verts, cols, Rect2(r.position.x, r.end.y - t, r.size.x, t), c)
+	_append_rect(verts, cols, Rect2(r.position.x, r.position.y + t, t, maxf(0.0, r.size.y - t * 2.0)), c)
+	_append_rect(verts, cols, Rect2(r.end.x - t, r.position.y + t, t, maxf(0.0, r.size.y - t * 2.0)), c)
+
+
+static func _build_mesh_from_arrays(verts: PackedVector2Array, cols: PackedColorArray) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if verts.is_empty():
+		return mesh
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_COLOR] = cols
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+## 以四條實心矩形條繪製軸向邊框（與實心多邊形共用三角形批次，零 OpenGL 批次中斷）
+static func draw_rect_outline(canvas: CanvasItem, r: Rect2, col: Color, t: float = 1.0) -> void:
+	canvas.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, t), col, true)
+	canvas.draw_rect(Rect2(r.position.x, r.end.y - t, r.size.x, t), col, true)
+	var mid_h := maxf(0.0, r.size.y - t * 2.0)
+	if mid_h > 0.0:
+		canvas.draw_rect(Rect2(r.position.x, r.position.y + t, t, mid_h), col, true)
+		canvas.draw_rect(Rect2(r.end.x - t, r.position.y + t, t, mid_h), col, true)
 
 
 static func _ensure_unit_circle() -> void:
@@ -60,7 +107,7 @@ static func draw_centered_text(canvas: CanvasItem, font: Font, center: Vector2, 
 	canvas.draw_string(font, Vector2(center.x - box_w * 0.5, center.y + font_size * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, box_w, font_size, col)
 
 
-## 精雕 2.5D 浮空石台：暖陽漸層石面、微差鋪石塊紋、回紋角飾、須彌座雕簷與融霧浮柱
+## 精雕 2.5D 浮空石台：暖陽漸層石面、微差鋪石塊紋、回紋角飾、須彌座雕簷與融霧浮柱（單一 ArrayMesh 保留式快取）
 static func draw_terrace(
 	canvas: CanvasItem,
 	rect: Rect2,
@@ -72,8 +119,121 @@ static func draw_terrace(
 	ink_col: Color = Color("#20323A"),
 	shade_col: Color = Color(-1, 0, 0, 0)
 ) -> void:
-	draw_terrace_cliff(canvas, rect, side_col, deep_col, mist_col, cliff_h, ink_col)
-	draw_terrace_top(canvas, rect, top_col, ink_col, shade_col)
+	var key := "T|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d" % [
+		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
+		top_col.to_rgba32(), side_col.to_rgba32(), deep_col.to_rgba32(),
+		ink_col.to_rgba32(), shade_col.to_rgba32() if shade_col.r >= 0.0 else -1
+	]
+	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)
+	if mesh == null:
+		var verts := PackedVector2Array()
+		var cols := PackedColorArray()
+		_emit_terrace_cliff_mesh(verts, cols, rect, side_col, deep_col, mist_col, cliff_h, ink_col)
+		_emit_terrace_top_mesh(verts, cols, rect, top_col, ink_col, shade_col)
+		mesh = _build_mesh_from_arrays(verts, cols)
+		if _terrace_mesh_cache.size() >= MAX_MESH_CACHE:
+			_terrace_mesh_cache.clear()
+		_terrace_mesh_cache[key] = mesh
+	canvas.draw_mesh(mesh, null)
+
+
+static func _emit_terrace_cliff_mesh(
+	verts: PackedVector2Array,
+	cols: PackedColorArray,
+	rect: Rect2,
+	side_col: Color,
+	deep_col: Color,
+	mist_col: Color,
+	cliff_h: float,
+	ink_col: Color
+) -> void:
+	if cliff_h <= 0.5:
+		return
+	var mist_fade := Color(mist_col.r, mist_col.g, mist_col.b, 0.0)
+	_append_quad(
+		verts, cols,
+		Vector2(rect.position.x, rect.end.y),
+		Vector2(rect.end.x, rect.end.y),
+		Vector2(rect.end.x, rect.end.y + cliff_h),
+		Vector2(rect.position.x, rect.end.y + cliff_h),
+		side_col, deep_col, mist_fade, mist_fade
+	)
+	var ao_h := minf(7.0, cliff_h * 0.25)
+	_append_rect(verts, cols, Rect2(rect.position.x, rect.end.y, rect.size.x, ao_h), Color(ink_col.r, ink_col.g, ink_col.b, 0.22))
+	if cliff_h >= 24.0:
+		var band_y := rect.end.y + 12.0
+		_append_rect(verts, cols, Rect2(rect.position.x + 2.0, band_y - 0.65, maxf(0.0, rect.size.x - 4.0), 1.3), Color(1.0, 0.99, 0.95, 0.34))
+		_append_rect(verts, cols, Rect2(rect.position.x + 2.0, band_y + 1.5, maxf(0.0, rect.size.x - 4.0), 1.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14))
+	var div_count := maxi(2, int(rect.size.x / 56.0))
+	var rib_h1 := maxf(0.0, cliff_h * 0.58 - ao_h)
+	var rib_h2 := maxf(0.0, cliff_h * 0.42 - ao_h)
+	var c_rib1 := Color(ink_col.r, ink_col.g, ink_col.b, 0.10)
+	var c_rib2 := Color(1.0, 1.0, 1.0, 0.14)
+	for i in range(1, div_count):
+		var lx := rect.position.x + rect.size.x * (float(i) / float(div_count))
+		_append_rect(verts, cols, Rect2(lx - 0.55, rect.end.y + ao_h, 1.1, rib_h1), c_rib1)
+		_append_rect(verts, cols, Rect2(lx + 0.7, rect.end.y + ao_h, 1.0, rib_h2), c_rib2)
+
+
+static func _emit_terrace_top_mesh(
+	verts: PackedVector2Array,
+	cols: PackedColorArray,
+	rect: Rect2,
+	top_col: Color,
+	ink_col: Color,
+	shade_col: Color
+) -> void:
+	var s_col := top_col.darkened(0.055) if shade_col.r < 0.0 else shade_col
+	var mid_col := top_col.lerp(s_col, 0.48)
+	_append_quad(
+		verts, cols,
+		rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y),
+		top_col.lightened(0.03), mid_col, s_col, mid_col
+	)
+	if rect.size.x >= 56.0 and rect.size.y >= 46.0:
+		var inner := rect.grow(-8.0)
+		var cw := 48.0
+		var ch := 38.0
+		var cols_n := int(inner.size.x / cw)
+		var rows_n := int(inner.size.y / ch)
+		var c_dark := Color(ink_col.r, ink_col.g, ink_col.b, 0.022)
+		var c_lite := Color(1.0, 0.99, 0.95, 0.16)
+		var c_row := Color(ink_col.r, ink_col.g, ink_col.b, 0.048)
+		for r_idx in range(rows_n):
+			var sy := inner.position.y + float(r_idx) * ch
+			var sh := minf(ch, inner.end.y - sy)
+			var x_off := (cw * 0.5) if (r_idx % 2 == 1) else 0.0
+			for c_idx in range(cols_n + 1):
+				var sx := inner.position.x + float(c_idx) * cw - x_off
+				var x0 := maxf(inner.position.x, sx)
+				var x1 := minf(inner.end.x, sx + cw)
+				if x1 - x0 < 6.0:
+					continue
+				var hash_v := fmod(sin(float(c_idx * 17 + r_idx * 31)) * 43758.5, 1.0)
+				if hash_v > 0.56:
+					_append_rect(verts, cols, Rect2(x0 + 1.0, sy + 1.0, x1 - x0 - 2.0, sh - 2.0), c_dark)
+				elif hash_v < 0.22:
+					_append_rect(verts, cols, Rect2(x0 + 1.0, sy + 1.0, x1 - x0 - 2.0, sh - 2.0), c_lite)
+			if r_idx > 0:
+				_append_rect(verts, cols, Rect2(inner.position.x, sy - 0.5, inner.size.x, 1.0), c_row)
+	_append_rect(verts, cols, Rect2(rect.position.x, rect.position.y - 0.9, rect.size.x, 1.8), Color(1.0, 0.99, 0.96, 0.84))
+	_append_rect(verts, cols, Rect2(rect.position.x - 0.65, rect.position.y, 1.3, rect.size.y), Color(1.0, 0.99, 0.96, 0.52))
+	_append_rect(verts, cols, Rect2(rect.position.x, rect.end.y - 0.7, rect.size.x, 1.4), Color(ink_col.r, ink_col.g, ink_col.b, 0.28))
+	if rect.size.x >= 52.0 and rect.size.y >= 46.0:
+		var inset := rect.grow(-7.0)
+		_append_rect_outline(verts, cols, inset, Color(ink_col.r, ink_col.g, ink_col.b, 0.12), 1.0)
+		var fcol := Color(ink_col.r, ink_col.g, ink_col.b, 0.22)
+		var s := 10.0
+		var flen := s - 3.0
+		# Top-left, Top-right, Bottom-right, Bottom-left corner frets
+		_append_rect(verts, cols, Rect2(inset.position.x + 3.0, inset.position.y + 2.4, flen, 1.2), fcol)
+		_append_rect(verts, cols, Rect2(inset.position.x + 2.4, inset.position.y + 3.0, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.end.x - s, inset.position.y + 2.4, flen, 1.2), fcol)
+		_append_rect(verts, cols, Rect2(inset.end.x - 3.6, inset.position.y + 3.0, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.end.x - s, inset.end.y - 3.6, flen, 1.2), fcol)
+		_append_rect(verts, cols, Rect2(inset.end.x - 3.6, inset.end.y - s, 1.2, flen), fcol)
+		_append_rect(verts, cols, Rect2(inset.position.x + 3.0, inset.end.y - 3.6, flen, 1.2), fcol)
+		_append_rect(verts, cols, Rect2(inset.position.x + 2.4, inset.end.y - s, 1.2, flen), fcol)
 
 
 static func draw_terrace_cliff(
@@ -85,31 +245,20 @@ static func draw_terrace_cliff(
 	cliff_h: float = 64.0,
 	ink_col: Color = Color("#20323A")
 ) -> void:
-	# 1. 底部融霧石崖立面（三段立體層次：簷下深影 -> 須彌束腰線腳 -> 豎肋融霧柱）
-	var front_pts := PackedVector2Array([
-		Vector2(rect.position.x, rect.end.y),
-		Vector2(rect.end.x, rect.end.y),
-		Vector2(rect.end.x, rect.end.y + cliff_h),
-		Vector2(rect.position.x, rect.end.y + cliff_h),
-	])
-	var mist_fade := Color(mist_col.r, mist_col.g, mist_col.b, 0.0)
-	canvas.draw_polygon(front_pts, PackedColorArray([side_col, deep_col, mist_fade, mist_fade]))
-
-	# 簷下環境光遮蔽深影帶（AO overhang shadow）
-	var ao_h := minf(7.0, cliff_h * 0.25)
-	canvas.draw_rect(Rect2(rect.position.x, rect.end.y, rect.size.x, ao_h), Color(ink_col.r, ink_col.g, ink_col.b, 0.22), true)
-	# 須彌座裝飾橫線腳
-	if cliff_h >= 24.0:
-		var band_y := rect.end.y + 12.0
-		canvas.draw_line(Vector2(rect.position.x + 2.0, band_y), Vector2(rect.end.x - 2.0, band_y), Color(1.0, 0.99, 0.95, 0.34), 1.3, true)
-		canvas.draw_line(Vector2(rect.position.x + 2.0, band_y + 2.0), Vector2(rect.end.x - 2.0, band_y + 2.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14), 1.0, true)
-
-	# 建築豎向雕肋紋理
-	var div_count := maxi(2, int(rect.size.x / 56.0))
-	for i in range(1, div_count):
-		var lx := rect.position.x + rect.size.x * (float(i) / float(div_count))
-		canvas.draw_line(Vector2(lx, rect.end.y + ao_h), Vector2(lx, rect.end.y + cliff_h * 0.58), Color(ink_col.r, ink_col.g, ink_col.b, 0.10), 1.1, true)
-		canvas.draw_line(Vector2(lx + 1.2, rect.end.y + ao_h), Vector2(lx + 1.2, rect.end.y + cliff_h * 0.42), Color(1.0, 1.0, 1.0, 0.14), 1.0, true)
+	var key := "C|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d" % [
+		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
+		side_col.to_rgba32(), deep_col.to_rgba32(), ink_col.to_rgba32()
+	]
+	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)
+	if mesh == null:
+		var verts := PackedVector2Array()
+		var cols := PackedColorArray()
+		_emit_terrace_cliff_mesh(verts, cols, rect, side_col, deep_col, mist_col, cliff_h, ink_col)
+		mesh = _build_mesh_from_arrays(verts, cols)
+		if _terrace_mesh_cache.size() >= MAX_MESH_CACHE:
+			_terrace_mesh_cache.clear()
+		_terrace_mesh_cache[key] = mesh
+	canvas.draw_mesh(mesh, null)
 
 
 static func draw_terrace_top(
@@ -119,69 +268,23 @@ static func draw_terrace_top(
 	ink_col: Color = Color("#20323A"),
 	shade_col: Color = Color(-1, 0, 0, 0)
 ) -> void:
-	var s_col := top_col.darkened(0.055) if shade_col.r < 0.0 else shade_col
-
-	# 2. 石台頂面暖陽斜漸層（左上受光溫潤、右下沉穩收光）
-	var top_pts := PackedVector2Array([
-		rect.position,
-		Vector2(rect.end.x, rect.position.y),
-		rect.end,
-		Vector2(rect.position.x, rect.end.y),
-	])
-	var mid_col := top_col.lerp(s_col, 0.48)
-	canvas.draw_polygon(top_pts, PackedColorArray([top_col.lightened(0.03), mid_col, s_col, mid_col]))
-
-	# 3. 細緻手工鋪石塊微差肌理（杜絕塑膠平板感）
-	if rect.size.x >= 56.0 and rect.size.y >= 46.0:
-		var inner := rect.grow(-8.0)
-		var cw := 48.0
-		var ch := 38.0
-		var cols := int(inner.size.x / cw)
-		var rows := int(inner.size.y / ch)
-		for r_idx in range(rows):
-			var sy := inner.position.y + float(r_idx) * ch
-			var sh := minf(ch, inner.end.y - sy)
-			var x_off := (cw * 0.5) if (r_idx % 2 == 1) else 0.0
-			for c_idx in range(cols + 1):
-				var sx := inner.position.x + float(c_idx) * cw - x_off
-				var x0 := maxf(inner.position.x, sx)
-				var x1 := minf(inner.end.x, sx + cw)
-				if x1 - x0 < 6.0:
-					continue
-				var hash_v := fmod(sin(float(c_idx * 17 + r_idx * 31)) * 43758.5, 1.0)
-				if hash_v > 0.56:
-					canvas.draw_rect(Rect2(x0 + 1.0, sy + 1.0, x1 - x0 - 2.0, sh - 2.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.022), true)
-				elif hash_v < 0.22:
-					canvas.draw_rect(Rect2(x0 + 1.0, sy + 1.0, x1 - x0 - 2.0, sh - 2.0), Color(1.0, 0.99, 0.95, 0.16), true)
-			if r_idx > 0:
-				canvas.draw_line(Vector2(inner.position.x, sy), Vector2(inner.end.x, sy), Color(ink_col.r, ink_col.g, ink_col.b, 0.048), 1.0, true)
-
-	# 4. 精緻石緣高光、雙層內嵌線腳與四角回紋折角裝飾
-	canvas.draw_line(rect.position, Vector2(rect.end.x, rect.position.y), Color(1.0, 0.99, 0.96, 0.84), 1.8, true)
-	canvas.draw_line(rect.position, Vector2(rect.position.x, rect.end.y), Color(1.0, 0.99, 0.96, 0.52), 1.3, true)
-	canvas.draw_line(Vector2(rect.position.x, rect.end.y), rect.end, Color(ink_col.r, ink_col.g, ink_col.b, 0.28), 1.4, true)
-	if rect.size.x >= 52.0 and rect.size.y >= 46.0:
-		var inset := rect.grow(-7.0)
-		canvas.draw_rect(inset, Color(ink_col.r, ink_col.g, ink_col.b, 0.12), false, 1.0)
-		_draw_corner_frets(canvas, inset, Color(ink_col.r, ink_col.g, ink_col.b, 0.22), 10.0)
-
-
-static func _draw_corner_frets(canvas: CanvasItem, r: Rect2, col: Color, s: float) -> void:
-	var cs := [
-		[r.position, Vector2(1, 0), Vector2(0, 1)],
-		[Vector2(r.end.x, r.position.y), Vector2(-1, 0), Vector2(0, 1)],
-		[r.end, Vector2(-1, 0), Vector2(0, -1)],
-		[Vector2(r.position.x, r.end.y), Vector2(1, 0), Vector2(0, -1)],
+	var key := "P|%.1f,%.1f,%.1f,%.1f|%d|%d|%d" % [
+		rect.position.x, rect.position.y, rect.size.x, rect.size.y,
+		top_col.to_rgba32(), ink_col.to_rgba32(), shade_col.to_rgba32() if shade_col.r >= 0.0 else -1
 	]
-	for item in cs:
-		var p: Vector2 = item[0]
-		var dx: Vector2 = item[1]
-		var dy: Vector2 = item[2]
-		canvas.draw_line(p + dx * 3.0 + dy * 3.0, p + dx * s + dy * 3.0, col, 1.2, true)
-		canvas.draw_line(p + dx * 3.0 + dy * 3.0, p + dx * 3.0 + dy * s, col, 1.2, true)
+	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)
+	if mesh == null:
+		var verts := PackedVector2Array()
+		var cols := PackedColorArray()
+		_emit_terrace_top_mesh(verts, cols, rect, top_col, ink_col, shade_col)
+		mesh = _build_mesh_from_arrays(verts, cols)
+		if _terrace_mesh_cache.size() >= MAX_MESH_CACHE:
+			_terrace_mesh_cache.clear()
+		_terrace_mesh_cache[key] = mesh
+	canvas.draw_mesh(mesh, null)
 
 
-## 精雕 2.5D 立體牆體與高柱（柔邊雙層投射影、壁腳 AO、壁龕線腳、瓦當屋冠與狹長豎窗）
+## 精雕 2.5D 立體牆體與高柱（單一 ArrayMesh 保留式快取；半透明或動態高度轉場時自動走零批次中斷路徑）
 static func draw_extruded_box(
 	canvas: CanvasItem,
 	footprint: Rect2,
@@ -196,75 +299,103 @@ static func draw_extruded_box(
 	if height_px <= 0.8:
 		var flat_col := Color(top_col.r, top_col.g, top_col.b, top_col.a * alpha)
 		canvas.draw_rect(footprint, flat_col, true)
-		canvas.draw_rect(footprint, Color(ink_col.r, ink_col.g, ink_col.b, 0.14 * alpha), false, 1.0)
+		draw_rect_outline(canvas, footprint, Color(ink_col.r, ink_col.g, ink_col.b, 0.14 * alpha), 1.0)
 		return
 
-	# 1. 雙層柔和日光斜影（軟邊擴散層＋核心近影層）
+	if alpha >= 0.99:
+		var key := "B|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d" % [
+			footprint.position.x, footprint.position.y, footprint.size.x, footprint.size.y, height_px,
+			top_col.to_rgba32(), front_col.to_rgba32(), ink_col.to_rgba32(),
+			1 if with_window else 0, 1 if with_tiles else 0
+		]
+		var mesh: ArrayMesh = _box_mesh_cache.get(key, null)
+		if mesh == null:
+			var verts := PackedVector2Array()
+			var cols := PackedColorArray()
+			_emit_extruded_box_mesh(verts, cols, footprint, height_px, top_col, front_col, ink_col, with_window, 1.0, with_tiles)
+			mesh = _build_mesh_from_arrays(verts, cols)
+			if _box_mesh_cache.size() >= MAX_MESH_CACHE:
+				_box_mesh_cache.clear()
+			_box_mesh_cache[key] = mesh
+		canvas.draw_mesh(mesh, null)
+		return
+
+	var dverts := PackedVector2Array()
+	var dcols := PackedColorArray()
+	_emit_extruded_box_mesh(dverts, dcols, footprint, height_px, top_col, front_col, ink_col, with_window, alpha, with_tiles)
+	canvas.draw_mesh(_build_mesh_from_arrays(dverts, dcols), null)
+
+
+static func _emit_extruded_box_mesh(
+	verts: PackedVector2Array,
+	cols: PackedColorArray,
+	footprint: Rect2,
+	height_px: float,
+	top_col: Color,
+	front_col: Color,
+	ink_col: Color,
+	with_window: bool,
+	alpha: float,
+	with_tiles: bool
+) -> void:
 	var sh_far := Vector2(height_px * 0.44, height_px * 0.48)
 	var sh_near := Vector2(height_px * 0.24, height_px * 0.28)
-	canvas.draw_rect(Rect2(footprint.position + sh_far, footprint.size), Color(ink_col.r, ink_col.g, ink_col.b, 0.065 * alpha), true)
-	canvas.draw_rect(Rect2(footprint.position + sh_near, footprint.size), Color(ink_col.r, ink_col.g, ink_col.b, 0.11 * alpha), true)
+	_append_rect(verts, cols, Rect2(footprint.position + sh_far, footprint.size), Color(ink_col.r, ink_col.g, ink_col.b, 0.065 * alpha))
+	_append_rect(verts, cols, Rect2(footprint.position + sh_near, footprint.size), Color(ink_col.r, ink_col.g, ink_col.b, 0.11 * alpha))
 
-	# 2. 正面受陰垂直立面（上下漸層＋壁腳 AO＋建築 pilasters 豎線）
-	var front_rect := Rect2(
-		Vector2(footprint.position.x, footprint.end.y - height_px),
-		Vector2(footprint.size.x, height_px)
-	)
+	var front_rect := Rect2(Vector2(footprint.position.x, footprint.end.y - height_px), Vector2(footprint.size.x, height_px))
 	var f_top := Color(front_col.r, front_col.g, front_col.b, alpha)
-	var f_bot := Color(front_col.darkened(0.16).r, front_col.darkened(0.16).g, front_col.darkened(0.16).b, alpha)
-	canvas.draw_polygon(
-		PackedVector2Array([front_rect.position, Vector2(front_rect.end.x, front_rect.position.y), front_rect.end, Vector2(front_rect.position.x, front_rect.end.y)]),
-		PackedColorArray([f_top, f_top, f_bot, f_bot])
-	)
-	# 簷下陰影條與壁腳接地 AO
-	canvas.draw_rect(Rect2(front_rect.position, Vector2(front_rect.size.x, minf(4.0, height_px * 0.2))), Color(ink_col.r, ink_col.g, ink_col.b, 0.18 * alpha), true)
-	canvas.draw_rect(Rect2(Vector2(front_rect.position.x, front_rect.end.y - 3.0), Vector2(front_rect.size.x, 3.0)), Color(ink_col.r, ink_col.g, ink_col.b, 0.24 * alpha), true)
+	var f_dark := front_col.darkened(0.16)
+	var f_bot := Color(f_dark.r, f_dark.g, f_dark.b, alpha)
+	_append_quad(verts, cols, front_rect.position, Vector2(front_rect.end.x, front_rect.position.y), front_rect.end, Vector2(front_rect.position.x, front_rect.end.y), f_top, f_top, f_bot, f_bot)
+	_append_rect(verts, cols, Rect2(front_rect.position, Vector2(front_rect.size.x, minf(4.0, height_px * 0.2))), Color(ink_col.r, ink_col.g, ink_col.b, 0.18 * alpha))
+	_append_rect(verts, cols, Rect2(Vector2(front_rect.position.x, front_rect.end.y - 3.0), Vector2(front_rect.size.x, 3.0)), Color(ink_col.r, ink_col.g, ink_col.b, 0.24 * alpha))
 
-	# 寬牆面浮雕隔柱
 	if front_rect.size.x >= 56.0 and not with_window:
+		var pil_h := maxf(0.0, front_rect.size.y - 7.0)
+		var c_p1 := Color(ink_col.r, ink_col.g, ink_col.b, 0.14 * alpha)
+		var c_p2 := Color(1.0, 1.0, 1.0, 0.16 * alpha)
 		var px := front_rect.position.x + 36.0
 		while px < front_rect.end.x - 16.0:
-			canvas.draw_line(Vector2(px, front_rect.position.y + 4.0), Vector2(px, front_rect.end.y - 3.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14 * alpha), 1.0, true)
-			canvas.draw_line(Vector2(px + 1.2, front_rect.position.y + 4.0), Vector2(px + 1.2, front_rect.end.y - 3.0), Color(1.0, 1.0, 1.0, 0.16 * alpha), 1.0, true)
+			_append_rect(verts, cols, Rect2(px - 0.5, front_rect.position.y + 4.0, 1.0, pil_h), c_p1)
+			_append_rect(verts, cols, Rect2(px + 0.7, front_rect.position.y + 4.0, 1.0, pil_h), c_p2)
 			px += 42.0
 
-	# 3. 上抬受光頂冠（瓦脊線腳或高柱石冠）
 	var top_rect := Rect2(footprint.position - Vector2(0.0, height_px), footprint.size)
-	var tc_hi := Color(top_col.lightened(0.05).r, top_col.lightened(0.05).g, top_col.lightened(0.05).b, alpha)
-	var tc_lo := Color(top_col.darkened(0.05).r, top_col.darkened(0.05).g, top_col.darkened(0.05).b, alpha)
-	canvas.draw_polygon(
-		PackedVector2Array([top_rect.position, Vector2(top_rect.end.x, top_rect.position.y), top_rect.end, Vector2(top_rect.position.x, top_rect.end.y)]),
-		PackedColorArray([tc_hi, tc_hi, tc_lo, tc_lo])
-	)
-	canvas.draw_rect(top_rect, Color(ink_col.r, ink_col.g, ink_col.b, 0.22 * alpha), false, 1.0)
-	canvas.draw_line(top_rect.position, Vector2(top_rect.end.x, top_rect.position.y), Color(1.0, 0.99, 0.96, 0.78 * alpha), 1.4, true)
+	var tl := top_col.lightened(0.05)
+	var td := top_col.darkened(0.05)
+	var tc_hi := Color(tl.r, tl.g, tl.b, alpha)
+	var tc_lo := Color(td.r, td.g, td.b, alpha)
+	_append_quad(verts, cols, top_rect.position, Vector2(top_rect.end.x, top_rect.position.y), top_rect.end, Vector2(top_rect.position.x, top_rect.end.y), tc_hi, tc_hi, tc_lo, tc_lo)
+	_append_rect_outline(verts, cols, top_rect, Color(ink_col.r, ink_col.g, ink_col.b, 0.22 * alpha), 1.0)
+	_append_rect(verts, cols, Rect2(top_rect.position.x, top_rect.position.y - 0.7, top_rect.size.x, 1.4), Color(1.0, 0.99, 0.96, 0.78 * alpha))
 
-	# 東方屋脊瓦紋（用於庭院高牆頂部）
 	if with_tiles and top_rect.size.x >= 28.0 and top_rect.size.y >= 16.0:
+		var c_ridge := Color(1.0, 0.99, 0.95, 0.55 * alpha)
+		var c_tile := Color(ink_col.r, ink_col.g, ink_col.b, 0.10 * alpha)
 		if top_rect.size.x >= top_rect.size.y:
 			var my := top_rect.position.y + top_rect.size.y * 0.5
-			canvas.draw_line(Vector2(top_rect.position.x + 3.0, my), Vector2(top_rect.end.x - 3.0, my), Color(1.0, 0.99, 0.95, 0.55 * alpha), 1.5, true)
+			_append_rect(verts, cols, Rect2(top_rect.position.x + 3.0, my - 0.75, maxf(0.0, top_rect.size.x - 6.0), 1.5), c_ridge)
 			var tx := top_rect.position.x + 16.0
 			while tx < top_rect.end.x - 8.0:
-				canvas.draw_line(Vector2(tx, top_rect.position.y + 2.0), Vector2(tx, top_rect.end.y - 2.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.10 * alpha), 1.0, true)
+				_append_rect(verts, cols, Rect2(tx - 0.5, top_rect.position.y + 2.0, 1.0, maxf(0.0, top_rect.size.y - 4.0)), c_tile)
 				tx += 16.0
 		else:
 			var mx := top_rect.position.x + top_rect.size.x * 0.5
-			canvas.draw_line(Vector2(mx, top_rect.position.y + 3.0), Vector2(mx, top_rect.end.y - 3.0), Color(1.0, 0.99, 0.95, 0.55 * alpha), 1.5, true)
+			_append_rect(verts, cols, Rect2(mx - 0.75, top_rect.position.y + 3.0, 1.5, maxf(0.0, top_rect.size.y - 6.0)), c_ridge)
 			var ty := top_rect.position.y + 16.0
 			while ty < top_rect.end.y - 8.0:
-				canvas.draw_line(Vector2(top_rect.position.x + 2.0, ty), Vector2(top_rect.end.x - 2.0, ty), Color(ink_col.r, ink_col.g, ink_col.b, 0.10 * alpha), 1.0, true)
+				_append_rect(verts, cols, Rect2(top_rect.position.x + 2.0, ty - 0.5, maxf(0.0, top_rect.size.x - 4.0), 1.0), c_tile)
 				ty += 16.0
 	elif top_rect.size.x >= 18.0 and top_rect.size.y >= 18.0:
-		canvas.draw_rect(top_rect.grow(-4.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.12 * alpha), false, 1.0)
+		_append_rect_outline(verts, cols, top_rect.grow(-4.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.12 * alpha), 1.0)
 
-	# 高柱東方窄長豎窗與鎏金窗台
 	if with_window and height_px >= 24.0 and footprint.size.x >= 20.0:
 		var wx := footprint.position.x + footprint.size.x * 0.5 - 2.6
 		var wy := footprint.end.y - height_px * 0.74
 		var wh := height_px * 0.44
-		canvas.draw_rect(Rect2(wx, wy, 5.2, wh), Color(ink_col.r, ink_col.g, ink_col.b, 0.52 * alpha), true)
-		canvas.draw_line(Vector2(wx - 1.5, wy + wh + 1.0), Vector2(wx + 6.7, wy + wh + 1.0), Color(0.95, 0.84, 0.62, 0.65 * alpha), 1.4, true)
+		_append_rect(verts, cols, Rect2(wx, wy, 5.2, wh), Color(ink_col.r, ink_col.g, ink_col.b, 0.52 * alpha))
+		_append_rect(verts, cols, Rect2(wx - 1.5, wy + wh + 0.3, 8.2, 1.4), Color(0.95, 0.84, 0.62, 0.65 * alpha))
 
 
 ## 無縫多段連境石橋（統一融合成單一連續石面，支援「境成開橋」由南向北逐節凝雲顯化演出！）
@@ -350,16 +481,18 @@ static func draw_seamless_bridge_chain(
 			var mid_x := r.get_center().x
 			canvas.draw_rect(Rect2(mid_x - 12.0, r.position.y + 4.0, 24.0, r.size.y - 8.0), Color(gold_col.r, gold_col.g, gold_col.b, 0.09), true)
 			var sy := r.position.y + 18.0
+			var step_col := Color(ink_col.r, ink_col.g, ink_col.b, 0.075)
 			while sy < r.end.y - 12.0:
-				canvas.draw_line(Vector2(r.position.x + 12.0, sy), Vector2(r.end.x - 12.0, sy), Color(ink_col.r, ink_col.g, ink_col.b, 0.075), 1.0, true)
+				canvas.draw_rect(Rect2(r.position.x + 12.0, sy - 0.5, r.size.x - 24.0, 1.0), step_col, true)
 				sy += 24.0
 		else:
 			var mid_y := r.get_center().y
 			canvas.draw_rect(Rect2(r.position.x + 36.0, mid_y - 12.0, r.size.x - 72.0, 24.0), Color(gold_col.r, gold_col.g, gold_col.b, 0.09), true)
 			var sx := r.position.x + 24.0
+			var step_col_h := Color(ink_col.r, ink_col.g, ink_col.b, 0.075)
 			while sx < r.end.x - 20.0:
 				if not _pt_in_rects(Vector2(sx, r.position.y - 6.0), typed_rects) and not _pt_in_rects(Vector2(sx, r.end.y + 6.0), typed_rects):
-					canvas.draw_line(Vector2(sx, r.position.y + 12.0), Vector2(sx, r.end.y - 12.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.075), 1.0, true)
+					canvas.draw_rect(Rect2(sx - 0.5, r.position.y + 12.0, 1.0, r.size.y - 24.0), step_col_h, true)
 				sx += 24.0
 
 	# Pass 3：僅沿真實暴露於外部之橋緣繪製 3D 石欄干與望柱（北端齊平止於北境南門唇緣外側 4px，徹底根絕橋欄刺入北庭院地面！）
@@ -372,7 +505,7 @@ static func draw_seamless_bridge_chain(
 		for r in typed_rects:
 			if absf(r.position.y - clip_top_y) < 4.0:
 				canvas.draw_rect(Rect2(r.position.x + 2.0, north_lip_y - 2.0, r.size.x - 4.0, 4.0), Color(gold_col.r, gold_col.g, gold_col.b, 0.22), true)
-				canvas.draw_line(Vector2(r.position.x + 2.0, north_lip_y + 2.0), Vector2(r.end.x - 2.0, north_lip_y + 2.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14), 1.0, true)
+				canvas.draw_rect(Rect2(r.position.x + 2.0, north_lip_y + 1.5, r.size.x - 4.0, 1.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14), true)
 
 	for r in typed_rects:
 		var vertical := r.size.y >= r.size.x
@@ -500,9 +633,9 @@ static func draw_archway_pillars(
 			PackedVector2Array([col_r.position, Vector2(col_r.end.x, col_r.position.y), col_r.end, Vector2(col_r.position.x, col_r.end.y)]),
 			PackedColorArray([pillar_top, pillar_front, pillar_front.darkened(0.14), pillar_front])
 		)
-		canvas.draw_rect(col_r, Color(ink.r, ink.g, ink.b, 0.22), false, 1.0)
+		draw_rect_outline(canvas, col_r, Color(ink.r, ink.g, ink.b, 0.22), 1.0)
 		canvas.draw_rect(Rect2(px_c - 2.0, pos.y + 2.0, 18.0, 6.0), pillar_top.darkened(0.06), true)
-		canvas.draw_rect(Rect2(px_c - 2.0, pos.y + 2.0, 18.0, 6.0), Color(ink.r, ink.g, ink.b, 0.24), false, 1.0)
+		draw_rect_outline(canvas, Rect2(px_c - 2.0, pos.y + 2.0, 18.0, 6.0), Color(ink.r, ink.g, ink.b, 0.24), 1.0)
 
 	if not unlocked:
 		var pulse := 0.22 + 0.12 * sin(time_sec * 2.4)
@@ -582,7 +715,7 @@ static func draw_stone_lantern(canvas: CanvasItem, pos: Vector2, ink_col: Color,
 	# 發光火袋
 	var box_r := Rect2(pos.x - 5.0, pos.y - 25.0, 10.0, 9.0)
 	canvas.draw_rect(box_r, Color(1.0, 0.93, 0.72, 0.96) if lit else Color("#8D989E"), true)
-	canvas.draw_rect(box_r, Color(ink_col.r, ink_col.g, ink_col.b, 0.42), false, 1.0)
+	draw_rect_outline(canvas, box_r, Color(ink_col.r, ink_col.g, ink_col.b, 0.42), 1.0)
 	# 弧形石燈寶蓋與寶珠
 	var cap := PackedVector2Array([
 		Vector2(pos.x - 9.5, pos.y - 24.5),
@@ -706,7 +839,13 @@ static func draw_botanical(canvas: CanvasItem, pos: Vector2, kind: String, scale
 			var kp := b_l.lerp(b_r, ka) + Vector2(0.0, -sin(ka * PI) * 8.0 * scale_f)
 			canvas.draw_circle(kp, (5.5 + sin(ka * PI) * 2.5) * scale_f, Color(w_mid.r, w_mid.g, w_mid.b, 0.42))
 
-		# 11 條長短參差、自然拱起再順風弧垂之柳絲（上深下淺＋沿絲點染細微柳葉）
+		# 11 條長短參差、自然拱起再順風弧垂之柳絲（批次合併為單次 draw_multiline_colors，將 66 次線段呼叫壓縮為 1 次！）
+		var w_pts := PackedVector2Array()
+		var w_cols := PackedColorArray()
+		var c_wd := Color(w_deep.r, w_deep.g, w_deep.b, 0.78)
+		var c_wm := Color(w_mid.r, w_mid.g, w_mid.b, 0.72)
+		var c_wt := Color(w_tip.r, w_tip.g, w_tip.b, 0.58)
+		var c_wl := Color(w_mid.r, w_mid.g, w_mid.b, 0.68)
 		for i in range(11):
 			var frac := float(i) / 10.0
 			var arch_x := lerpf(-19.0, 20.0, frac) * scale_f
@@ -720,14 +859,15 @@ static func draw_botanical(canvas: CanvasItem, pos: Vector2, kind: String, scale
 			var q2 := root + Vector2(out_dir * 0.9 + f_sw * 0.65, strand_len * 0.68)
 			var q3 := root + Vector2(out_dir * 0.8 + f_sw * 1.15, strand_len)
 
-			canvas.draw_line(root, q1, Color(w_deep.r, w_deep.g, w_deep.b, 0.78), 1.4, true)
-			canvas.draw_line(q1, q2, Color(w_mid.r, w_mid.g, w_mid.b, 0.72), 1.2, true)
-			canvas.draw_line(q2, q3, Color(w_tip.r, w_tip.g, w_tip.b, 0.58), 1.0, true)
+			w_pts.append(root); w_pts.append(q1); w_cols.append(c_wd)
+			w_pts.append(q1); w_pts.append(q2); w_cols.append(c_wm)
+			w_pts.append(q2); w_pts.append(q3); w_cols.append(c_wt)
 
-			# 沿絲錯落點綴 3 枚纖細梭形嫩柳葉
 			for lf_p in [q1, q2, q2.lerp(q3, 0.65)]:
 				var lside := 1.0 if ((i + int(lf_p.y)) % 2 == 0) else -1.0
-				canvas.draw_line(lf_p, lf_p + Vector2(lside * 3.0 * scale_f, 3.2 * scale_f), Color(w_mid.r, w_mid.g, w_mid.b, 0.68), 1.3, true)
+				w_pts.append(lf_p); w_pts.append(lf_p + Vector2(lside * 3.0 * scale_f, 3.2 * scale_f)); w_cols.append(c_wl)
+		if not w_pts.is_empty():
+			canvas.draw_multiline_colors(w_pts, w_cols, 1.25, true)
 
 
 ## 水月浮蓮（第參章碧玉湖面點綴）
@@ -759,9 +899,22 @@ static func draw_dissolved_wall_segment(canvas: CanvasItem, rect: Rect2, col: Co
 
 
 static func draw_dashed_rect(canvas: CanvasItem, r: Rect2, col: Color, width: float = 1.4, dash: float = 7.0) -> void:
-	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	var segs := PackedVector2Array()
+	var pts: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	for i in range(4):
-		draw_dashed_line(canvas, pts[i], pts[(i + 1) % 4], col, width, dash)
+		var a := pts[i]
+		var b := pts[(i + 1) % 4]
+		var dist := a.distance_to(b)
+		if dist < 1.0:
+			continue
+		var dir := (b - a) / dist
+		var pos := 0.0
+		while pos < dist:
+			segs.append(a + dir * pos)
+			segs.append(a + dir * minf(dist, pos + dash))
+			pos += dash * 1.9
+	if not segs.is_empty():
+		canvas.draw_multiline(segs, col, width, true)
 
 
 static func draw_dashed_line(canvas: CanvasItem, a: Vector2, b: Vector2, col: Color, width: float = 1.4, dash: float = 7.0) -> void:
@@ -769,19 +922,26 @@ static func draw_dashed_line(canvas: CanvasItem, a: Vector2, b: Vector2, col: Co
 	if dist < 1.0:
 		return
 	var dir := (b - a) / dist
+	var segs := PackedVector2Array()
 	var pos := 0.0
 	while pos < dist:
-		var nxt := minf(dist, pos + dash)
-		canvas.draw_line(a + dir * pos, a + dir * nxt, col, width, true)
+		segs.append(a + dir * pos)
+		segs.append(a + dir * minf(dist, pos + dash))
 		pos += dash * 1.9
+	if not segs.is_empty():
+		canvas.draw_multiline(segs, col, width, true)
 
 
 static func draw_dashed_circle(canvas: CanvasItem, center: Vector2, radius: float, col: Color, width: float = 1.6, segs: int = 48) -> void:
 	var step := TAU / float(segs)
+	var pts := PackedVector2Array()
 	for i in range(0, segs, 2):
 		var a0 := float(i) * step
 		var a1 := a0 + step * 0.85
-		canvas.draw_line(center + Vector2(cos(a0), sin(a0)) * radius, center + Vector2(cos(a1), sin(a1)) * radius, col, width, true)
+		pts.append(center + Vector2(cos(a0), sin(a0)) * radius)
+		pts.append(center + Vector2(cos(a1), sin(a1)) * radius)
+	if not pts.is_empty():
+		canvas.draw_multiline(pts, col, width, true)
 
 
 ## 第壹章：「規」天體青銅星盤圓域（立體玉盤底緣、同心分度、逆向旋轉星刻度與雲邊微光）
@@ -813,15 +973,23 @@ static func draw_gui_field(canvas: CanvasItem, center: Vector2, radius: float, f
 	canvas.draw_arc(center, radius - 7.5, 0.0, TAU, 64, Color(gold_col.r, gold_col.g, gold_col.b, 0.45), 1.1, true)
 	canvas.draw_arc(center, radius * 0.62, 0.0, TAU, 48, Color(rim_col.r, rim_col.g, rim_col.b, 0.22), 1.0, true)
 
-	# 緩慢旋轉星盤刻線（主十二分度＋細刻度）
+	# 緩慢旋轉星盤刻線（主十二分度＋細刻度，批次為 2 次 draw_multiline！）
 	var base_a := time_sec * 0.16
+	var maj_pts := PackedVector2Array()
+	var min_pts := PackedVector2Array()
 	for i in range(24):
 		var a := base_a + float(i) * (TAU / 24.0)
 		var major := (i % 2 == 0)
 		var r0 := radius - (13.0 if major else 8.0)
-		var p0 := center + Vector2(cos(a), sin(a)) * r0
-		var p1 := center + Vector2(cos(a), sin(a)) * (radius - 2.0)
-		canvas.draw_line(p0, p1, Color(gold_col.r, gold_col.g, gold_col.b, 0.68) if major else Color(rim_col.r, rim_col.g, rim_col.b, 0.35), 1.4 if major else 1.0, true)
+		var dir_a := Vector2(cos(a), sin(a))
+		if major:
+			maj_pts.append(center + dir_a * r0)
+			maj_pts.append(center + dir_a * (radius - 2.0))
+		else:
+			min_pts.append(center + dir_a * r0)
+			min_pts.append(center + dir_a * (radius - 2.0))
+	canvas.draw_multiline(maj_pts, Color(gold_col.r, gold_col.g, gold_col.b, 0.68), 1.4, true)
+	canvas.draw_multiline(min_pts, Color(rim_col.r, rim_col.g, rim_col.b, 0.35), 1.0, true)
 
 
 ## 第壹章：「矩」暖砂鎏金曲尺方域（立體方盤底緣、四角曲尺金飾、內切規線與刻度）
