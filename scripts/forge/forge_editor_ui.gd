@@ -132,7 +132,7 @@ func _process(delta: float) -> void:
 		_playtest_elapsed_ms += int(round(delta * 1000.0))
 		if _lbl_play_timer != null:
 			var acts := int(_world.get_active_state().get("actions", 0)) if _world != null else 0
-			_lbl_play_timer.text = "步數 %d　｜　計時 %s" % [acts, ForgeSchema.format_time_ms(_playtest_elapsed_ms)]
+			_lbl_play_timer.text = _fmt_play_timer(acts, _playtest_elapsed_ms)
 	if _editing_active and _canvas_overlay != null and _overlay_settle_frames > 0:
 		_overlay_settle_frames -= 1
 		_canvas_overlay.queue_redraw()
@@ -227,7 +227,7 @@ func on_custom_level_cleared(actions: int, secret_found: bool, persist_record: b
 	_playtest_timer_running = false
 	var t_ms := maxi(100, _playtest_elapsed_ms)
 	if _lbl_play_timer != null:
-		_lbl_play_timer.text = "步數 %d　｜　計時 %s" % [maxi(0, actions), ForgeSchema.format_time_ms(t_ms)]
+		_lbl_play_timer.text = _fmt_play_timer(maxi(0, actions), t_ms)
 	_play_bar.visible = false
 
 	if _playtest_is_verify:
@@ -245,47 +245,56 @@ func on_custom_level_cleared(actions: int, secret_found: bool, persist_record: b
 			_ctrl.bp = saved["blueprint"]
 			blueprint_saved.emit(saved)
 			GameState.unlock_achievement("forge_creator")
-		_lbl_res_title.text = "自證通關・作者基準已封印"
-		var sec_txt := "　｜　並親證隱藏殘頁" if secret_found else ""
-		_lbl_res_stats.text = "《%s》　｜　作者基準：%d 步・%s%s" % [str(_ctrl.bp["title"]), acts_ok, ForgeSchema.format_time_ms(t_ms), sec_txt]
-		_lbl_res_sub.text = "警告：本機書架存檔受損處於唯讀護盾，本次自證尚未寫入磁碟；請回書架點選「重建書架」後再儲存。" if ForgeLibrary.is_load_corrupted() else "本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。"
+		_lbl_res_title.text = LocKit.tr_text("自證通關・作者基準已封印")
+		var sec_txt := (" | " + LocKit.tr_text("並親證隱藏殘頁")) if secret_found else ""
+		if GameState.locale == "en":
+			_lbl_res_stats.text = "%s | Author Par: %d steps · %s%s" % [str(_ctrl.bp["title"]), acts_ok, ForgeSchema.format_time_ms(t_ms), sec_txt]
+		else:
+			_lbl_res_stats.text = "《%s》　｜　作者基準：%d 步・%s%s" % [str(_ctrl.bp["title"]), acts_ok, ForgeSchema.format_time_ms(t_ms), sec_txt]
+		_lbl_res_sub.text = "警告：本機書架存檔受損處於唯讀護盾，本次自證尚未寫入磁碟；請回書架點選「重建書架」後再儲存。" if ForgeLibrary.is_load_corrupted() else LocKit.tr_text("本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。")
 		_btn_res_copy.visible = true
 		_btn_res_card.visible = true
 		_btn_res_remix.visible = false
-		_btn_res_primary.text = "返回編輯精修 (Enter)"
-		_btn_res_secondary.text = "回書架 (Esc)"
+		_btn_res_primary.text = LocKit.tr_text("返回編輯精修 (Enter)")
+		_btn_res_secondary.text = LocKit.tr_text("回書架 (Esc)")
 	else:
 		if persist_record:
 			ForgeLibrary.record_play_clear(_playtest_entry_id, actions, t_ms, secret_found)
 			GameState.unlock_achievement("forge_challenger")
 		var auth_a := int(_ctrl.bp.get("author_actions", 0))
 		var auth_t := int(_ctrl.bp.get("author_time_ms", 0))
-		var beat_txt := "通關達成！"
+		var beat_txt := LocKit.tr_text("通關達成！")
 		var did_beat := false
 		if bool(_ctrl.bp.get("author_verified", false)) and auth_t > 0:
 			if actions < auth_a or (actions == auth_a and t_ms < auth_t):
-				beat_txt = "青出於藍・超越作者基準！"
+				beat_txt = LocKit.tr_text("青出於藍・超越作者基準！")
 				did_beat = true
 			elif actions == auth_a:
-				beat_txt = "妙手齊肩・追平作者步數！"
+				beat_txt = LocKit.tr_text("妙手齊肩・追平作者步數！")
 		if persist_record:
 			if did_beat:
 				GameState.unlock_achievement("beat_author")
 			if ForgeLibrary.get_official_cleared_count() >= 10:
 				GameState.unlock_achievement("ten_trials")
 		_lbl_res_title.text = beat_txt
-		var sec_p := "　｜　尋得隱藏殘頁" if secret_found else ""
-		_lbl_res_stats.text = "你的成績：%d 步・%s　｜　作者基準：%d 步・%s%s" % [
-			actions, ForgeSchema.format_time_ms(t_ms),
-			auth_a, ForgeSchema.format_time_ms(auth_t), sec_p
-		]
-		_lbl_res_sub.text = "可再戰刷新紀錄、匯出卷軸名片，或一鍵改編此境為你的專屬版本。"
+		var sec_p := (" | " + LocKit.tr_text("尋得隱藏殘頁")) if secret_found else ""
+		if GameState.locale == "en":
+			_lbl_res_stats.text = "Your Result: %d steps · %s | Author Par: %d steps · %s%s" % [
+				actions, ForgeSchema.format_time_ms(t_ms),
+				auth_a, ForgeSchema.format_time_ms(auth_t), sec_p
+			]
+		else:
+			_lbl_res_stats.text = "你的成績：%d 步・%s　｜　作者基準：%d 步・%s%s" % [
+				actions, ForgeSchema.format_time_ms(t_ms),
+				auth_a, ForgeSchema.format_time_ms(auth_t), sec_p
+			]
+		_lbl_res_sub.text = LocKit.tr_text("可再戰刷新紀錄、匯出卷軸名片，或一鍵改編此境為你的專屬版本。")
 		var is_ver := bool(_ctrl.bp.get("author_verified", false))
 		_btn_res_copy.visible = is_ver
 		_btn_res_card.visible = is_ver
 		_btn_res_remix.visible = true
-		_btn_res_primary.text = "再戰更佳紀錄 (Enter)"
-		_btn_res_secondary.text = "回書架 (Esc)"
+		_btn_res_primary.text = LocKit.tr_text("再戰更佳紀錄 (Enter)")
+		_btn_res_secondary.text = LocKit.tr_text("回書架 (Esc)")
 	_set_result_modal_visible(true)
 
 
@@ -545,17 +554,33 @@ func _push_bp_to_world(instant_cam: bool = false, preserve_water: bool = true) -
 		_canvas_overlay.queue_redraw()
 
 
+static func _fmt_play_timer(acts: int, ms: int) -> String:
+	if GameState.locale == "en":
+		return "Steps %d | Time %s" % [acts, ForgeSchema.format_time_ms(ms)]
+	elif GameState.locale == "ja":
+		return "手数 %d　｜　時間 %s" % [acts, ForgeSchema.format_time_ms(ms)]
+	return "步數 %d　｜　計時 %s" % [acts, ForgeSchema.format_time_ms(ms)]
+
+
 func _refresh_play_bar_header() -> void:
-	var m_info := ForgeSchema.get_mode_info(str(_ctrl.bp.get("mode", "grand_synthesis")))
+	var mode_k := str(_ctrl.bp.get("mode", "grand_synthesis"))
+	var m_info := ForgeSchema.get_mode_info(mode_k)
+	var loc_m := LocLore.get_mode_name(mode_k, str(m_info["name"]))
 	if _playtest_is_verify:
-		_lbl_play_mode.text = "自證檢核｜《%s》（%s）" % [str(_ctrl.bp["title"]), str(m_info["name"])]
-		_lbl_play_bench.text = "親手由起點抵達終點即可封印基準並解鎖 AXF1 分享碼"
+		_lbl_play_mode.text = "%s | %s (%s)" % [LocKit.tr_text("自證檢核"), str(_ctrl.bp["title"]), loc_m]
+		_lbl_play_bench.text = LocKit.tr_text("親手由起點抵達終點即可封印基準並解鎖 AXF1 分享碼")
 	else:
-		_lbl_play_mode.text = "工坊挑戰｜《%s》（%s）" % [str(_ctrl.bp["title"]), str(m_info["name"])]
+		_lbl_play_mode.text = "%s | %s (%s)" % [LocKit.tr_text("工坊挑戰"), str(_ctrl.bp["title"]), loc_m]
 		var aa := int(_ctrl.bp.get("author_actions", 0))
 		var at := int(_ctrl.bp.get("author_time_ms", 0))
-		_lbl_play_bench.text = "作者基準：%d 步・%s" % [aa, ForgeSchema.format_time_ms(at)] if bool(_ctrl.bp.get("author_verified", false)) else "本關尚未封印作者基準"
-	_lbl_play_timer.text = "步數 0　｜　計時 0.0 秒"
+		if bool(_ctrl.bp.get("author_verified", false)):
+			if GameState.locale == "en":
+				_lbl_play_bench.text = "Author Par: %d steps · %s" % [aa, ForgeSchema.format_time_ms(at)]
+			else:
+				_lbl_play_bench.text = "作者基準：%d 步・%s" % [aa, ForgeSchema.format_time_ms(at)]
+		else:
+			_lbl_play_bench.text = LocKit.tr_text("本關尚未封印作者基準")
+	_lbl_play_timer.text = _fmt_play_timer(0, 0)
 
 
 func _sync_header_from_bp() -> void:

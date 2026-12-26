@@ -379,6 +379,21 @@ const _UI_EN: Dictionary = {
 	"全景俯瞰　": "Overview  ",
 	"三段提示／重來": "Hints / Reset",
 	"內建東方五聲互動配樂與環境擬音；支援鍵盤與手把隨插即用自動切換按鍵提示。": "Built-in Eastern pentatonic dynamic music & SFX. Hot-swaps keyboard and gamepad prompts automatically.",
+	# 工坊試玩條與結算視窗
+	"自證通關・作者基準已封印": "Verified — Author Par Sealed",
+	"本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。": "Saved to your Forge Library. Copy the AXF1 share code or export a scroll card to challenge friends.",
+	"返回編輯精修 (Enter)": "Back to Editor (Enter)",
+	"回書架 (Esc)": "Library (Esc)",
+	"通關達成！": "Trial Cleared!",
+	"青出於藍・超越作者基準！": "Master Surpassed — New Record!",
+	"妙手齊肩・追平作者步數！": "Matched Author Par!",
+	"可再戰刷新紀錄、匯出卷軸名片，或一鍵改編此境為你的專屬版本。": "Retry for a faster record, export a scroll card, or remix this courtyard into your own.",
+	"再戰更佳紀錄 (Enter)": "Retry (Enter)",
+	"親手由起點抵達終點即可封印基準並解鎖 AXF1 分享碼": "Clear from Start to Goal to seal your benchmark and unlock the AXF1 share code",
+	"本關尚未封印作者基準": "Author benchmark not yet sealed",
+	"自證檢核": "Verify",
+	"工坊挑戰": "Trial",
+	"並親證隱藏殘頁": "Secret Verified",
 }
 
 const _UI_JA: Dictionary = {
@@ -658,6 +673,20 @@ const _UI_JA: Dictionary = {
 	"全景俯瞰　": "全体俯瞰　",
 	"三段提示／重來": "ヒント／初期化",
 	"內建東方五聲互動配樂與環境擬音；支援鍵盤與手把隨插即用自動切換按鍵提示。": "東洋五音階インタラクティブ音楽＆効果音内蔵。キーボード・ゲームパッド自動切替対応。",
+	"自證通關・作者基準已封印": "検証完了・作者記録を封印",
+	"本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。": "工房書架へ保存しました。AXF1 共有コードや巻物名刺で友人に挑戦状を送れます。",
+	"返回編輯精修 (Enter)": "編集へ戻る (Enter)",
+	"回書架 (Esc)": "書架へ (Esc)",
+	"通關達成！": "試練クリア！",
+	"青出於藍・超越作者基準！": "青出於藍・作者記録を更新！",
+	"妙手齊肩・追平作者步數！": "妙手斉肩・作者手数に並ぶ！",
+	"可再戰刷新紀錄、匯出卷軸名片，或一鍵改編此境為你的專屬版本。": "記録更新への再挑戦、巻物名刺の出力、またはこの庭園の改編が可能です。",
+	"再戰更佳紀錄 (Enter)": "再挑戦 (Enter)",
+	"親手由起點抵達終點即可封印基準並解鎖 AXF1 分享碼": "始点から終点までクリアして作者記録と AXF1 コードを解放",
+	"本關尚未封印作者基準": "作者記録未設定",
+	"自證檢核": "自証検証",
+	"工坊挑戰": "工房試練",
+	"並親證隱藏殘頁": "残頁も確認済",
 }
 
 const _UI_ZH_CN: Dictionary = {
@@ -937,6 +966,20 @@ const _UI_ZH_CN: Dictionary = {
 	"全景俯瞰　": "全景俯瞰　",
 	"三段提示／重來": "三段提示／重来",
 	"內建東方五聲互動配樂與環境擬音；支援鍵盤與手把隨插即用自動切換按鍵提示。": "内置东方五声互动配乐与环境拟音；支持键盘与手柄即插即用自动切换按键提示。",
+	"自證通關・作者基準已封印": "自证通关・作者基准已封印",
+	"本庭院已驗證可解並自動存入工坊書架，現可複製 AXF1 分享短碼或匯出宣紙卷軸名片邀請好友挑戰。": "本庭院已验证可解并自动存入工坊书架，现可复制 AXF1 分享短码或导出卷轴名片。",
+	"返回編輯精修 (Enter)": "返回编辑精修 (Enter)",
+	"回書架 (Esc)": "回书架 (Esc)",
+	"通關達成！": "通关达成！",
+	"青出於藍・超越作者基準！": "青出于蓝・超越作者基准！",
+	"妙手齊肩・追平作者步數！": "妙手齐肩・追平作者步数！",
+	"可再戰刷新紀錄、匯出卷軸名片，或一鍵改編此境為你的專屬版本。": "可再战刷新纪录、导出卷轴名片，或一键改编此境为你的专属版本。",
+	"再戰更佳紀錄 (Enter)": "再战更佳纪录 (Enter)",
+	"親手由起點抵達終點即可封印基準並解鎖 AXF1 分享碼": "亲手由起点抵达终点即可封印基准并解锁 AXF1 分享码",
+	"本關尚未封印作者基準": "本关尚未封印作者基准",
+	"自證檢核": "自证检核",
+	"工坊挑戰": "工坊挑战",
+	"並親證隱藏殘頁": "并亲证隐藏残页",
 }
 
 const _CH_EN: Dictionary = {
