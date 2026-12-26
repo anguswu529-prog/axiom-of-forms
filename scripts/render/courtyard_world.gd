@@ -814,6 +814,8 @@ func trigger_primary_action() -> void:
 		if new_lp.distance_to(lp) > 0.25:
 			wstate["player_pos"] = SpatialRules.to_global(new_lp, lv)
 		wstate["total_actions"] = int(wstate["total_actions"]) + 1
+		if not custom_mode and PlaytestTelemetry != null:
+			PlaytestTelemetry.record_action(cid)
 		_action_pulse_pos = wstate["player_pos"]
 		_action_pulse_t = 0.0
 		var pal_p: Dictionary = lv["palette"]
@@ -881,6 +883,8 @@ func trigger_secondary_action() -> void:
 					_trail.append(new_gp)
 			wstate["player_pos"] = new_gp
 		wstate["total_actions"] = int(wstate["total_actions"]) + 1
+		if not custom_mode and PlaytestTelemetry != null:
+			PlaytestTelemetry.record_action(cid)
 		_action_pulse_pos = wstate["player_pos"]
 		_action_pulse_t = 0.0
 		_q_wave_pos = wstate["player_pos"]

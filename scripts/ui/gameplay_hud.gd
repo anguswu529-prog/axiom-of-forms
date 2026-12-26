@@ -332,9 +332,14 @@ func _apply_colophon_content(lv: Dictionary) -> void:
 		if _hint_overlay != null:
 			_hint_overlay.visible = false
 	_active_chapter_id = new_cid
-	# 取消學究書目出處標註，僅留雅致境名（原典出處與箋註收錄於典籍圖鑑）
-	_lbl_chapter.text = "%s・《%s》" % [lv["chapter_zh"], lv["title"]]
-	_lbl_poem.text = _format_calligraphy_poem(str(lv["quote"]))
+	var cid_c: int = int(lv.get("id", 1))
+	var loc_t := LocKit.get_chapter_text(cid_c, "title", str(lv["title"]))
+	var loc_q := LocKit.get_chapter_text(cid_c, "quote", str(lv["quote"]))
+	if GameState.locale == "en":
+		_lbl_chapter.text = "Realm %d · %s" % [cid_c, loc_t]
+	else:
+		_lbl_chapter.text = "%s・《%s》" % [lv["chapter_zh"], loc_t]
+	_lbl_poem.text = _format_calligraphy_poem(loc_q)
 	_lbl_rule.text = str(lv.get("rule_short", ""))
 	_apply_rule_hint_visibility()
 	_apply_font_scale_live()
@@ -716,10 +721,14 @@ func show_epilogue(total_actions: int, master_count: int = 0) -> void:
 	var sec_cnt := GameState.get_secrets_count()
 	var sec_suffix := ("　｜　尋得隱藏殘頁 %d／%d" % [sec_cnt, GameState.TOTAL_CHAPTERS]) if sec_cnt > 0 else ""
 	var sr_suffix := ("　｜　十境速通 %s" % ForgeSchema.format_time_ms(_epilogue_speedrun_ms)) if _epilogue_speedrun_ms > 0 else ""
-	if GameState.show_par_challenge:
+	if GameState.locale == "en":
+		_epilogue_stats.text = "All %d Realms Cleared · %d Actions · Secrets %d/%d" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), sec_cnt, GameState.TOTAL_CHAPTERS]
+	elif GameState.locale == "ja":
+		_epilogue_stats.text = "全%d境踏破　｜　操作 %d 回　｜　隠し残頁 %d／%d" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), sec_cnt, GameState.TOTAL_CHAPTERS]
+	elif GameState.show_par_challenge:
 		_epilogue_stats.text = "十頁手札已歸雲海之巔　｜　全旅操作 %d 次　｜　妙手 %d／%d 境%s%s" % [maxi(1, total_actions), master_count, GameState.TOTAL_CHAPTERS, sec_suffix, sr_suffix]
 	else:
-		_epilogue_stats.text = "風吹散的十頁手札悉數找回・雲海長橋已連成一卷%s%s" % [sec_suffix, sr_suffix]
+		_epilogue_stats.text = "風吹散的手札悉數找回・雲海長橋已連成一卷%s%s" % [sec_suffix, sr_suffix]
 	if _epilogue_true_panel != null:
 		_epilogue_true_panel.visible = sec_cnt >= GameState.TOTAL_CHAPTERS
 	if _btn_epilogue_challenge != null:
@@ -747,6 +756,8 @@ func toggle_hint() -> void:
 	if _hint_overlay.visible:
 		if _hint_stage < hints.size():
 			_hint_stage += 1
+			if PlaytestTelemetry != null:
+				PlaytestTelemetry.record_hint(int(_level.get("id", 1)), _hint_stage)
 			_refresh_hint_text()
 			return
 		_hint_overlay.visible = false
@@ -755,6 +766,8 @@ func toggle_hint() -> void:
 	if _colophon_panel != null and _banner_timer <= 0.0:
 		_colophon_panel.modulate.a = 1.0
 	_hint_stage = 1
+	if PlaytestTelemetry != null:
+		PlaytestTelemetry.record_hint(int(_level.get("id", 1)), _hint_stage)
 	_refresh_hint_text()
 	_hint_overlay.visible = true
 
@@ -1146,8 +1159,12 @@ func _refresh_hint_text() -> void:
 			var close_idx := raw_h.find("】")
 			var inner_tag := raw_h.substr(1, close_idx - 1)
 			var body_h := raw_h.substr(close_idx + 1).strip_edges()
-			var s_lbl: String = stage_nums[i] if i < stage_nums.size() else ("%d 階" % (i + 1))
-			parts.append("【%s・%s】\n%s" % [s_lbl, inner_tag, body_h])
+			if GameState.locale != "zh_TW":
+				var loc_stage := LocKit.tr_key("HINT_STAGE_%d" % (i + 1), inner_tag)
+				parts.append("[%s]\n%s" % [loc_stage, body_h])
+			else:
+				var s_lbl: String = stage_nums[i] if i < stage_nums.size() else ("%d 階" % (i + 1))
+				parts.append("【%s・%s】\n%s" % [s_lbl, inner_tag, body_h])
 		else:
 			var title_s: String = stage_fallback[i] if i < stage_fallback.size() else ("【%d 階提點】" % (i + 1))
 			parts.append("%s\n%s" % [title_s, raw_h])

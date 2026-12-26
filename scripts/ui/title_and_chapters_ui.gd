@@ -1357,12 +1357,12 @@ func _rebuild_compendium() -> void:
 			av.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			av.add_theme_constant_override("separation", 1)
 			var at := Label.new()
-			at.text = str(adef["title"]) + (" ◆" if unlocked else "")
+			at.text = LocKit.get_achievement_text(aid, "title", str(adef["title"])) + (" ◆" if unlocked else "")
 			at.add_theme_font_override("font", FontKit.kai())
 			at.add_theme_font_size_override("font_size", int(round(13.0 * fs)))
 			at.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP if unlocked else UiStyleKit.INK_SUB)
 			av.add_child(at)
-			var ad := FontKit.make_label(str(adef["desc"]), int(round(10.5 * fs)), UiStyleKit.INK if unlocked else UiStyleKit.INK_SUB, false)
+			var ad := FontKit.make_label(LocKit.get_achievement_text(aid, "desc", str(adef["desc"])), int(round(10.5 * fs)), UiStyleKit.INK if unlocked else UiStyleKit.INK_SUB, false)
 			ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			av.add_child(ad)
 			arow.add_child(av)
@@ -1421,7 +1421,7 @@ func _rebuild_compendium() -> void:
 		var head_row := HBoxContainer.new()
 		head_row.add_theme_constant_override("separation", 6)
 		var t_lbl := Label.new()
-		t_lbl.text = "%s・《%s》" % [lv["chapter_zh"], lv["title"]]
+		t_lbl.text = "%s・《%s》" % [lv["chapter_zh"], LocKit.get_chapter_text(cid, "title", str(lv["title"]))]
 		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t_lbl.clip_text = true
 		t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
