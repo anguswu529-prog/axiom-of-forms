@@ -134,6 +134,16 @@ func _reg_scale(lbl: Label, base_sz: float) -> Label:
 	return lbl
 
 
+func _reg_loc(ctrl: Control, zh_tw: String) -> Control:
+	ctrl.set_meta("loc_zh", zh_tw)
+	_loc_nodes.append(ctrl)
+	if ctrl is Label:
+		(ctrl as Label).text = LocKit.tr_text(zh_tw)
+	elif ctrl is Button:
+		(ctrl as Button).text = LocKit.tr_text(zh_tw)
+	return ctrl
+
+
 func _make_dyn_cap(kb_txt: String, gp_txt: String, highlighted: bool = false) -> PanelContainer:
 	var pc := UiStyleKit.make_mini_keycap(gp_txt if GameState.use_gamepad_prompts else kb_txt, highlighted, true)
 	_dynamic_caps.append({"pc": pc, "kb": kb_txt, "gp": gp_txt})
@@ -164,7 +174,7 @@ func set_paused_context(paused: bool, chapter_label: String) -> void:
 	if _pause_bar != null:
 		_pause_bar.visible = paused
 	if _lbl_pause_ctx != null and paused:
-		_lbl_pause_ctx.text = "暫停中・%s（保留現場進度）" % chapter_label
+		_lbl_pause_ctx.text = "%s · %s" % [LocKit.tr_text("暫停中（保留現場進度）"), chapter_label]
 	_sync_back_button_caption()
 
 
@@ -173,7 +183,7 @@ func _sync_back_button_caption() -> void:
 		return
 	var gp := GameState.use_gamepad_prompts
 	var key_txt := "B" if gp else "Esc"
-	var lbl_txt := "續玩" if _paused_mode else "返回"
+	var lbl_txt := LocKit.tr_text("續玩" if _paused_mode else "返回")
 	var row := _btn_drawer_back.get_node("Row")
 	if row.has_node("Cap"):
 		var cap := row.get_node("Cap") as PanelContainer
@@ -709,10 +719,12 @@ func _build_title_view() -> void:
 	_view_title.add_child(foot_row)
 	foot_row.add_child(_make_dyn_cap("W／S", "D-Pad／LS", false))
 	var fl1 := FontKit.make_label("選取", 12, UiStyleKit.INK_SUB, false)
+	_reg_loc(fl1, "選取")
 	UiStyleKit.apply_text_halo(fl1, false, false)
 	foot_row.add_child(fl1)
 	foot_row.add_child(_make_dyn_cap("Enter", "A", true))
 	var fl2 := FontKit.make_label("進入　｜　無縫十境・鍵盤與手把皆宜", 12, UiStyleKit.INK_SUB, false)
+	_reg_loc(fl2, "進入　｜　無縫十境・鍵盤與手把皆宜")
 	UiStyleKit.apply_text_halo(fl2, false, false)
 	foot_row.add_child(fl2)
 
@@ -779,9 +791,11 @@ func _build_unified_drawer() -> void:
 	_lbl_pause_ctx.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pb_row.add_child(_lbl_pause_ctx)
 	_btn_pause_resume = UiStyleKit.make_seal_chip("繼續當前境域", true, 10)
+	_reg_loc(_btn_pause_resume, "繼續當前境域")
 	_btn_pause_resume.pressed.connect(func(): resume_play_requested.emit())
 	pb_row.add_child(_btn_pause_resume)
 	var btn_home := UiStyleKit.make_seal_chip("回標題", false, 10)
+	_reg_loc(btn_home, "回標題")
 	btn_home.pressed.connect(func(): return_to_title_requested.emit())
 	pb_row.add_child(btn_home)
 	_pause_bar.add_child(pb_row)
@@ -891,6 +905,8 @@ func _build_story_page() -> void:
 	ep_v.add_theme_constant_override("separation", 3)
 	var ep_quote := Label.new()
 	ep_quote.text = "「那年山頂的一陣風，把我們寫下的十頁手札吹進了雲海。」"
+	_reg_loc(ep_quote, "「那年山頂的一陣風，把我們寫下的十頁手札吹進了雲海。」")
+	ep_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ep_quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ep_quote.add_theme_font_override("font", FontKit.kai())
 	ep_quote.add_theme_font_size_override("font_size", 18)
@@ -898,6 +914,7 @@ func _build_story_page() -> void:
 	_reg_scale(ep_quote, 18.0)
 	ep_v.add_child(ep_quote)
 	var ep_sub := _reg_scale(FontKit.make_label("旅人行囊裡的最後一張書籤", 12, UiStyleKit.ACCENT_DEEP, true), 12.0)
+	_reg_loc(ep_sub, "旅人行囊裡的最後一張書籤")
 	ep_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ep_v.add_child(ep_sub)
 	_page_story.add_child(ep_v)
@@ -948,12 +965,14 @@ func _build_story_page() -> void:
 		iv.add_theme_constant_override("separation", 4)
 		var tl := Label.new()
 		tl.text = str(item["title"])
+		_reg_loc(tl, str(item["title"]))
 		tl.add_theme_font_override("font", FontKit.kai())
 		tl.add_theme_font_size_override("font_size", 17)
 		tl.add_theme_color_override("font_color", UiStyleKit.INK)
 		_reg_scale(tl, 17.0)
 		iv.add_child(tl)
 		var bl := _reg_scale(FontKit.make_label(str(item["body"]), 13, UiStyleKit.INK_SUB, false), 13.0)
+		_reg_loc(bl, str(item["body"]))
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		iv.add_child(bl)
 		row.add_child(iv)
@@ -970,9 +989,9 @@ func _build_story_page() -> void:
 	tip_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tip_h.add_theme_constant_override("separation", 7)
 	tip_h.add_child(_make_dyn_cap("A／D", "LB／RB", false))
-	tip_h.add_child(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false))
+	tip_h.add_child(_reg_loc(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false), "切換分頁"))
 	tip_h.add_child(_make_dyn_cap("Enter", "A", true))
-	tip_h.add_child(FontKit.make_label("直接入境", 12, UiStyleKit.INK_SUB, false))
+	tip_h.add_child(_reg_loc(FontKit.make_label("直接入境", 12, UiStyleKit.INK_SUB, false), "直接入境"))
 	foot.add_child(tip_h)
 
 	_btn_story_begin = UiStyleKit.make_primary_pill_button("啟程入文境", 16)
@@ -990,16 +1009,16 @@ func _refresh_story_cta() -> void:
 	if _btn_story_begin == null:
 		return
 	if _paused_mode:
-		_btn_story_begin.text = "返回當前境域"
+		_btn_story_begin.text = LocKit.tr_text("返回當前境域")
 		return
 	var cleared := GameState.get_cleared_count()
 	if cleared == 0:
-		_btn_story_begin.text = "啟程入初章"
+		_btn_story_begin.text = LocKit.tr_text("啟程入初章")
 	elif cleared < GameState.TOTAL_CHAPTERS:
 		var cid := clampi(GameState.get_continue_chapter(), 1, GameState.TOTAL_CHAPTERS)
-		_btn_story_begin.text = "續遊第%s章" % UiStyleKit.ZH_NUMS[cid - 1]
+		_btn_story_begin.text = ("%s %d" % [LocKit.tr_text("續行遊歷"), cid]) if GameState.locale != "zh_TW" else ("續遊第%s章" % UiStyleKit.ZH_NUMS[cid - 1])
 	else:
-		_btn_story_begin.text = "重訪十境"
+		_btn_story_begin.text = LocKit.tr_text("重訪十境")
 
 
 func _build_chapters_page() -> void:
@@ -1042,11 +1061,11 @@ func _build_chapters_page() -> void:
 	var tip_row := HBoxContainer.new()
 	tip_row.add_theme_constant_override("separation", 8)
 	tip_row.add_child(_make_dyn_cap("W／S", "D-Pad／LS", false))
-	tip_row.add_child(FontKit.make_label("預覽庭院", 12, UiStyleKit.INK_SUB, false))
+	tip_row.add_child(_reg_loc(FontKit.make_label("預覽庭院", 12, UiStyleKit.INK_SUB, false), "預覽庭院"))
 	tip_row.add_child(_make_dyn_cap("Enter", "A", true))
-	tip_row.add_child(FontKit.make_label("直入本境", 12, UiStyleKit.INK_SUB, false))
+	tip_row.add_child(_reg_loc(FontKit.make_label("直入本境", 12, UiStyleKit.INK_SUB, false), "直入本境"))
 	tip_row.add_child(_make_dyn_cap("A／D", "LB／RB", false))
-	tip_row.add_child(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false))
+	tip_row.add_child(_reg_loc(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false), "切換分頁"))
 	_page_chapters.add_child(tip_row)
 
 
@@ -1060,15 +1079,25 @@ func _rebuild_chapters() -> void:
 	var main_cl := GameState.get_cleared_count()
 	var trial_cl := ForgeLibrary.get_official_cleared_count()
 	if _btn_chap_main != null:
-		_btn_chap_main.text = "主線二十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
+		if GameState.locale == "en":
+			_btn_chap_main.text = "Main 20 Realms (%d/%d)" % [main_cl, GameState.TOTAL_CHAPTERS]
+		elif GameState.locale == "ja":
+			_btn_chap_main.text = "本編二十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
+		else:
+			_btn_chap_main.text = "主線二十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_main, _chapters_subtab == "main")
 	if _btn_chap_trials != null:
-		_btn_chap_trials.text = "裏十境・宗師試煉（%d／10）" % trial_cl
+		if GameState.locale == "en":
+			_btn_chap_trials.text = "10 Master Trials (%d/10)" % trial_cl
+		elif GameState.locale == "ja":
+			_btn_chap_trials.text = "宗師試練十選（%d／10）" % trial_cl
+		else:
+			_btn_chap_trials.text = "裏十境・宗師試煉（%d／10）" % trial_cl
 		UiStyleKit.apply_seal_chip_state(_btn_chap_trials, _chapters_subtab == "trials")
 
 	if _chapters_subtab == "trials":
 		_trial_entries_cache = ForgeLibrary.get_builtin_entries()
-		var intro_t := FontKit.make_label("每道空間法則專屬之獨立硬核變體，收齊全十試煉即鑄「十法宗師」印鑑；於工坊亦可一鍵改編。", int(round(11.5 * fs)), UiStyleKit.INK_SUB, false)
+		var intro_t := FontKit.make_label(LocKit.tr_text("每道空間法則專屬之獨立硬核變體，收齊全十試煉即鑄「十法宗師」印鑑；於工坊亦可一鍵改編。"), int(round(11.5 * fs)), UiStyleKit.INK_SUB, false)
 		intro_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_chapters_list.add_child(intro_t)
 		_chapters_list.add_child(UiStyleKit.make_divider())
@@ -1116,7 +1145,7 @@ func _rebuild_chapters() -> void:
 			info.add_child(sub_lbl)
 			row.add_child(info)
 
-			var btn := UiStyleKit.make_seal_chip("再戰" if cleared_t else "挑戰", true)
+			var btn := UiStyleKit.make_seal_chip(LocKit.tr_text("再戰" if cleared_t else "挑戰"), true)
 			var e_cap := entry
 			var bp_cap := bp
 			var idx_cap := idx
@@ -1170,25 +1199,29 @@ func _rebuild_chapters() -> void:
 		t_lbl.add_theme_color_override("font_color", UiStyleKit.INK)
 		info.add_child(t_lbl)
 
-		var sec_badge := "◆ 殘頁已收" if secret_done else "◇ 尚藏殘頁"
+		var sec_badge := LocKit.tr_text("◆ 殘頁已收" if secret_done else "◇ 尚藏殘頁")
 		var loc_quote := LocKit.get_chapter_text(cid, "quote", str(lv["quote"]))
-		var sub_txt := ("「%s」" % loc_quote) if GameState.rule_hint_mode == "quiet" else str(lv.get("rule_short", ""))
+		var loc_rule := LocHints.get_rule_short(cid, str(lv.get("mode", "")), str(lv.get("dual_law", "")), str(lv.get("rule_short", "")))
+		var sub_txt := ("「%s」" % loc_quote) if GameState.rule_hint_mode == "quiet" else loc_rule
 		var sub_col := UiStyleKit.INK_SUB
 		if cleared:
 			if GameState.show_par_challenge:
-				sub_txt = "%s・最佳 %d 步（基準 %d）　｜　%s" % [str(rating["title"]), int(rating["best"]), par_n, sec_badge]
+				if GameState.locale == "en":
+					sub_txt = "%s · Best %d (Par %d) | %s" % [LocKit.tr_text(str(rating["title"])), int(rating["best"]), par_n, sec_badge]
+				else:
+					sub_txt = "%s・最佳 %d 步（基準 %d）　｜　%s" % [LocKit.tr_text(str(rating["title"])), int(rating["best"]), par_n, sec_badge]
 			else:
-				sub_txt = "已通此境　｜　" + ("◆ 隱藏殘頁已收錄" if secret_done else "◇ 尚有隱藏殘頁待尋")
+				sub_txt = "%s | %s" % [LocKit.tr_text("已通此境"), LocKit.tr_text("◆ 隱藏殘頁已收錄" if secret_done else "◇ 尚有隱藏殘頁待尋")]
 			sub_col = UiStyleKit.ACCENT_DEEP if (GameState.show_par_challenge and str(rating["tier"]) == "master") else UiStyleKit.JADE_DEEP
 		elif secret_done:
-			sub_txt = "◆ 隱藏殘頁已收錄　｜　" + sub_txt
+			sub_txt = "%s | %s" % [LocKit.tr_text("◆ 隱藏殘頁已收錄"), sub_txt]
 			sub_col = UiStyleKit.JADE_DEEP
 		var sub_lbl := FontKit.make_label(sub_txt, int(round(11.0 * fs)), sub_col, false)
 		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(sub_lbl)
 		row.add_child(info)
 
-		var btn := UiStyleKit.make_seal_chip("重遊" if cleared else "入境", true)
+		var btn := UiStyleKit.make_seal_chip(LocKit.tr_text("重遊" if cleared else "入境"), true)
 		btn.pressed.connect(func(): start_chapter_requested.emit(cid))
 		var idx_cap := cid - 1
 		btn.mouse_entered.connect(func():
@@ -1275,11 +1308,11 @@ func _build_compendium_page() -> void:
 	var comp_tip := HBoxContainer.new()
 	comp_tip.add_theme_constant_override("separation", 8)
 	comp_tip.add_child(_make_dyn_cap("W／S", "D-Pad／LS", false))
-	comp_tip.add_child(FontKit.make_label("選取卷宗", 12, UiStyleKit.INK_SUB, false))
+	comp_tip.add_child(_reg_loc(FontKit.make_label("選取卷宗", 12, UiStyleKit.INK_SUB, false), "選取卷宗"))
 	comp_tip.add_child(_make_dyn_cap("Enter", "A", true))
-	comp_tip.add_child(FontKit.make_label("入境／重遊", 12, UiStyleKit.INK_SUB, false))
+	comp_tip.add_child(_reg_loc(FontKit.make_label("入境／重遊", 12, UiStyleKit.INK_SUB, false), "入境／重遊"))
 	comp_tip.add_child(_make_dyn_cap("A／D", "LB／RB", false))
-	comp_tip.add_child(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false))
+	comp_tip.add_child(_reg_loc(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false), "切換分頁"))
 	_page_compendium.add_child(comp_tip)
 
 
@@ -1316,13 +1349,16 @@ func _rebuild_compendium() -> void:
 	var show_par := GameState.show_par_challenge
 
 	if _btn_comp_scrolls != null:
+		_btn_comp_scrolls.text = LocKit.tr_text("原典與殘頁")
 		UiStyleKit.apply_seal_chip_state(_btn_comp_scrolls, _compendium_subtab == "scrolls")
 	if _btn_comp_seals != null:
-		_btn_comp_seals.text = "十二印鑑牆（%d／%d）" % [ach_total, GameState.ACHIEVEMENT_DEFS.size()]
+		_btn_comp_seals.text = "%s (%d/%d)" % [LocKit.tr_text("十二印鑑牆"), ach_total, GameState.ACHIEVEMENT_DEFS.size()]
 		UiStyleKit.apply_seal_chip_state(_btn_comp_seals, _compendium_subtab == "seals")
 
 	var sum_lbl := Label.new()
-	if show_par:
+	if GameState.locale == "en":
+		sum_lbl.text = "Cleared %d/%d · Par %d · Secrets %d/%d · Seals %d/%d" % [cleared_total, all_lv.size(), master_total, sec_total, all_lv.size(), ach_total, GameState.ACHIEVEMENT_DEFS.size()]
+	elif show_par:
 		sum_lbl.text = "典籍總錄　通曉 %d／%d 境 ｜ 妙手 %d 境 ｜ 殘頁 %d／%d ｜ 印鑑 %d／%d" % [cleared_total, all_lv.size(), master_total, sec_total, all_lv.size(), ach_total, GameState.ACHIEVEMENT_DEFS.size()]
 	else:
 		sum_lbl.text = "典籍總錄　已通曉 %d／%d 境 ｜ 隱藏殘頁 %d／%d ｜ 印鑑 %d／%d" % [cleared_total, all_lv.size(), sec_total, all_lv.size(), ach_total, GameState.ACHIEVEMENT_DEFS.size()]
@@ -1382,12 +1418,12 @@ func _rebuild_compendium() -> void:
 		var lv_box := VBoxContainer.new()
 		lv_box.add_theme_constant_override("separation", 5)
 		var l_head := Label.new()
-		l_head.text = "◆ 十頁合卷・師長留給行者的最後一頁回信"
+		l_head.text = LocKit.tr_text("◆ 十頁合卷・師長留給行者的最後一頁回信")
 		l_head.add_theme_font_override("font", FontKit.kai())
 		l_head.add_theme_font_size_override("font_size", int(round(15.0 * fs)))
 		l_head.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
 		lv_box.add_child(l_head)
-		var l_body := FontKit.make_label("「那陣風其實沒有吹散手札——是我故意將十頁法則撒在雲海十庭，留給肯替舊規多留一寸餘白的人。你既已將方圓、天鏡、潮汐與星躍悉數讀破，這座文境今後便歸你提筆造景。願你在別人的庭院裡，也寫出新的天空。」", int(round(12.0 * fs)), UiStyleKit.INK, false)
+		var l_body := FontKit.make_label(LocKit.tr_text("「那陣風其實沒有吹散手札——是我故意將十頁法則撒在雲海十庭，留給肯替舊規多留一寸餘白的人。你既已將方圓、天鏡、潮汐與星躍悉數讀破，這座文境今後便歸你提筆造景。願你在別人的庭院裡，也寫出新的天空。」"), int(round(12.0 * fs)), UiStyleKit.INK, false)
 		l_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lv_box.add_child(l_body)
 		letter_box.add_child(lv_box)
@@ -1458,14 +1494,14 @@ func _rebuild_compendium() -> void:
 		title_v.add_child(FontKit.make_label(meta_txt, int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
 		top.add_child(title_v)
 
-		var btn_txt := "入境"
+		var btn_txt := LocKit.tr_text("入境")
 		var btn_hi := true
 		if cleared:
 			if show_par and tier != "master":
-				btn_txt = "挑戰妙手"
+				btn_txt = LocKit.tr_text("挑戰妙手")
 				btn_hi = true
 			else:
-				btn_txt = "重遊"
+				btn_txt = LocKit.tr_text("重遊")
 				btn_hi = false
 		var btn := UiStyleKit.make_seal_chip(btn_txt, btn_hi, 10)
 		btn.pressed.connect(func(): start_chapter_requested.emit(cid))
@@ -1485,7 +1521,7 @@ func _rebuild_compendium() -> void:
 
 		if cleared:
 			var poem := Label.new()
-			poem.text = "「%s」" % lv["quote"]
+			poem.text = "「%s」" % LocKit.get_chapter_text(cid, "quote", str(lv["quote"]))
 			poem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			poem.add_theme_font_override("font", FontKit.kai())
 			poem.add_theme_font_size_override("font_size", int(round(15.5 * fs)))
@@ -1495,7 +1531,7 @@ func _rebuild_compendium() -> void:
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(note)
 		else:
-			var locked := FontKit.make_label("尚未通曉此境。通關後將自動解鎖原典全文、幾何紋章與空間箋註。", int(round(12.0 * fs)), UiStyleKit.INK_SUB, false)
+			var locked := FontKit.make_label(LocKit.tr_text("尚未通曉此境。通關後將自動解鎖原典全文、幾何紋章與空間箋註。"), int(round(12.0 * fs)), UiStyleKit.INK_SUB, false)
 			locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(locked)
 
@@ -1507,9 +1543,9 @@ func _rebuild_compendium() -> void:
 			sec_box.add_theme_stylebox_override("panel", UiStyleKit.paper_box(s_bg, s_bd, 10, 6, 8))
 			var sec_lbl: Label
 			if secret_found:
-				sec_lbl = FontKit.make_label("◆ 隱藏殘頁・%s：%s" % [str(stele.get("title", "")), str(stele.get("line", ""))], int(round(11.5 * fs)), UiStyleKit.JADE_DEEP, false)
+				sec_lbl = FontKit.make_label("◆ %s・%s：%s" % [LocKit.tr_text("尋得隱藏殘頁"), str(stele.get("title", "")), str(stele.get("line", ""))], int(round(11.5 * fs)), UiStyleKit.JADE_DEEP, false)
 			else:
-				sec_lbl = FontKit.make_label("◇ 境內尚藏一頁失落殘頁，留待細察庭院角落。", int(round(11.0 * fs)), UiStyleKit.INK_SUB, false)
+				sec_lbl = FontKit.make_label(LocKit.tr_text("◇ 境內尚藏一頁失落殘頁，留待細察庭院角落。"), int(round(11.0 * fs)), UiStyleKit.INK_SUB, false)
 			sec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sec_box.add_child(sec_lbl)
 			v.add_child(sec_box)
@@ -1731,6 +1767,7 @@ func _build_settings_page() -> void:
 
 	var khead := Label.new()
 	khead.text = "操作說明・鍵盤與手把"
+	_reg_loc(khead, "操作說明・鍵盤與手把")
 	khead.add_theme_font_override("font", FontKit.kai())
 	khead.add_theme_font_size_override("font_size", 16)
 	khead.add_theme_color_override("font_color", UiStyleKit.INK)
@@ -1740,26 +1777,27 @@ func _build_settings_page() -> void:
 	var krow1 := HBoxContainer.new()
 	krow1.add_theme_constant_override("separation", 8)
 	krow1.add_child(_make_dyn_cap("WASD", "LS", false))
-	krow1.add_child(_reg_scale(FontKit.make_label("移動　", 12, UiStyleKit.INK_SUB, false), 12.0))
+	krow1.add_child(_reg_loc(_reg_scale(FontKit.make_label("移動", 12, UiStyleKit.INK_SUB, false), 12.0), "移動"))
 	var sp_cap := _make_dyn_cap("Space", "A", false)
 	UiStyleKit.apply_jade_keycap_style(sp_cap, true)
 	krow1.add_child(sp_cap)
-	krow1.add_child(_reg_scale(FontKit.make_label("執起／安放　", 12, UiStyleKit.JADE_DEEP, false), 12.0))
+	krow1.add_child(_reg_loc(_reg_scale(FontKit.make_label("執起／安放", 12, UiStyleKit.JADE_DEEP, false), 12.0), "執起／安放"))
 	krow1.add_child(_make_dyn_cap("Q", "X", true))
-	krow1.add_child(_reg_scale(FontKit.make_label("空間法則", 12, UiStyleKit.ACCENT_DEEP, false), 12.0))
+	krow1.add_child(_reg_loc(_reg_scale(FontKit.make_label("空間法則", 12, UiStyleKit.ACCENT_DEEP, false), 12.0), "空間法則"))
 	kv.add_child(krow1)
 
 	var krow2 := HBoxContainer.new()
 	krow2.add_theme_constant_override("separation", 8)
 	krow2.add_child(_make_dyn_cap("Z／Y", "B", false))
-	krow2.add_child(_reg_scale(FontKit.make_label("悔步／重做　", 12, UiStyleKit.INK_SUB, false), 12.0))
+	krow2.add_child(_reg_loc(_reg_scale(FontKit.make_label("悔步／重做　", 12, UiStyleKit.INK_SUB, false), 12.0), "悔步／重做　"))
 	krow2.add_child(_make_dyn_cap("Tab", "LB", false))
-	krow2.add_child(_reg_scale(FontKit.make_label("全景俯瞰　", 12, UiStyleKit.INK_SUB, false), 12.0))
+	krow2.add_child(_reg_loc(_reg_scale(FontKit.make_label("全景俯瞰　", 12, UiStyleKit.INK_SUB, false), 12.0), "全景俯瞰　"))
 	krow2.add_child(_make_dyn_cap("H／R", "Y／View", false))
-	krow2.add_child(_reg_scale(FontKit.make_label("三段提示／重來", 12, UiStyleKit.INK_SUB, false), 12.0))
+	krow2.add_child(_reg_loc(_reg_scale(FontKit.make_label("三段提示／重來", 12, UiStyleKit.INK_SUB, false), 12.0), "三段提示／重來"))
 	kv.add_child(krow2)
 
 	var note_lbl := _reg_scale(FontKit.make_label("內建東方五聲互動配樂與環境擬音；支援鍵盤與手把隨插即用自動切換按鍵提示。", 11, UiStyleKit.INK_SUB, false), 11.0)
+	_reg_loc(note_lbl, "內建東方五聲互動配樂與環境擬音；支援鍵盤與手把隨插即用自動切換按鍵提示。")
 	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kv.add_child(note_lbl)
 
@@ -1773,11 +1811,11 @@ func _build_settings_page() -> void:
 	var set_tip := HBoxContainer.new()
 	set_tip.add_theme_constant_override("separation", 8)
 	set_tip.add_child(_make_dyn_cap("W／S", "D-Pad／LS", false))
-	set_tip.add_child(FontKit.make_label("選取選項", 12, UiStyleKit.INK_SUB, false))
+	set_tip.add_child(_reg_loc(FontKit.make_label("選取選項", 12, UiStyleKit.INK_SUB, false), "選取選項"))
 	set_tip.add_child(_make_dyn_cap("A／D", "A", true))
-	set_tip.add_child(FontKit.make_label("調整設定", 12, UiStyleKit.INK_SUB, false))
+	set_tip.add_child(_reg_loc(FontKit.make_label("調整設定", 12, UiStyleKit.INK_SUB, false), "調整設定"))
 	set_tip.add_child(_make_dyn_cap("Tab", "LB／RB", false))
-	set_tip.add_child(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false))
+	set_tip.add_child(_reg_loc(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false), "切換分頁"))
 	_page_settings.add_child(set_tip)
 
 
@@ -1911,7 +1949,7 @@ func _refresh_settings_ui() -> void:
 		_btn_reset_save.add_theme_stylebox_override("hover", warn_sb)
 		_btn_reset_save.add_theme_color_override("font_color", Color("#FFFDF8"))
 		_btn_reset_save.add_theme_color_override("font_hover_color", Color("#FFFDF8"))
-	_btn_reset_save.text = "確認清除" if _reset_armed else "清除存檔"
+	_btn_reset_save.text = LocKit.tr_text("確認清除" if _reset_armed else "清除存檔")
 	if not _reset_armed:
 		_lbl_reset_confirm.text = ""
 		_lbl_reset_confirm.visible = false
