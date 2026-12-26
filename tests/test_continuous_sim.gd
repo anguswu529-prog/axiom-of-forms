@@ -1804,7 +1804,7 @@ func _audit_fuzz_and_invariants() -> bool:
 	for _k in range(500):
 		SpatialRules.is_body_valid(lv11_p, st11_p, p11_s)
 	var us_per_call := float(Time.get_ticks_usec() - t_c0) / 500.0
-	if not _chk(us_per_call < 50.0, "Perf Ch11 dual_law is_body_valid < 50us", "%.2f us" % us_per_call):
+	if not _chk(us_per_call < 42.0, "Perf Ch11 dual_law is_body_valid < 42us", "%.2f us" % us_per_call):
 		return false
 
 	print("  FUZZ_AND_INVARIANTS_PASS (8 hostile AXF1, nasty NaN/Inf blueprint, %d random steps ZERO traps, get_all=%.2fms, dual_law=%.2fus/call)" % [total_steps, all_ms, us_per_call])

@@ -129,7 +129,7 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 			return false
 	for tr in level.get("trees", []):
 		var tpos: Vector2 = tr["pos"]
-		if p.distance_to(tpos) <= 7.0:
+		if p.distance_squared_to(tpos) <= 49.0:
 			return false
 
 	var mode: String = str(level["mode"])
@@ -149,7 +149,7 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 			ok = point_in_any_rect(p, level.get("floors", []))
 	if not ok:
 		return false
-	if _dual_law_blocks(level, state, p):
+	if level.has("dual_law") and _dual_law_blocks(level, state, p):
 		return false
 	return true
 
@@ -157,22 +157,30 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 ## 引擎級跨法則耦合約束（雙法則同時於同一庭院生效，例如：方圓×坐井、鏡月×坐井、曲徑×坐井、星海×坐井）
 static func _dual_law_blocks(level: Dictionary, state: Dictionary, p: Vector2) -> bool:
 	var dl: String = str(level.get("dual_law", ""))
-	if dl == "":
+	if dl != "well_walls":
 		return false
-	if dl == "well_walls":
-		var w_center := get_well_center(state)
-		var w_rad := get_well_radius(state)
-		var in_well := p.distance_to(w_center) <= w_rad
-		for w in level.get("walls", []):
-			var r: Rect2 = w["rect"]
-			if r.has_point(p):
-				var wtype: String = str(w["wall_type"])
-				if wtype == "solid":
-					return true
-				if wtype == "terracotta" and not in_well:
-					return true
-				if wtype == "indigo" and in_well:
-					return true
+	var walls: Array = level.get("walls", [])
+	if walls.is_empty():
+		return false
+	var w_checked := false
+	var w_center := Vector2.ZERO
+	var w_rad_sq := 0.0
+	for w in walls:
+		var r: Rect2 = w["rect"]
+		if r.has_point(p):
+			var wtype: String = str(w["wall_type"])
+			if wtype == "solid":
+				return true
+			if not w_checked:
+				w_center = get_well_center(state)
+				var wr := get_well_radius(state)
+				w_rad_sq = wr * wr
+				w_checked = true
+			var in_well := p.distance_squared_to(w_center) <= w_rad_sq
+			if wtype == "terracotta" and not in_well:
+				return true
+			if wtype == "indigo" and in_well:
+				return true
 	return false
 
 
@@ -203,15 +211,24 @@ static func _walkable_well_sky(level: Dictionary, state: Dictionary, p: Vector2)
 		if Rect2(432.0, 40.0, 96.0, 146.0).has_point(p):
 			return true
 
-	var w_center := get_well_center(state)
-	var w_rad := get_well_radius(state)
-	var in_well := p.distance_to(w_center) <= w_rad
-	for w in level.get("walls", []):
+	var walls: Array = level.get("walls", [])
+	if walls.is_empty():
+		return true
+	var w_checked := false
+	var w_center := Vector2.ZERO
+	var w_rad_sq := 0.0
+	for w in walls:
 		var r: Rect2 = w["rect"]
 		if r.has_point(p):
 			var wtype: String = str(w["wall_type"])
 			if wtype == "solid":
 				return false
+			if not w_checked:
+				w_center = get_well_center(state)
+				var wr := get_well_radius(state)
+				w_rad_sq = wr * wr
+				w_checked = true
+			var in_well := p.distance_squared_to(w_center) <= w_rad_sq
 			if wtype == "terracotta" and not in_well:
 				return false
 			if wtype == "indigo" and in_well:
