@@ -491,7 +491,7 @@ func update_state(lv: Dictionary, state: Dictionary, status_msg: String, frame_p
 		return
 	if not lv.is_empty():
 		_level = lv
-		var sig := "%d|%s|%s|%s" % [int(lv.get("id", 1)), str(lv.get("title", "")), str(lv.get("quote", "")), GameState.rule_hint_mode]
+		var sig := "%d|%s|%s|%s|%s" % [int(lv.get("id", 1)), str(lv.get("title", "")), str(lv.get("quote", "")), GameState.rule_hint_mode, GameState.locale]
 		if sig != _last_colophon_sig:
 			_last_colophon_sig = sig
 			_apply_colophon_content(lv)
@@ -589,11 +589,11 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 
 	if on_bridge and not _in_summit:
 		_set_extra_keycaps_visible(false)
-		_lbl_move_desc.text = "北行渡雲橋"
+		_lbl_move_desc.text = LocKit.tr_text("移動・北行渡雲橋")
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, true)
 	elif not _in_summit:
 		_set_extra_keycaps_visible(true)
-		_lbl_move_desc.text = "移動・北行渡雲橋" if cleared else "移動"
+		_lbl_move_desc.text = LocKit.tr_text("移動・北行渡雲橋" if cleared else "移動")
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, cleared)
 
 	var hold_txt := "空手"
@@ -620,11 +620,11 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 				_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 				UiStyleKit.apply_jade_keycap_style(_cap_space, true)
 			else:
-				_lbl_space_desc.text = "執起／安放"
+				_lbl_space_desc.text = LocKit.tr_text("執起／安放")
 				_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.INK)
 				UiStyleKit.apply_jade_keycap_style(_cap_space, false)
 	else:
-		_lbl_space_desc.text = "執起／安放"
+		_lbl_space_desc.text = LocKit.tr_text("執起／安放")
 		_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.INK)
 		UiStyleKit.apply_jade_keycap_style(_cap_space, false)
 

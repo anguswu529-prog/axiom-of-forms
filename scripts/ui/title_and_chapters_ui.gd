@@ -654,27 +654,36 @@ func _build_title_view() -> void:
 	_btn_continue.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_btn_continue.pressed.connect(func(): start_chapter_requested.emit(GameState.get_continue_chapter()))
 
-	var btn_chapters := UiStyleKit.make_button("章節地圖", 17, false, true)
+	var btn_chapters := UiStyleKit.make_button(LocKit.tr_text("境域選單"), 17, false, true)
 	btn_chapters.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_chapters.pressed.connect(show_chapters)
 
-	var btn_forge := UiStyleKit.make_button("文境造景", 17, false, true)
+	var btn_forge := UiStyleKit.make_button(LocKit.tr_text("文境工坊"), 17, false, true)
 	btn_forge.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_forge.pressed.connect(show_forge)
 
-	var btn_comp := UiStyleKit.make_button("典籍圖鑑", 17, false, true)
+	var btn_comp := UiStyleKit.make_button(LocKit.tr_text("手札典藏"), 17, false, true)
 	btn_comp.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_comp.pressed.connect(show_compendium)
 
-	var btn_set := UiStyleKit.make_button("遊戲設定", 17, false, true)
+	var btn_set := UiStyleKit.make_button(LocKit.tr_text("偏好設定"), 17, false, true)
 	btn_set.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_set.pressed.connect(show_settings)
 
-	var btn_quit := UiStyleKit.make_button("離開遊戲", 17, false, true)
+	var btn_quit := UiStyleKit.make_button(LocKit.tr_text("離開遊戲"), 17, false, true)
 	btn_quit.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_quit.pressed.connect(func(): quit_requested.emit())
 
 	_title_buttons = [_btn_continue, btn_chapters, btn_forge, btn_comp, btn_set, btn_quit]
+	if GameState.is_demo_build():
+		var btn_wish := UiStyleKit.make_button(LocKit.tr_text("前往 Steam 商店加入願望清單"), 15, true, true)
+		btn_wish.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn_wish.pressed.connect(func():
+			var sb := get_node_or_null("/root/SteamBridge")
+			if sb != null and sb.has_method("open_store_page"):
+				sb.call("open_store_page")
+		)
+		_title_buttons.insert(5, btn_wish)
 	for idx in range(_title_buttons.size()):
 		var b: Button = _title_buttons[idx]
 		var i_cap := idx
@@ -710,12 +719,22 @@ func _build_title_view() -> void:
 func _refresh_title_labels() -> void:
 	var cleared := GameState.get_cleared_count()
 	if cleared == 0:
-		_btn_continue.text = "開始旅程"
-	elif cleared < GameState.TOTAL_CHAPTERS:
-		var cid := clampi(GameState.get_continue_chapter(), 1, GameState.TOTAL_CHAPTERS)
-		_btn_continue.text = "繼續第%s境" % UiStyleKit.ZH_NUMS[cid - 1]
+		_btn_continue.text = LocKit.tr_text("啟程遊歷")
+	elif cleared < GameState.get_playable_max_chapter():
+		var cid := clampi(GameState.get_continue_chapter(), 1, GameState.get_playable_max_chapter())
+		_btn_continue.text = ("%s %d" % [LocKit.tr_text("續行遊歷"), cid]) if GameState.locale != "zh_TW" else ("繼續第%s境" % UiStyleKit.ZH_NUMS[cid - 1])
 	else:
-		_btn_continue.text = "重返初境"
+		_btn_continue.text = LocKit.tr_text("重遊雲海")
+	if _title_buttons.size() >= 6:
+		_title_buttons[1].text = LocKit.tr_text("境域選單")
+		_title_buttons[2].text = LocKit.tr_text("文境工坊")
+		_title_buttons[3].text = LocKit.tr_text("手札典藏")
+		_title_buttons[4].text = LocKit.tr_text("偏好設定")
+		if GameState.is_demo_build() and _title_buttons.size() >= 7:
+			_title_buttons[5].text = LocKit.tr_text("前往 Steam 商店加入願望清單")
+			_title_buttons[6].text = LocKit.tr_text("離開遊戲")
+		else:
+			_title_buttons[5].text = LocKit.tr_text("離開遊戲")
 
 
 func _build_unified_drawer() -> void:
@@ -1140,14 +1159,16 @@ func _rebuild_chapters() -> void:
 		info.add_theme_constant_override("separation", 2)
 		info.add_child(FontKit.make_label("%s・%s" % [lv["chapter_zh"], lv["source"]], int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
 		var t_lbl := Label.new()
-		t_lbl.text = str(lv["title"])
+		var loc_title := LocKit.get_chapter_text(cid, "title", str(lv["title"]))
+		t_lbl.text = loc_title + (" [Demo Locked]" if (GameState.is_demo_build() and cid > GameState.DEMO_MAX_CHAPTER) else "")
 		t_lbl.add_theme_font_override("font", FontKit.kai())
 		t_lbl.add_theme_font_size_override("font_size", int(round(18.0 * fs)))
 		t_lbl.add_theme_color_override("font_color", UiStyleKit.INK)
 		info.add_child(t_lbl)
 
 		var sec_badge := "◆ 殘頁已收" if secret_done else "◇ 尚藏殘頁"
-		var sub_txt := ("「%s」" % str(lv["quote"])) if GameState.rule_hint_mode == "quiet" else str(lv.get("rule_short", ""))
+		var loc_quote := LocKit.get_chapter_text(cid, "quote", str(lv["quote"]))
+		var sub_txt := ("「%s」" % loc_quote) if GameState.rule_hint_mode == "quiet" else str(lv.get("rule_short", ""))
 		var sub_col := UiStyleKit.INK_SUB
 		if cleared:
 			if GameState.show_par_challenge:
@@ -1665,6 +1686,23 @@ func _build_settings_page() -> void:
 	)
 
 	# 12. 重置存檔
+	var btn_export_pt := UiStyleKit.make_seal_chip("匯出盲測紀錄", false)
+	btn_export_pt.pressed.connect(func():
+		var pt := get_node_or_null("/root/PlaytestTelemetry")
+		if pt != null and pt.has_method("build_report_text"):
+			pt.call("save_report")
+			var txt := str(pt.call("build_report_text"))
+			if DisplayServer.get_name() != "headless":
+				DisplayServer.clipboard_set(txt)
+			if _lbl_reset_confirm != null:
+				_lbl_reset_confirm.text = "已儲存並複製盲測報表至剪貼簿（user://playtest_report.txt）。"
+				_lbl_reset_confirm.visible = true
+	)
+	var c_pt := _make_setting_card("離線盲測數據匯出", "一鍵複製各境通關耗時與提示使用紀錄至剪貼簿，方便回報試玩體驗（100% 離線）", [btn_export_pt])
+	sv.add_child(c_pt)
+	_settings_cards.append(c_pt)
+	_settings_actions.append(func(): btn_export_pt.emit_signal("pressed"))
+
 	_btn_reset_save = UiStyleKit.make_seal_chip("清除存檔", false)
 	_btn_reset_save.pressed.connect(_on_reset_pressed)
 	var c_reset := _make_setting_card("重置遊戲進度", "清除所有章節通關、殘頁與印鑑紀錄（二次確認，5 秒自動取消）", [_btn_reset_save])
@@ -1800,6 +1838,7 @@ func _refresh_settings_ui() -> void:
 		UiStyleKit.apply_seal_chip_state(_chip_loc_en, GameState.locale == "en")
 		UiStyleKit.apply_seal_chip_state(_chip_loc_ja, GameState.locale == "ja")
 		UiStyleKit.apply_seal_chip_state(_chip_loc_cn, GameState.locale == "zh_CN")
+	_refresh_title_labels()
 	UiStyleKit.apply_seal_chip_state(_chip_disp_win, GameState.display_mode == "windowed")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_border, GameState.display_mode == "borderless")
 	UiStyleKit.apply_seal_chip_state(_chip_disp_full, GameState.display_mode == "fullscreen")

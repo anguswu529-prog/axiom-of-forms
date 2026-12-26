@@ -158,22 +158,21 @@ static func get_level(chapter_id: int) -> Dictionary:
 	lv["rule_short"] = str(meta["rule_short"])
 	lv["hints"] = (meta["hints"] as Array).duplicate(true)
 	lv["secret_stele"] = (meta["stele"] as Dictionary).duplicate(true)
-	if cid in [11, 13, 16, 19, 20]:
+	if cid in [11, 13, 16, 20]:
 		lv["dual_law"] = "well_walls"
 		var w_list: Array = lv.get("walls", [])
 		if w_list.is_empty():
-			w_list.append({"rect": Rect2(320.0, 132.0, 320.0, 18.0), "wall_type": "indigo" if cid == 19 else "terracotta"})
+			w_list.append({"rect": Rect2(320.0, 132.0, 320.0, 18.0), "wall_type": "terracotta"})
 			lv["walls"] = w_list
-		if cid != 19:
-			var arts_a: Array = lv.get("artifacts", [])
-			var has_well := false
-			for aa in arts_a:
-				if str(aa.get("id", "")) == "well_orb":
-					has_well = true
-					break
-			if not has_well:
-				arts_a.append({"id": "well_orb", "name": "觀天玉樞", "shape": "well", "pos": Vector2(480.0, 438.0), "radius": 76.0})
-				lv["artifacts"] = arts_a
+		var arts_a: Array = lv.get("artifacts", [])
+		var has_well := false
+		for aa in arts_a:
+			if str(aa.get("id", "")) == "well_orb":
+				has_well = true
+				break
+		if not has_well:
+			arts_a.append({"id": "well_orb", "name": "觀天玉樞", "shape": "well", "pos": Vector2(480.0, 438.0), "radius": 76.0})
+			lv["artifacts"] = arts_a
 	elif cid == 15:
 		lv["dual_law"] = "mirror_leaf"
 	return lv
@@ -289,12 +288,12 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					"plates": [[312, 296], [648, 296]],
 				},
 			}
-		19: # 星海連躍（雙法耦合：星門 × 坐井青壁）
+		19: # 星海連躍 (wormhole_fold)
 			return {
 				"v": 1, "mode": "wormhole_fold", "title": "星海連躍", "quote": "", "author": "Official",
 				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [776, 280],
 				"floors": [[300, 418, 360, 90], [320, 232, 320, 92], [320, 48, 320, 102], [728, 240, 96, 82]],
-				"walls": [[320, 134, 320, 18, "i"]], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
+				"walls": [], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
 				"lanterns": [[360, 430], [600, 430], [360, 134], [600, 134]],
 				"trees": [[124, 456, "pine"], [830, 112, "pine"]],
 				"artifacts": [],
