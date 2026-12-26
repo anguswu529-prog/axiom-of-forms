@@ -1466,6 +1466,10 @@ func _draw() -> void:
 					var rt_l := clampf(rev_t, 0.0, 1.0)
 					var ease_r := rt_l * rt_l * (3.0 - 2.0 * rt_l)
 					var y_front := lerpf(b_max_y, clip_top, ease_r) if rev_t < 0.995 else (clip_top - 10.0)
+					if rev_t < 0.995:
+						var glow_a := sin(rt_l * PI) * 0.65
+						draw_circle(Vector2(480.0, y_front), 42.0, Color(pal_b["gold"].r, pal_b["gold"].g, pal_b["gold"].b, glow_a * 0.34))
+						draw_line(Vector2(432.0, y_front), Vector2(528.0, y_front), Color(1.0, 0.96, 0.80, glow_a * 0.90), 3.0, true)
 					for lp in br["lanterns"]:
 						var lp_v: Vector2 = lp
 						if lp_v.y >= y_front - 6.0:

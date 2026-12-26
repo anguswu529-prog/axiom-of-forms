@@ -180,7 +180,8 @@ func set_speedrun_display(active: bool, elapsed_ms: int) -> void:
 	var show_sr := active and GameState.speedrun_timer_enabled and not bool(_level.get("is_custom", false))
 	_lbl_speedrun.visible = show_sr
 	if show_sr:
-		_lbl_speedrun.text = "速通計時　%s" % ForgeSchema.format_time_ms(elapsed_ms)
+		var sr_lbl := "Speedrun " if GameState.locale == "en" else ("RTA " if GameState.locale == "ja" else "速通計時　")
+		_lbl_speedrun.text = "%s%s" % [sr_lbl, ForgeSchema.format_time_ms(elapsed_ms)]
 
 
 func set_epilogue_speedrun_ms(ms: int) -> void:
@@ -504,7 +505,12 @@ func update_state(lv: Dictionary, state: Dictionary, status_msg: String, frame_p
 		return
 	var acts := int(state.get("actions", 0))
 	var par_n := int(_level.get("par_actions", 8))
-	_lbl_actions.text = "步數 %d ／ 基準 %d" % [acts, par_n]
+	if GameState.locale == "en":
+		_lbl_actions.text = "Steps %d / Par %d" % [acts, par_n]
+	elif GameState.locale == "ja":
+		_lbl_actions.text = "手数 %d ／ 基準 %d" % [acts, par_n]
+	else:
+		_lbl_actions.text = "步數 %d ／ 基準 %d" % [acts, par_n]
 	_lbl_actions.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP if acts <= par_n else UiStyleKit.INK_SUB)
 	_sync_par_and_badge_visibility()
 	# 僅於明確錯誤阻擋或點撥提醒時短暫浮現提示（2.6 秒自動淡出），常態零囉嗦旁白！
@@ -1172,7 +1178,12 @@ func _refresh_hint_text() -> void:
 	_hint_body.text = "\n\n".join(parts)
 	_btn_more_hint.visible = show_n < hints.size()
 	if show_n < hints.size():
-		_btn_more_hint.text = "展開二階點撥" if show_n == 1 else "展開完整思路"
+		if GameState.locale == "en":
+			_btn_more_hint.text = "Show Stage 2 Hint" if show_n == 1 else "Show Full Solution"
+		elif GameState.locale == "ja":
+			_btn_more_hint.text = "第2ヒントを見る" if show_n == 1 else "完全解法を見る"
+		else:
+			_btn_more_hint.text = "展開二階點撥" if show_n == 1 else "展開完整思路"
 
 
 ## v13 無白幕全景雲頂結局儀式：徹底取消 84% 遮幕，讓 0.86x 全景雲頂藏經閣與十境金徽於中央無遮呈現！
