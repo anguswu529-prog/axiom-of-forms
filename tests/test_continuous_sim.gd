@@ -1408,6 +1408,10 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	var wpr_src := str(wpr_script.source_code)
 	if not _chk(wpr_src.find("\tif not cleared:\n\t\tmatch mode:") < 0, "WorldPromptResolver keeps contextual Space/Q prompts after clear"):
 		return false
+	if not _chk(wpr_src.find("wc_l.y < 380.0") < 0, "WorldPromptResolver well_sky Q prompt shows even when well_orb starts south"):
+		return false
+	if not _chk(wpr_src.find("if explicit_mode or q_uses == 0:") < 0, "WorldPromptResolver keeps law Q prompts visible after first Q use and after clear"):
+		return false
 	if not _chk(hud_src.find("if on_bridge and not _in_summit:") >= 0, "GameplayHUD keeps Space/Q keycaps inside cleared courtyard"):
 		return false
 
