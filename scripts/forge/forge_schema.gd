@@ -528,7 +528,16 @@ static func sanitize_blueprint(raw: Variant) -> Dictionary:
 					crw.append(wt)
 					(bp["walls"] as Array).append(crw)
 
+	var raw_ex_pre: Variant = src.get("extra", {})
+	var dl_pre := ""
+	if typeof(raw_ex_pre) == TYPE_DICTIONARY:
+		var dl_v: Variant = (raw_ex_pre as Dictionary).get("dual_law", "")
+		if typeof(dl_v) == TYPE_STRING and str(dl_v) in ["well_walls", "mirror_leaf"]:
+			dl_pre = str(dl_v)
+
 	var allowed_art_types: Array[String] = get_allowed_artifact_types(mode)
+	if dl_pre == "well_walls" and not ("well_orb" in allowed_art_types):
+		allowed_art_types.append("well_orb")
 	var seen_singletons: Dictionary = {}
 	var raw_arts: Variant = src.get("artifacts", [])
 	if typeof(raw_arts) == TYPE_ARRAY:
@@ -730,6 +739,8 @@ static func sanitize_blueprint(raw: Variant) -> Dictionary:
 			var sgb := _clean_rect_arr(ex_in.get("star_gate_blocker", []), 14.0, 14.0)
 			if not sgb.is_empty():
 				ex_out["star_gate_blocker"] = sgb
+	if dl_pre != "":
+		ex_out["dual_law"] = dl_pre
 	bp["extra"] = ex_out
 
 	# 雙重密碼學驗證：同時核對 SHA-256 幾何指紋（含樹木）與作者基準封印，杜絕竄改幾何或偽造 0 步成績！
@@ -843,6 +854,8 @@ static func compile_to_level(raw_bp: Dictionary) -> Dictionary:
 		}
 
 	var ex: Dictionary = bp["extra"]
+	if ex.has("dual_law"):
+		lv["dual_law"] = str(ex["dual_law"])
 	match mode:
 		"mirror_moon":
 			lv["water_rect"] = Rect2(58, 46, 844, 468)

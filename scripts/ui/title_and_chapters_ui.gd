@@ -891,7 +891,7 @@ func notify_forge_card_exported(res: Dictionary) -> void:
 func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 	var meta := {
 		"story": {"seal": "記", "head": "旅人手記", "sub": "PROLOGUE・風散的手札"},
-		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線三十境與裏十境宗師試煉（共 40 關）"},
+		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線三十境與宗師試煉十五選（共 45 關）"},
 		"compendium": {"seal": "典", "head": "典籍圖鑑", "sub": "COMPENDIUM・原典、殘頁典藏與十二印鑑"},
 		"forge": {"seal": "造", "head": "文境造景", "sub": "AXIOM FORGE・全十法自訂工坊與分享短碼"},
 		"settings": {"seal": "設", "head": "遊戲設定", "sub": "SETTINGS・顯示、雙軌音效與輔助偏好"},
@@ -1101,12 +1101,13 @@ func _rebuild_chapters() -> void:
 			_btn_chap_main.text = "主線三十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_main, _chapters_subtab == "main")
 	if _btn_chap_trials != null:
+		var trial_tot := ForgeLibrary.get_builtin_entries().size()
 		if GameState.locale == "en":
-			_btn_chap_trials.text = "10 Master Trials (%d/10)" % trial_cl
+			_btn_chap_trials.text = "%d Master Trials (%d/%d)" % [trial_tot, trial_cl, trial_tot]
 		elif GameState.locale == "ja":
-			_btn_chap_trials.text = "宗師試練十選（%d／10）" % trial_cl
+			_btn_chap_trials.text = "宗師試練（%d／%d）" % [trial_cl, trial_tot]
 		else:
-			_btn_chap_trials.text = "裏十境・宗師試煉（%d／10）" % trial_cl
+			_btn_chap_trials.text = "宗師試煉（%d／%d）" % [trial_cl, trial_tot]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_trials, _chapters_subtab == "trials")
 
 	if _chapters_subtab == "trials":

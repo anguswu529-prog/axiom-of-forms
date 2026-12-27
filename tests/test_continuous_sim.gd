@@ -27,7 +27,7 @@ func _initialize() -> void:
 	all_ok = _audit_commercial_systems_and_save_security() and all_ok
 
 	if all_ok:
-		print("\n=== AUDIT SUMMARY: ALL 40 LEVELS (30 MAIN + 10 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
+		print("\n=== AUDIT SUMMARY: ALL 45 LEVELS (30 MAIN + 15 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
 		quit(0)
 	else:
 		print("\n=== AUDIT SUMMARY: FAILED ===")
@@ -1038,9 +1038,9 @@ func _find_builtin_bp(builtins: Array[Dictionary], target_id: String) -> Diction
 
 
 func _audit_forge_security_and_all_10_trials() -> bool:
-	print("\n[Axiom Forge :: Security Codec & All 10 Upgraded Master Trials Suite]")
+	print("\n[Axiom Forge :: Security Codec & All 15 Master Trials Suite (incl. 5 Dual-Law Trials)]")
 	var builtins := ForgeLibrary.get_builtin_entries()
-	if not _chk(builtins.size() == 10, "10 builtin Master Trials"): return false
+	if not _chk(builtins.size() == 15, "15 builtin Master Trials"): return false
 
 	# 全 10 關 AXF1 往返編解碼＋防白走＋殘頁防白送
 	for b_entry in builtins:
@@ -1284,6 +1284,80 @@ func _audit_forge_security_and_all_10_trials() -> bool:
 	assert(SpatialRules.perform_secondary_action(lv_t10, st_t10)["ok"]) # 45° ＋ 橫鏡！
 	if not _chk(_walk_to(lv_t10, st_t10, Vector2(656, 108), 560) and bool(st_t10["cleared"]), "T10 cleared"): return false
 	print("  TRIAL_10_TWIN_MIRROR_GALLERY = PASS")
+
+	# 試煉拾壹（雙法宗師）：《規矩破壁》（方圓 × 坐井陶壁）
+	var lv_t11 := ForgeSchema.compile_to_level(builtins[10]["blueprint"] as Dictionary)
+	var st_t11 := SpatialRules.create_initial_state(lv_t11)
+	if not _chk(str(lv_t11.get("dual_law", "")) == "well_walls", "T11 dual_law=well_walls"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(408, 460)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 pick gui"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(336, 434)), "T11 walk SW"): return false
+	st_t11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 drop gui bridge 1"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 pick well_orb"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(336, 380)) and _walk_to(lv_t11, st_t11, Vector2(240, 290)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 drop well_orb west"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(326, 326)) and _walk_to(lv_t11, st_t11, Vector2(552, 460)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 pick ju"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(330, 380)) and _walk_to(lv_t11, st_t11, Vector2(326, 258)), "T11 carry ju west NE"): return false
+	st_t11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 drop ju bridge 2a"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(326, 326)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"] and str(st_t11["carrying_id"]) == "gui", "T11 reclaim gui"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(326, 224)), "T11 step ju with gui"): return false
+	st_t11["facing"] = Vector2(0.45, -0.89).normalized()
+	if not _chk(SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 drop gui bridge 2b"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(240, 290)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"] and str(st_t11["carrying_id"]) == "well_orb", "T11 pick well_orb west"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(326, 224)) and _walk_to(lv_t11, st_t11, Vector2(368, 160)) and _walk_to(lv_t11, st_t11, Vector2(380, 108)) and _walk_to(lv_t11, st_t11, Vector2(548, 108)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 cross terracotta"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(368, 122)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"] and str(st_t11["carrying_id"]) == "gui", "T11 pick gui north"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(534, 96)), "T11 carry gui goal"): return false
+	st_t11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"], "T11 place gui"): return false
+	if not _chk(_walk_to(lv_t11, st_t11, Vector2(362, 124)) and SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"] and str(st_t11["carrying_id"]) == "ju", "T11 pick ju north"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv_t11, st_t11)["ok"] and _walk_to(lv_t11, st_t11, Vector2(480, 108)), "T11 rotate ju 45°"): return false
+	st_t11["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t11, st_t11)["ok"] and _walk_to(lv_t11, st_t11, Vector2(480, 96)) and bool(st_t11["cleared"]), "T11 cleared"): return false
+	print("  TRIAL_11_DL_FANGYUAN_WELL = PASS")
+
+	# 試煉拾貳（雙法宗師）：《鏡月融垣》（鏡月 × 坐井陶壁）
+	var lv_t12 := ForgeSchema.compile_to_level(builtins[11]["blueprint"] as Dictionary)
+	var st_t12 := SpatialRules.create_initial_state(lv_t12)
+	if not _chk(str(lv_t12.get("dual_law", "")) == "well_walls", "T12 dual_law=well_walls"): return false
+	if not _chk(_walk_to(lv_t12, st_t12, Vector2(424, 434)) and SpatialRules.perform_primary_action(lv_t12, st_t12)["ok"], "T12 pick flower"): return false
+	if not _chk(_walk_to(lv_t12, st_t12, Vector2(480, 422)), "T12 align south lip"): return false
+	st_t12["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t12, st_t12)["ok"], "T12 drop flower"): return false
+	if not _chk(_walk_to(lv_t12, st_t12, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv_t12, st_t12)["ok"], "T12 pick well_orb"): return false
+	if not _chk(_walk_to(lv_t12, st_t12, Vector2(480, 280)) and _walk_to(lv_t12, st_t12, Vector2(480, 96)) and bool(st_t12["cleared"]), "T12 cleared"): return false
+	print("  TRIAL_12_DL_MIRROR_WELL = PASS")
+
+	# 試煉拾參（雙法宗師）：《鏡葉雙山》（一葉障目 × 鏡影遮山）
+	var lv_t13 := ForgeSchema.compile_to_level(builtins[12]["blueprint"] as Dictionary)
+	var st_t13 := SpatialRules.create_initial_state(lv_t13)
+	if not _chk(str(lv_t13.get("dual_law", "")) == "mirror_leaf", "T13 dual_law=mirror_leaf"): return false
+	if not _chk(_walk_to(lv_t13, st_t13, Vector2(420, 452)) and SpatialRules.perform_primary_action(lv_t13, st_t13)["ok"], "T13 pick leaf"): return false
+	if not _chk(_walk_to(lv_t13, st_t13, Vector2(480, 380)) and _walk_to(lv_t13, st_t13, Vector2(610, 276)) and SpatialRules.perform_primary_action(lv_t13, st_t13)["ok"], "T13 place leaf"): return false
+	if not _chk(_walk_to(lv_t13, st_t13, Vector2(480, 260)) and _walk_to(lv_t13, st_t13, Vector2(480, 96)) and bool(st_t13["cleared"]), "T13 cleared"): return false
+	print("  TRIAL_13_DL_LEAF_MIRROR = PASS")
+
+	# 試煉拾肆（雙法宗師）：《曲徑破陶》（曲徑 × 坐井陶壁）
+	var lv_t14 := ForgeSchema.compile_to_level(builtins[13]["blueprint"] as Dictionary)
+	var st_t14 := SpatialRules.create_initial_state(lv_t14)
+	if not _chk(str(lv_t14.get("dual_law", "")) == "well_walls", "T14 dual_law=well_walls"): return false
+	if not _chk(_walk_to(lv_t14, st_t14, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv_t14, st_t14)["ok"], "T14 pick well_orb"): return false
+	if not _chk(_walk_to(lv_t14, st_t14, Vector2(436, 426)) and _walk_to(lv_t14, st_t14, Vector2(430, 358)) and _walk_to(lv_t14, st_t14, Vector2(480, 284)), "T14 south curve"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv_t14, st_t14)["ok"] and _walk_to(lv_t14, st_t14, Vector2(510, 202)) and _walk_to(lv_t14, st_t14, Vector2(480, 96)) and bool(st_t14["cleared"]), "T14 cleared"): return false
+	print("  TRIAL_14_DL_CURVE_WELL = PASS")
+
+	# 試煉拾伍（雙法宗師）：《潮汐融壁》（水落石出 × 坐井陶壁）
+	var lv_t15 := ForgeSchema.compile_to_level(builtins[14]["blueprint"] as Dictionary)
+	var st_t15 := SpatialRules.create_initial_state(lv_t15)
+	if not _chk(str(lv_t15.get("dual_law", "")) == "well_walls", "T15 dual_law=well_walls"): return false
+	if not _chk(_walk_to(lv_t15, st_t15, Vector2(536, 456)) and SpatialRules.perform_primary_action(lv_t15, st_t15)["ok"], "T15 pick pier"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(480, 330)), "T15 low tide south"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(480, 226)), "T15 high tide raft"): return false
+	st_t15["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t15, st_t15)["ok"], "T15 drop pier"): return false
+	if not _chk(_walk_to(lv_t15, st_t15, Vector2(480, 330)) and SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(424, 456)) and SpatialRules.perform_primary_action(lv_t15, st_t15)["ok"], "T15 fetch well_orb"): return false
+	if not _chk(_walk_to(lv_t15, st_t15, Vector2(480, 330)) and SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(480, 206)), "T15 carry well_orb"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(480, 96)) and bool(st_t15["cleared"]), "T15 cleared"): return false
+	print("  TRIAL_15_DL_TIDE_WELL = PASS")
 	return true
 
 

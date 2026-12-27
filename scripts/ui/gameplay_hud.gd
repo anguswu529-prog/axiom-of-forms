@@ -334,6 +334,19 @@ func snap_hud_now(faded_immersion: bool = false) -> void:
 
 
 func _format_calligraphy_poem(raw_quote: String) -> String:
+	if GameState.locale == "en":
+		if raw_quote.length() <= 32:
+			return "\"%s\"" % raw_quote
+		var semi_en := raw_quote.find("; ")
+		if semi_en > 0 and semi_en < raw_quote.length() - 3:
+			return "\"%s;\n %s\"" % [raw_quote.substr(0, semi_en), raw_quote.substr(semi_en + 2)]
+		var comma_en := raw_quote.find(", ")
+		if comma_en > 10 and comma_en < raw_quote.length() - 4:
+			return "\"%s,\n %s\"" % [raw_quote.substr(0, comma_en), raw_quote.substr(comma_en + 2)]
+		var sp_en := raw_quote.find(" ", int(raw_quote.length() * 0.48))
+		if sp_en > 0:
+			return "\"%s\n %s\"" % [raw_quote.substr(0, sp_en), raw_quote.substr(sp_en + 1)]
+		return "\"%s\"" % raw_quote
 	if raw_quote.length() <= 17:
 		return "「%s」" % raw_quote
 	var semi := raw_quote.find("；")
