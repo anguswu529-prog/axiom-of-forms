@@ -1518,7 +1518,7 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 		if not _chk(LocKit.tr_text("執起") != "" and LocKit.get_chapter_text(20, "title", "萬象歸一・極境") != "", "v200 LocKit locale=%s" % loc_code):
 			return false
 	LocKit.set_locale("zh_TW")
-	if not _chk(GameState.TOTAL_CHAPTERS == 20 and GameState.DEMO_MAX_CHAPTER == 4, "v200 20 main chapters + 4-chapter demo slice"):
+	if not _chk(GameState.TOTAL_CHAPTERS == 30 and GameState.DEMO_MAX_CHAPTER == 4, "v230 30 main chapters + 4-chapter demo slice"):
 		return false
 	if not _chk(FileAccess.file_exists("res://LICENSE_THIRD_PARTY.txt"), "v200 LICENSE_THIRD_PARTY.txt present"):
 		return false
@@ -1718,7 +1718,7 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 	var all_modes_l: Array[String] = ["fang_yuan", "well_sky", "mirror_moon", "yin_yang", "leaf_blind", "winding_path", "tide_stones", "split_unite", "wormhole_fold", "grand_synthesis"]
 	for loc_all in ["en", "ja", "zh_CN"]:
 		LocKit.set_locale(loc_all)
-		for cid_l in range(1, 21):
+		for cid_l in range(1, GameState.TOTAL_CHAPTERS + 1):
 			if not _chk(LocKit.get_chapter_text(cid_l, "title", "") != "" and LocKit.get_chapter_text(cid_l, "quote", "") != "", "v221 i18n %s Ch%d" % [loc_all, cid_l]):
 				return false
 		for adef_l in GameState.ACHIEVEMENT_DEFS:
@@ -1750,7 +1750,7 @@ func _audit_v18_26_fixes_and_hardcore_rules() -> bool:
 				return false
 	for loc_lore in ["en", "ja", "zh_CN"]:
 		LocKit.set_locale(loc_lore)
-		for cid_st in range(1, 21):
+		for cid_st in range(1, GameState.TOTAL_CHAPTERS + 1):
 			var st_t := LocLore.get_stele_title(cid_st, "")
 			var st_l := LocLore.get_stele_line(cid_st, "")
 			if not _chk(st_t != "" and st_l != "", "v225 LocLore stele %s Ch%d" % [loc_lore, cid_st]):
@@ -2017,9 +2017,9 @@ func _audit_commercial_systems_and_save_security() -> bool:
 	# 1. GameState hostile save payload sanitization
 	var hostile_comp := {
 		"1": {"best_actions": 12, "cleared_at": "2026-12-27 00:00"},
-		"20": {"best_actions": 9999999, "cleared_at": "X".repeat(120)},
+		"30": {"best_actions": 9999999, "cleared_at": "X".repeat(120)},
 		"0": {"best_actions": 5},
-		"21": {"best_actions": 5},
+		"31": {"best_actions": 5},
 		"3": {"best_actions": -10},
 		"4": {"best_actions": NAN},
 		"5": "not_a_dict",
@@ -2027,12 +2027,12 @@ func _audit_commercial_systems_and_save_security() -> bool:
 	}
 	var gs_script := load("res://autoload/game_state.gd") as GDScript
 	var clean_comp: Dictionary = gs_script.call("sanitize_completed_dict", hostile_comp)
-	if not _chk(clean_comp.size() == 2 and clean_comp.has("1") and clean_comp.has("20"), "Save sanitize_completed_dict whitelist", str(clean_comp.keys())):
+	if not _chk(clean_comp.size() == 2 and clean_comp.has("1") and clean_comp.has("30"), "Save sanitize_completed_dict whitelist", str(clean_comp.keys())):
 		return false
-	if not _chk(int((clean_comp["20"] as Dictionary)["best_actions"]) == 99999 and str((clean_comp["20"] as Dictionary)["cleared_at"]).length() == 32, "Save sanitize_completed_dict clamp"):
+	if not _chk(int((clean_comp["30"] as Dictionary)["best_actions"]) == 99999 and str((clean_comp["30"] as Dictionary)["cleared_at"]).length() == 32, "Save sanitize_completed_dict clamp"):
 		return false
-	var clean_sec: Dictionary = gs_script.call("sanitize_secrets_dict", {"1": true, "20": true, "21": true, "2": false, "3": "yes"})
-	if not _chk(clean_sec.size() == 2 and clean_sec.has("1") and clean_sec.has("20"), "Save sanitize_secrets_dict whitelist"):
+	var clean_sec: Dictionary = gs_script.call("sanitize_secrets_dict", {"1": true, "30": true, "31": true, "2": false, "3": "yes"})
+	if not _chk(clean_sec.size() == 2 and clean_sec.has("1") and clean_sec.has("30"), "Save sanitize_secrets_dict whitelist"):
 		return false
 	var clean_ach: Dictionary = gs_script.call("sanitize_achievements_dict", {"first_step": true, "fake_ach": true, "all_secrets": "yes"})
 	if not _chk(clean_ach.size() == 1 and clean_ach.has("first_step"), "Save sanitize_achievements_dict whitelist"):

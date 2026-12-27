@@ -496,7 +496,7 @@ func _on_chapter_cleared_seamless(lv: Dictionary, actions: int) -> void:
 		hud.show_seamless_banner(
 			"試",
 			LocKit.tr_text("試玩版終點・感謝遊玩"),
-			LocKit.tr_text("免費試玩版包含前四境主線。完整版收錄主線二十境（含十道雙法複合境）、十法宗師試煉、自造工坊與 Steam 工作坊！"),
+			LocKit.tr_text("免費試玩版包含前四境主線。完整版收錄主線三十境（含雙法複合與天機進階境）、十法宗師試煉、自造工坊與 Steam 工作坊！"),
 			8.0
 		)
 		hud.update_state(lv, world.get_active_state(), "")

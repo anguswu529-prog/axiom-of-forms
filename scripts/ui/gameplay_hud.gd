@@ -940,10 +940,10 @@ func _build_floating_hud() -> void:
 	_ascension_axis.anchor_right = 1.0
 	_ascension_axis.anchor_top = 0.5
 	_ascension_axis.anchor_bottom = 0.5
-	_ascension_axis.offset_left = -58
+	_ascension_axis.offset_left = -76
 	_ascension_axis.offset_right = -12
-	_ascension_axis.offset_top = -132
-	_ascension_axis.offset_bottom = 132
+	_ascension_axis.offset_top = -200
+	_ascension_axis.offset_bottom = 200
 	_ascension_axis.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_chrome.add_child(_ascension_axis)
 

@@ -891,7 +891,7 @@ func notify_forge_card_exported(res: Dictionary) -> void:
 func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 	var meta := {
 		"story": {"seal": "記", "head": "旅人手記", "sub": "PROLOGUE・風散的手札"},
-		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線二十境與裏十境宗師試煉（共 30 關）"},
+		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線三十境與裏十境宗師試煉（共 40 關）"},
 		"compendium": {"seal": "典", "head": "典籍圖鑑", "sub": "COMPENDIUM・原典、殘頁典藏與十二印鑑"},
 		"forge": {"seal": "造", "head": "文境造景", "sub": "AXIOM FORGE・全十法自訂工坊與分享短碼"},
 		"settings": {"seal": "設", "head": "遊戲設定", "sub": "SETTINGS・顯示、雙軌音效與輔助偏好"},
@@ -1094,11 +1094,11 @@ func _rebuild_chapters() -> void:
 	var trial_cl := ForgeLibrary.get_official_cleared_count()
 	if _btn_chap_main != null:
 		if GameState.locale == "en":
-			_btn_chap_main.text = "Main 20 Realms (%d/%d)" % [main_cl, GameState.TOTAL_CHAPTERS]
+			_btn_chap_main.text = "Main %d Realms (%d/%d)" % [GameState.TOTAL_CHAPTERS, main_cl, GameState.TOTAL_CHAPTERS]
 		elif GameState.locale == "ja":
-			_btn_chap_main.text = "本編二十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
+			_btn_chap_main.text = "本編三十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		else:
-			_btn_chap_main.text = "主線二十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
+			_btn_chap_main.text = "主線三十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_main, _chapters_subtab == "main")
 	if _btn_chap_trials != null:
 		if GameState.locale == "en":

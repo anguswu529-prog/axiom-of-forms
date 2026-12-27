@@ -149,6 +149,16 @@ const _STELE_EN: Dictionary = {
 	18: {"title": "Page XVIII · Unison", "line": "Only when your true self and mirrored echo move in cadence does the gate yield."},
 	19: {"title": "Page XIX · Astral Ford", "line": "No sea of stars is too wide once you find the right angle of departure."},
 	20: {"title": "Page XX · Apex of Forms", "line": "Having walked all twenty realms, you see every law springs from one quiet source."},
+	21: {"title": "Page XXI · Layered Square", "line": "Stack rule upon rule and a staircase appears where no road stood."},
+	22: {"title": "Page XXII · Three Gates", "line": "Narrow your gaze to pass the near wall; widen it to break the far one."},
+	23: {"title": "Page XXIII · Twin Reflection", "line": "A reflection looks fleeting until your foot proves it solid."},
+	24: {"title": "Page XXIV · Offset Pivots", "line": "Being and void hold no fixed border; one turn opens the hall."},
+	25: {"title": "Page XXV · Twin Leaf Shadows", "line": "A single leaf mirrored in mind can veil two distant peaks."},
+	26: {"title": "Page XXVI · Winding Waters", "line": "Water bends around stone; a wise traveler bends before force."},
+	27: {"title": "Page XXVII · Double Crossing", "line": "Follow the tide for ease; cross against it to know your craft."},
+	28: {"title": "Page XXVIII · Hidden Sluice", "line": "Divided by stone yet moving as one, two echoes unlock the sky."},
+	29: {"title": "Page XXIX · Astral Gleam", "line": "Star wards only halt those who refuse to turn their gaze."},
+	30: {"title": "Page XXX · Grand Void", "line": "Thirty realms behind you, the summit pavilion shines forever."},
 }
 
 const _STELE_JA: Dictionary = {
@@ -172,6 +182,16 @@ const _STELE_JA: Dictionary = {
 	18: {"title": "続境《同心》", "line": "真の自分と鏡の影、歩調が揃って初めて門は開かれる。"},
 	19: {"title": "続境《星津》", "line": "どれほど遠い星海も、正しい角度を見つければ一歩の距離。"},
 	20: {"title": "終境《帰一》", "line": "二十境の山河を歩み尽くし、万法がひとつの源に帰すると知る。"},
+	21: {"title": "天機《畳矩》", "line": "規矩を重ねれば、道なき場所にも天階が現れる。"},
+	22: {"title": "天機《三関》", "line": "視界を絞れば近き檻を越え、広げれば遠き壁を破る。"},
+	23: {"title": "天機《重映》", "line": "鏡の影は儚く見えても、踏みしめれば確かな道となる。"},
+	24: {"title": "天機《錯枢》", "line": "有無に定まった境はない。一念の反転が道を開く。"},
+	25: {"title": "天機《双影》", "line": "一片の葉も心鏡に映せば、重なる峰を覆い尽くす。"},
+	26: {"title": "天機《曲水》", "line": "水は石に逢えば曲がり、人は障りに逢えば想いを巡らす。"},
+	27: {"title": "天機《双渡》", "line": "潮に従えば軽やかに、潮に逆らえば己の技を知る。"},
+	28: {"title": "天機《玄閘》", "line": "壁を隔てても歩調が揃えば、それこそが破局の鍵。"},
+	29: {"title": "天機《星曜》", "line": "星障は直進しか知らぬ者を阻み、転じる目を持つ者を阻まない。"},
+	30: {"title": "大終《太虚》", "line": "三十境の風雨を越え、雲頂の書閣は永遠に灯り続ける。"},
 }
 
 const _STELE_CN: Dictionary = {
@@ -195,4 +215,14 @@ const _STELE_CN: Dictionary = {
 	18: {"title": "续境《同心》", "line": "真正的自己与镜中倒影，步调一致方能破门。"},
 	19: {"title": "续境《星津》", "line": "再遥远的星海，只要找对角度便是一步之遥。"},
 	20: {"title": "终境《归一》", "line": "二十境山河走尽，方知万法原本同源。"},
+	21: {"title": "天机《叠矩》", "line": "规矩层层相叠，方能在无路之处筑出天阶。"},
+	22: {"title": "天机《三关》", "line": "收眼界能过近槛，放眼界能破远墙。"},
+	23: {"title": "天机《重映》", "line": "镜中影像看似虚幻，踏实之后便是通途。"},
+	24: {"title": "天机《错枢》", "line": "有无本无定界，一念翻转便是豁然开朗。"},
+	25: {"title": "天机《双影》", "line": "一叶之微，映于心镜便足以覆盖重峦。"},
+	26: {"title": "天机《曲水》", "line": "水逢石而转，人遇碍而思变。"},
+	27: {"title": "天机《双渡》", "line": "顺潮者省力，逆潮者见心。"},
+	28: {"title": "天机《玄闸》", "line": "隔墙相望却步调如一，便是破局之钥。"},
+	29: {"title": "天机《星曜》", "line": "星障只挡盲目直行之人，不挡懂得转身之眼。"},
+	30: {"title": "大终《太虚》", "line": "三十境风雨走尽，云顶书阁自此为你常明。"},
 }
