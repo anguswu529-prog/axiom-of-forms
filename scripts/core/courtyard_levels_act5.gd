@@ -109,7 +109,7 @@ const ACT5_META: Dictionary = {
 			"【關鍵機制點撥】觸發東星樞解除北星閘後，面北投環直躍北壇。",
 			"【完整思路】1. 於南島西側定陽投月登中島。2. 觸發東星樞解星閘，重投月環折躍北壇。"
 		],
-		"stele": {"pos": Vector2(184, 280), "title": "乾坤《星穹》", "line": "仰望星穹，萬里之遙不過一環之間。"},
+		"stele": {"pos": Vector2(768, 248), "title": "乾坤《星穹》", "line": "仰望星穹，萬里之遙不過一環之間。"},
 	},
 	50: {
 		"zh": "第伍拾境", "seal": "極", "title": "文境乾坤・大宗師",
@@ -184,7 +184,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"artifacts": [["gui", 552, 460], ["ju", 408, 460], ["well_orb", 480, 438]],
 				"extra": {"dual_law": "well_walls"},
 			}
-		42: # 乾坤三壁（well_sky：東起點＋三道交錯陶青壁＋東北殘頁）
+		42: # 乾坤三壁（well_sky：東起點＋南陶中青北陶三重氣閘＋東北秘室縱向青壁反轉謎題）
 			return {
 				"v": 1, "mode": "well_sky", "title": "乾坤三壁", "quote": "", "author": "Official",
 				"theme_cid": 2, "start": [600, 468], "goal": [480, 96], "secret": [776, 112],
@@ -193,6 +193,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					[128, 340, 704, 18, "t"],
 					[128, 204, 704, 18, "i"],
 					[128, 158, 704, 18, "t"],
+					[682, 48, 18, 110, "i"],
 				],
 				"pillars": [[260, 444, 22, 22], [678, 444, 22, 22]],
 				"lanterns": [[380, 448], [580, 448], [380, 118], [580, 118]],
@@ -225,19 +226,19 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					"thresholds": [[336, 384, 96, 62], [528, 250, 96, 50]],
 				},
 			}
-		45: # 乾坤鏡葉（一葉障目 × 鏡影遮山）
+		45: # 乾坤鏡葉（一葉障目 × 鏡影遮山：東進西出反錯位雙金陽橋＋中岩雙重遮障）
 			return {
 				"v": 1, "mode": "leaf_blind", "title": "乾坤鏡葉", "quote": "", "author": "Official",
 				"theme_cid": 5, "start": [480, 468], "goal": [480, 96], "secret": [188, 282],
-				"floors": [[280, 422, 400, 86], [280, 48, 400, 282], [140, 244, 144, 86]],
+				"floors": [[280, 422, 400, 86], [280, 224, 400, 106], [280, 48, 400, 100], [140, 244, 144, 86]],
 				"walls": [], "pillars": [[296, 476, 22, 22], [642, 476, 22, 22]],
 				"lanterns": [[360, 434], [600, 434], [360, 134], [600, 134]],
 				"trees": [[122, 444, "plum"], [834, 444, "pine"]],
 				"artifacts": [["leaf", 540, 452]],
 				"extra": {
 					"dual_law": "mirror_leaf",
-					"sun_bridges": [[416, 322, 128, 108]],
-					"mountain_walls": [[280, 178, 400, 26], [244, 242, 24, 90]],
+					"sun_bridges": [[476, 322, 128, 108], [356, 140, 128, 92]],
+					"mountain_walls": [[280, 246, 400, 24], [244, 242, 24, 90]],
 				},
 			}
 		46: # 乾坤曲水（曲徑 × 坐井陶壁）
@@ -285,19 +286,19 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					"plates": [[312, 286], [648, 286]],
 				},
 			}
-		49: # 乾坤星海（wormhole_fold：東星障＋東星樞＋西孤嶼殘頁）
+		49: # 乾坤星海（wormhole_fold：東進西出反 Z 字雙星島三躍＋西島星樞解北閘）
 			return {
 				"v": 1, "mode": "wormhole_fold", "title": "乾坤星海", "quote": "", "author": "Official",
-				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [184, 280],
-				"floors": [[300, 418, 360, 90], [320, 232, 320, 92], [320, 48, 320, 102], [136, 240, 96, 82]],
+				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [768, 248],
+				"floors": [[300, 418, 360, 90], [570, 232, 230, 92], [160, 232, 230, 92], [320, 48, 320, 102]],
 				"walls": [], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
 				"lanterns": [[360, 430], [600, 430], [360, 134], [600, 134]],
 				"trees": [[124, 456, "pine"], [830, 112, "pine"]],
 				"artifacts": [],
 				"extra": {
-					"portal_blockers": [[528, 360, 120, 18]],
-					"star_switch": [584, 278],
-					"star_gate_blocker": [280, 180, 400, 18],
+					"portal_blockers": [[272, 360, 160, 18]],
+					"star_switch": [254, 278],
+					"star_gate_blocker": [240, 176, 480, 18],
 				},
 			}
 		_: # 50: 文境乾坤・大宗師（grand_synthesis）
