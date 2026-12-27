@@ -8,6 +8,21 @@ const SUMMIT_GOAL_POS := Vector2(480.0, -37662.0)
 
 static var _sky_palettes_cache: Dictionary = {}
 static var _bridges_cache: Array[Dictionary] = []
+static var _levels_cache: Dictionary = {}
+static var _all_levels_cache: Array[Dictionary] = []
+
+
+static func _freeze_deep(v: Variant) -> void:
+	if typeof(v) == TYPE_DICTIONARY:
+		var d: Dictionary = v
+		for k in d.keys():
+			_freeze_deep(d[k])
+		d.make_read_only()
+	elif typeof(v) == TYPE_ARRAY:
+		var a: Array = v
+		for item in a:
+			_freeze_deep(item)
+		a.make_read_only()
 
 
 static func get_chapter_base_y(chapter_id: int) -> float:
@@ -15,35 +30,52 @@ static func get_chapter_base_y(chapter_id: int) -> float:
 
 
 static func get_all_levels() -> Array[Dictionary]:
+	if not _all_levels_cache.is_empty():
+		return _all_levels_cache
 	var out: Array[Dictionary] = []
 	for cid in range(1, GameState.TOTAL_CHAPTERS + 1):
 		out.append(get_level(cid))
-	return out
+	out.make_read_only()
+	_all_levels_cache = out
+	return _all_levels_cache
 
 
-## 按需單章建構（供 ChapterStreamer 三章滑動串流使用，絕不一次性建構全十境幾何資料）
+## 按需單章建構並深度唯讀冷凍快取（O(1) 零配置回傳，消除每呼叫 duplicate(true) 堆記憶體風暴）
 static func get_level(chapter_id: int) -> Dictionary:
-	match chapter_id:
+	var cid := clampi(chapter_id, 1, GameState.TOTAL_CHAPTERS)
+	if _levels_cache.has(cid):
+		return _levels_cache[cid] as Dictionary
+	var lv: Dictionary
+	match cid:
 		1:
-			return _build_ch1()
+			lv = _build_ch1()
 		2:
-			return _build_ch2()
+			lv = _build_ch2()
 		3:
-			return _build_ch3()
+			lv = _build_ch3()
 		4:
-			return _build_ch4()
+			lv = _build_ch4()
 		5, 6, 7, 8, 9, 10:
-			return CourtyardLevelsExt.get_level(chapter_id)
+			lv = CourtyardLevelsExt.get_level(cid)
 		11, 12, 13, 14, 15, 16, 17, 18, 19, 20:
-			return CourtyardLevelsAct2.get_level(chapter_id)
+			lv = CourtyardLevelsAct2.get_level(cid)
 		21, 22, 23, 24, 25, 26, 27, 28, 29, 30:
-			return CourtyardLevelsAct3.get_level(chapter_id)
+			lv = CourtyardLevelsAct3.get_level(cid)
 		31, 32, 33, 34, 35, 36, 37, 38, 39, 40:
-			return CourtyardLevelsAct4.get_level(chapter_id)
+			lv = CourtyardLevelsAct4.get_level(cid)
 		41, 42, 43, 44, 45, 46, 47, 48, 49, 50:
-			return CourtyardLevelsAct5.get_level(chapter_id)
+			lv = CourtyardLevelsAct5.get_level(cid)
 		_:
-			return _build_ch1()
+			lv = _build_ch1()
+	lv["mode_id"] = SpatialRules.mode_to_id(str(lv.get("mode", "")))
+	var sfl: Array[Rect2] = []
+	for fl in lv.get("floors", []):
+		sfl.append(fl as Rect2)
+	sfl.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.end.y < b.end.y)
+	lv["_sorted_floors"] = sfl
+	_freeze_deep(lv)
+	_levels_cache[cid] = lv
+	return lv
 
 
 ## 極輕量天幕四色查表（靜態深層唯讀快取，零每幀配置，供跨十章天光平滑混合而不強迫常駐離境章節）

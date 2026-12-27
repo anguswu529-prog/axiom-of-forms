@@ -2204,7 +2204,7 @@ func _audit_commercial_systems_and_save_security() -> bool:
 	if not _chk(typeof(ws_res) == TYPE_DICTIONARY and not bool((ws_res as Dictionary).get("ok", true)), "SteamBridge offline fallback safe"):
 		return false
 
-	# 3. SoundScape 4-mood dynamic pentatonic progression & 10-law SFX routing
+	# 3. SoundScape 6-mood per-Act dynamic pentatonic progression & 10-law SFX routing
 	var sc_script := load("res://autoload/sound_scape.gd") as GDScript
 	var sc_node: Node = sc_script.new()
 	sc_node.call("set_realm_mood", 1)
@@ -2213,10 +2213,14 @@ func _audit_commercial_systems_and_save_security() -> bool:
 	var m8: String = str(sc_node.get("_mood_key"))
 	sc_node.call("set_realm_mood", 14)
 	var m14: String = str(sc_node.get("_mood_key"))
-	sc_node.call("set_realm_mood", 20)
-	var m20: String = str(sc_node.get("_mood_key"))
+	sc_node.call("set_realm_mood", 24)
+	var m24: String = str(sc_node.get("_mood_key"))
+	sc_node.call("set_realm_mood", 35)
+	var m35: String = str(sc_node.get("_mood_key"))
+	sc_node.call("set_realm_mood", 50)
+	var m50: String = str(sc_node.get("_mood_key"))
 	sc_node.free()
-	if not _chk(m1 == "dawn" and m8 == "twilight" and m14 == "act2" and m20 == "celestial", "SoundScape 4-mood progression", "%s/%s/%s/%s" % [m1, m8, m14, m20]):
+	if not _chk(m1 == "dawn" and m8 == "twilight" and m14 == "act2" and m24 == "act3_mist" and m35 == "act4_void" and m50 == "celestial", "SoundScape 6-mood per-Act progression", "%s/%s/%s/%s/%s/%s" % [m1, m8, m14, m24, m35, m50]):
 		return false
 
 	# 4. LocLore.tr_status_msg() zero-CJK-leakage in English across all major status messages

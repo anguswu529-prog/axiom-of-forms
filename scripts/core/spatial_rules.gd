@@ -7,6 +7,34 @@ const PLAYER_R := 11.0
 const REACH_RADIUS := 152.0
 const MIRROR_CENTER := Vector2(480.0, 280.0)
 const BODY_R := 8.58 # PLAYER_R * 0.78
+
+enum ModeId {
+	UNKNOWN = 0,
+	FANG_YUAN = 1,
+	WELL_SKY = 2,
+	MIRROR_MOON = 3,
+	YIN_YANG = 4,
+	LEAF_BLIND = 5,
+	WINDING_PATH = 6,
+	TIDE_STONES = 7,
+	SPLIT_UNITE = 8,
+	WORMHOLE_FOLD = 9,
+	GRAND_SYNTHESIS = 10,
+}
+
+static func mode_to_id(mode: String) -> int:
+	match mode:
+		"fang_yuan": return ModeId.FANG_YUAN
+		"well_sky": return ModeId.WELL_SKY
+		"mirror_moon": return ModeId.MIRROR_MOON
+		"yin_yang": return ModeId.YIN_YANG
+		"leaf_blind": return ModeId.LEAF_BLIND
+		"winding_path": return ModeId.WINDING_PATH
+		"tide_stones": return ModeId.TIDE_STONES
+		"split_unite": return ModeId.SPLIT_UNITE
+		"wormhole_fold": return ModeId.WORMHOLE_FOLD
+		"grand_synthesis": return ModeId.GRAND_SYNTHESIS
+		_: return ModeId.UNKNOWN
 const BODY_OFFSETS: Array[Vector2] = [
 	Vector2(0.0, 0.0),
 	Vector2(8.58, 0.0),
@@ -132,18 +160,20 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 		if p.distance_squared_to(tpos) <= 49.0:
 			return false
 
-	var mode: String = str(level["mode"])
+	var mid: int = int(level.get("mode_id", -1))
+	if mid < 0:
+		mid = mode_to_id(str(level["mode"]))
 	var ok := false
-	match mode:
-		"fang_yuan":
+	match mid:
+		ModeId.FANG_YUAN:
 			ok = _walkable_fang_yuan(level, state, p, ignore_artifact_id)
-		"well_sky":
+		ModeId.WELL_SKY:
 			ok = _walkable_well_sky(level, state, p)
-		"mirror_moon":
+		ModeId.MIRROR_MOON:
 			ok = _walkable_mirror_moon(level, state, p, ignore_artifact_id)
-		"yin_yang":
+		ModeId.YIN_YANG:
 			ok = _walkable_yin_yang(level, state, p, ignore_artifact_id)
-		"leaf_blind", "winding_path", "tide_stones", "split_unite", "wormhole_fold", "grand_synthesis":
+		ModeId.LEAF_BLIND, ModeId.WINDING_PATH, ModeId.TIDE_STONES, ModeId.SPLIT_UNITE, ModeId.WORMHOLE_FOLD, ModeId.GRAND_SYNTHESIS:
 			ok = SpatialRulesExt.is_point_walkable_ext(level, state, p, ignore_artifact_id)
 		_:
 			ok = point_in_any_rect(p, level.get("floors", []))
@@ -257,8 +287,7 @@ static func _walkable_mirror_moon(level: Dictionary, state: Dictionary, p: Vecto
 			continue
 		var hs := float(a.get("half_size", 62.0))
 		var c: Vector2 = a["pos"]
-		var rect := Rect2(c - Vector2(hs, hs), Vector2(hs * 2.0, hs * 2.0))
-		if rect.has_point(p) or rect.has_point(rp):
+		if (absf(p.x - c.x) <= hs and absf(p.y - c.y) <= hs) or (absf(rp.x - c.x) <= hs and absf(rp.y - c.y) <= hs):
 			return true
 	return false
 
@@ -292,23 +321,24 @@ static func is_body_valid(level: Dictionary, state: Dictionary, pos: Vector2, ig
 	return true
 
 
-## 無縫全域世界單點通行判定（O(1) 串流最佳化：僅掃描目前常駐視窗 [前, 現, 後] 至多三境與相鄰雲橋！）
+## 無縫全域世界單點通行判定（真 O(1) 串流最佳化：僅檢查常駐視窗至多 3 境與其直接相接雲橋，徹底消除每點 100 次全橋掃描！）
 static func is_global_point_walkable(resident_levels: Array[Dictionary], wstate: Dictionary, gp: Vector2) -> bool:
 	var chapters: Dictionary = wstate["chapters"]
 	var cleared_map: Dictionary = wstate.get("cleared_map", {})
+	var bridges := CourtyardLevels.get_seamless_bridges()
+	var br_count := bridges.size()
 
-	# 0. 全域牌坊雙側石柱基座防穿模（確保行者由門洞中央進出，絕不穿入牌坊柱體）
-	for br in CourtyardLevels.get_seamless_bridges():
-		var fid_a: int = int(br["from_chapter"])
-		if not chapters.has(fid_a):
-			continue
-		var ap: Vector2 = br["arch_pos"]
-		var col_l := Rect2(ap.x - 56.0, ap.y - 6.0, 14.0, 14.0)
-		var col_r := Rect2(ap.x + 42.0, ap.y - 6.0, 14.0, 14.0)
-		if col_l.has_point(gp) or col_r.has_point(gp):
-			return false
+	# 0. 僅檢查常駐章節對應之牌坊石柱基座（O(3) 取代 O(50)）
+	for lv_p in resident_levels:
+		var cid_p: int = int(lv_p["id"])
+		var bidx_p := cid_p - 1
+		if bidx_p >= 0 and bidx_p < br_count:
+			var ap: Vector2 = bridges[bidx_p]["arch_pos"]
+			if gp.y >= ap.y - 6.0 and gp.y <= ap.y + 8.0:
+				if (gp.x >= ap.x - 56.0 and gp.x <= ap.x - 42.0) or (gp.x >= ap.x + 42.0 and gp.x <= ap.x + 56.0):
+					return false
 
-	# 1. 僅檢查視窗內已常駐之境域（至多 3 境，未來擴充至百章仍為常數時間 O(1)）
+	# 1. 僅檢查視窗內已常駐之境域（至多 3 境）
 	for lv in resident_levels:
 		var cid: int = int(lv["id"])
 		if not chapters.has(cid):
@@ -319,23 +349,22 @@ static func is_global_point_walkable(resident_levels: Array[Dictionary], wstate:
 			if is_point_walkable(lv, chapters[cid], lp):
 				return true
 
-	# 2. 檢查與目前常駐章節相接且已解鎖之連境雲橋（兩側內縮 9px 避開石欄干與燈籠，轉角暢通零穿模！）
+	# 2. 僅檢查與常駐章節直接相接之雲橋（cid - 1 與 cid - 2，O(3) 取代 O(50)）
 	var bridge_map: Dictionary = wstate.get("bridge_unlocked_map", {})
-	for br in CourtyardLevels.get_seamless_bridges():
-		var from_id: int = int(br["from_chapter"])
-		var to_id: int = int(br["to_chapter"])
-		if not chapters.has(from_id) and not chapters.has(to_id):
-			continue
-		var is_from_cleared := bool(cleared_map.get(from_id, false)) or bool(bridge_map.get(from_id, false))
-		if not is_from_cleared and chapters.has(from_id):
-			is_from_cleared = bool((chapters[from_id] as Dictionary).get("cleared", false))
-		if is_from_cleared:
-			var b_rects: Array = br["rects"]
-			for rr in b_rects:
-				var r: Rect2 = rr
-				var inner := _inset_bridge_walk_rect(r)
-				if inner.has_point(gp):
-					return true
+	for lv_b in resident_levels:
+		var cid_b: int = int(lv_b["id"])
+		for off_b in [cid_b - 1, cid_b - 2]:
+			if off_b < 0 or off_b >= br_count:
+				continue
+			var br: Dictionary = bridges[off_b]
+			var from_id: int = int(br["from_chapter"])
+			var is_from_cleared := bool(cleared_map.get(from_id, false)) or bool(bridge_map.get(from_id, false))
+			if not is_from_cleared and chapters.has(from_id):
+				is_from_cleared = bool((chapters[from_id] as Dictionary).get("cleared", false))
+			if is_from_cleared:
+				for rr in br["rects"]:
+					if _inset_bridge_walk_rect(rr as Rect2).has_point(gp):
+						return true
 
 	# 3. 終章雲頂登高台（僅於最後一章常駐且通關後啟用）
 	var last_cid := GameState.TOTAL_CHAPTERS

@@ -55,6 +55,15 @@ var _vis_tide_blend: float = 0.0
 var _vis_sun_t: float = 0.0
 var _vis_curve_sign: float = 1.0
 var _vis_split_alpha: float = 0.0
+var _vis_blend_dirty: bool = true
+var _tgt_well_r: float = 156.0
+var _tgt_wu_blend: float = 0.0
+var _tgt_ju_rot: float = 0.0
+var _tgt_tide_blend: float = 0.0
+var _tgt_sun_t: float = 0.0
+var _tgt_curve_sign: float = 1.0
+var _tgt_split_alpha: float = 0.0
+var _y_items_buf: Array[Dictionary] = []
 var _unite_t: float = 1.0
 var _unite_from: Vector2 = Vector2.ZERO
 var _unite_to: Vector2 = Vector2.ZERO
@@ -130,6 +139,7 @@ func _ready() -> void:
 
 
 func _on_chapter_loaded(cid: int, lv: Dictionary) -> void:
+	_vis_blend_dirty = true
 	if lv.has("water_rect"):
 		_mount_water_shader(cid, lv)
 
@@ -190,6 +200,7 @@ func _refresh_frame_probe_now() -> void:
 
 
 func _emit_state_updated(lv: Dictionary, st: Dictionary, msg: String) -> void:
+	_vis_blend_dirty = true
 	_refresh_frame_probe_now()
 	state_updated.emit(lv, st, msg)
 
@@ -526,40 +537,80 @@ func _find_visual_state_for_modes(modes: Array[String]) -> Dictionary:
 	return {}
 
 
-func _sync_visual_params_now() -> void:
+func _refresh_visual_targets() -> void:
+	_vis_blend_dirty = false
 	if custom_mode:
 		var lv_c := get_active_level()
 		var st_c := get_active_state()
 		var m_c := str(lv_c.get("mode", ""))
-		_vis_ju_rot = PI * 0.25 if bool(st_c.get("ju_rotated", false)) else 0.0
-		_vis_well_r = SpatialRules.get_well_radius(st_c) if m_c == "well_sky" else 156.0
-		_vis_wu_blend = 1.0 if str(st_c.get("polarity", "you")) == "wu" else 0.0
-		_vis_sun_t = 1.0 if str(st_c.get("sun_side", "east")) == "west" else 0.0
-		_vis_curve_sign = float(st_c.get("curve_sign", 1.0))
-		_vis_tide_blend = 1.0 if bool(st_c.get("tide_low", false)) else 0.0
-		_vis_split_alpha = 1.0 if bool(st_c.get("split_active", false)) else 0.0
+		_tgt_ju_rot = PI * 0.25 if bool(st_c.get("ju_rotated", false)) else 0.0
+		_tgt_well_r = SpatialRules.get_well_radius(st_c) if m_c == "well_sky" else 156.0
+		_tgt_wu_blend = 1.0 if str(st_c.get("polarity", "you")) == "wu" else 0.0
+		_tgt_sun_t = 1.0 if str(st_c.get("sun_side", "east")) == "west" else 0.0
+		_tgt_curve_sign = float(st_c.get("curve_sign", 1.0))
+		_tgt_tide_blend = 1.0 if bool(st_c.get("tide_low", false)) else 0.0
+		_tgt_split_alpha = 1.0 if bool(st_c.get("split_active", false)) else 0.0
 		return
-	var st_fy := _find_visual_state_for_modes(["fang_yuan", "grand_synthesis"])
-	if not st_fy.is_empty():
-		_vis_ju_rot = PI * 0.25 if bool(st_fy.get("ju_rotated", false)) else 0.0
-	var st_ws := _find_visual_state_for_modes(["well_sky"])
-	if not st_ws.is_empty():
-		_vis_well_r = SpatialRules.get_well_radius(st_ws)
-	var st_yy := _find_visual_state_for_modes(["yin_yang"])
-	if not st_yy.is_empty():
-		_vis_wu_blend = 1.0 if str(st_yy.get("polarity", "you")) == "wu" else 0.0
-	var st_lb := _find_visual_state_for_modes(["leaf_blind"])
-	if not st_lb.is_empty():
-		_vis_sun_t = 1.0 if str(st_lb.get("sun_side", "east")) == "west" else 0.0
-	var st_wp := _find_visual_state_for_modes(["winding_path"])
-	if not st_wp.is_empty():
-		_vis_curve_sign = float(st_wp.get("curve_sign", 1.0))
-	var st_ts := _find_visual_state_for_modes(["tide_stones"])
-	if not st_ts.is_empty():
-		_vis_tide_blend = 1.0 if bool(st_ts.get("tide_low", false)) else 0.0
-	var st_su := _find_visual_state_for_modes(["split_unite"])
-	if not st_su.is_empty():
-		_vis_split_alpha = 1.0 if bool(st_su.get("split_active", false)) else 0.0
+	var act_cid := int(wstate.get("active_chapter", 1))
+	var ids := streamer.get_resident_ids()
+	# 單次遍歷常駐章節（優先採用當前啟動境域），徹底消滅每幀 7 次陣列配置與線性掃描
+	var seen_fy := false
+	var seen_ws := false
+	var seen_yy := false
+	var seen_lb := false
+	var seen_wp := false
+	var seen_ts := false
+	var seen_su := false
+	for pass_idx in range(2):
+		for cid in ids:
+			if (pass_idx == 0 and cid != act_cid) or (pass_idx == 1 and cid == act_cid):
+				continue
+			var lv := streamer.get_level_if_loaded(cid)
+			if lv.is_empty():
+				continue
+			var st := streamer.get_state_if_loaded(cid)
+			if st.is_empty():
+				continue
+			match str(lv.get("mode", "")):
+				"fang_yuan", "grand_synthesis":
+					if not seen_fy:
+						_tgt_ju_rot = PI * 0.25 if bool(st.get("ju_rotated", false)) else 0.0
+						seen_fy = true
+				"well_sky":
+					if not seen_ws:
+						_tgt_well_r = SpatialRules.get_well_radius(st)
+						seen_ws = true
+				"yin_yang":
+					if not seen_yy:
+						_tgt_wu_blend = 1.0 if str(st.get("polarity", "you")) == "wu" else 0.0
+						seen_yy = true
+				"leaf_blind":
+					if not seen_lb:
+						_tgt_sun_t = 1.0 if str(st.get("sun_side", "east")) == "west" else 0.0
+						seen_lb = true
+				"winding_path":
+					if not seen_wp:
+						_tgt_curve_sign = float(st.get("curve_sign", 1.0))
+						seen_wp = true
+				"tide_stones":
+					if not seen_ts:
+						_tgt_tide_blend = 1.0 if bool(st.get("tide_low", false)) else 0.0
+						seen_ts = true
+				"split_unite":
+					if not seen_su:
+						_tgt_split_alpha = 1.0 if bool(st.get("split_active", false)) else 0.0
+						seen_su = true
+
+
+func _sync_visual_params_now() -> void:
+	_refresh_visual_targets()
+	_vis_ju_rot = _tgt_ju_rot
+	_vis_well_r = _tgt_well_r
+	_vis_wu_blend = _tgt_wu_blend
+	_vis_sun_t = _tgt_sun_t
+	_vis_curve_sign = _tgt_curve_sign
+	_vis_tide_blend = _tgt_tide_blend
+	_vis_split_alpha = _tgt_split_alpha
 
 
 ## 立即貼齊所有鏡頭與動態空間插值（供轉場或自動化截圖零拖影定位）
@@ -1083,40 +1134,36 @@ func _process(delta: float) -> void:
 	_cam_center = _cam_center.lerp(_compute_desired_cam_center(), 1.0 - exp(-5.6 * delta))
 	_cam_kick = _cam_kick.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * delta))
 
-	if custom_mode:
-		var st_c := get_active_state()
-		_vis_ju_rot = lerpf(_vis_ju_rot, PI * 0.25 if bool(st_c.get("ju_rotated", false)) else 0.0, 1.0 - exp(-10.0 * delta))
-		if str(get_active_level().get("mode", "")) == "well_sky":
-			_vis_well_r = lerpf(_vis_well_r, SpatialRules.get_well_radius(st_c), 1.0 - exp(-9.0 * delta))
-		_vis_wu_blend = lerpf(_vis_wu_blend, 1.0 if str(st_c.get("polarity", "you")) == "wu" else 0.0, 1.0 - exp(-8.0 * delta))
-		_vis_sun_t = lerpf(_vis_sun_t, 1.0 if str(st_c.get("sun_side", "east")) == "west" else 0.0, 1.0 - exp(-6.8 * delta))
-		_vis_curve_sign = lerpf(_vis_curve_sign, float(st_c.get("curve_sign", 1.0)), 1.0 - exp(-8.2 * delta))
-		_vis_tide_blend = lerpf(_vis_tide_blend, 1.0 if bool(st_c.get("tide_low", false)) else 0.0, 1.0 - exp(-7.5 * delta))
-		_vis_split_alpha = lerpf(_vis_split_alpha, 1.0 if bool(st_c.get("split_active", false)) else 0.0, 1.0 - exp(-9.5 * delta))
+	if _vis_blend_dirty:
+		_refresh_visual_targets()
+	if absf(_vis_ju_rot - _tgt_ju_rot) > 0.0005:
+		_vis_ju_rot = lerpf(_vis_ju_rot, _tgt_ju_rot, 1.0 - exp(-10.0 * delta))
 	else:
-		var st_fy := _find_visual_state_for_modes(["fang_yuan", "grand_synthesis"])
-		if not st_fy.is_empty():
-			_vis_ju_rot = lerpf(_vis_ju_rot, PI * 0.25 if bool(st_fy.get("ju_rotated", false)) else 0.0, 1.0 - exp(-10.0 * delta))
-		var st_ws := _find_visual_state_for_modes(["well_sky"])
-		if not st_ws.is_empty():
-			_vis_well_r = lerpf(_vis_well_r, SpatialRules.get_well_radius(st_ws), 1.0 - exp(-9.0 * delta))
-		var st_yy := _find_visual_state_for_modes(["yin_yang"])
-		if not st_yy.is_empty():
-			_vis_wu_blend = lerpf(_vis_wu_blend, 1.0 if str(st_yy.get("polarity", "you")) == "wu" else 0.0, 1.0 - exp(-8.0 * delta))
-		var st_lb := _find_visual_state_for_modes(["leaf_blind"])
-		if not st_lb.is_empty():
-			var tgt_sun := 1.0 if str(st_lb.get("sun_side", "east")) == "west" else 0.0
-			_vis_sun_t = lerpf(_vis_sun_t, tgt_sun, 1.0 - exp(-6.8 * delta))
-		var st_wp := _find_visual_state_for_modes(["winding_path"])
-		if not st_wp.is_empty():
-			_vis_curve_sign = lerpf(_vis_curve_sign, float(st_wp.get("curve_sign", 1.0)), 1.0 - exp(-8.2 * delta))
-		var st_ts := _find_visual_state_for_modes(["tide_stones"])
-		if not st_ts.is_empty():
-			_vis_tide_blend = lerpf(_vis_tide_blend, 1.0 if bool(st_ts.get("tide_low", false)) else 0.0, 1.0 - exp(-7.5 * delta))
-		var st_su := _find_visual_state_for_modes(["split_unite"])
-		if not st_su.is_empty():
-			var tgt_sp := 1.0 if bool(st_su.get("split_active", false)) else 0.0
-			_vis_split_alpha = lerpf(_vis_split_alpha, tgt_sp, 1.0 - exp(-9.5 * delta))
+		_vis_ju_rot = _tgt_ju_rot
+	if absf(_vis_well_r - _tgt_well_r) > 0.05:
+		_vis_well_r = lerpf(_vis_well_r, _tgt_well_r, 1.0 - exp(-9.0 * delta))
+	else:
+		_vis_well_r = _tgt_well_r
+	if absf(_vis_wu_blend - _tgt_wu_blend) > 0.0005:
+		_vis_wu_blend = lerpf(_vis_wu_blend, _tgt_wu_blend, 1.0 - exp(-8.0 * delta))
+	else:
+		_vis_wu_blend = _tgt_wu_blend
+	if absf(_vis_sun_t - _tgt_sun_t) > 0.0005:
+		_vis_sun_t = lerpf(_vis_sun_t, _tgt_sun_t, 1.0 - exp(-6.8 * delta))
+	else:
+		_vis_sun_t = _tgt_sun_t
+	if absf(_vis_curve_sign - _tgt_curve_sign) > 0.0005:
+		_vis_curve_sign = lerpf(_vis_curve_sign, _tgt_curve_sign, 1.0 - exp(-8.2 * delta))
+	else:
+		_vis_curve_sign = _tgt_curve_sign
+	if absf(_vis_tide_blend - _tgt_tide_blend) > 0.0005:
+		_vis_tide_blend = lerpf(_vis_tide_blend, _tgt_tide_blend, 1.0 - exp(-7.5 * delta))
+	else:
+		_vis_tide_blend = _tgt_tide_blend
+	if absf(_vis_split_alpha - _tgt_split_alpha) > 0.0005:
+		_vis_split_alpha = lerpf(_vis_split_alpha, _tgt_split_alpha, 1.0 - exp(-9.5 * delta))
+	else:
+		_vis_split_alpha = _tgt_split_alpha
 
 	if _edge_ripple_t < 1.0:
 		_edge_ripple_t = minf(1.0, _edge_ripple_t + delta * 2.6)
@@ -1425,7 +1472,8 @@ func _draw() -> void:
 
 	var active_cid: int = int(wstate["active_chapter"])
 	var gp: Vector2 = wstate["player_pos"]
-	var y_items: Array[Dictionary] = []
+	_y_items_buf.clear()
+	var y_items := _y_items_buf
 	var cull_h := _get_cull_half_h()
 	if _probe_dirty or _frame_probe.is_empty():
 		_refresh_frame_probe_now()

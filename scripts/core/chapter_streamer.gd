@@ -63,6 +63,8 @@ func update_window(center_chapter: int, radius_override: int = -1) -> void:
 
 
 static func _attach_sorted_floors(lv: Dictionary) -> void:
+	if lv.has("_sorted_floors") or lv.is_read_only():
+		return
 	var fls: Array[Rect2] = []
 	for fl in lv.get("floors", []):
 		fls.append(fl as Rect2)

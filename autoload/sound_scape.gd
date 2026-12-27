@@ -7,6 +7,8 @@ const MOOD_SCALES: Dictionary = {
 	"dawn": [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00],
 	"twilight": [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99],
 	"act2": [246.94, 293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99],
+	"act3_mist": [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],
+	"act4_void": [277.18, 329.63, 369.99, 440.00, 493.88, 554.37, 659.25, 739.99, 880.00],
 	"celestial": [329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77],
 }
 var _mood_key: String = "dawn"
@@ -72,7 +74,7 @@ func _process(delta: float) -> void:
 		var pitch_ratio := float(scale[_last_chime_idx]) / 440.0
 		_play_one_shot("ambient_pluck", -21.0 if _is_gameplay else -23.5, pitch_ratio, true)
 
-	# 動態三軌東方五聲環境配樂（依境域情緒動態切換調式：晨曦／暮霧／第二幕雙法／星海極境）
+	# 動態三軌東方五聲環境配樂（依五幕境域情緒動態切換六大調式：晨曦／暮霧／雙法／天機／太虛／星海極境）
 	if _is_gameplay:
 		_bgm_phrase_timer -= delta
 		if _bgm_phrase_timer <= 0.0:
@@ -80,14 +82,19 @@ func _process(delta: float) -> void:
 			var note_idx: int = int(motif[_bgm_phrase_step % 4])
 			_bgm_phrase_step += 1
 			var is_rest := (_bgm_phrase_step % 4) == 0
-			var tempo_mul := 0.86 if _mood_key == "act2" else (1.12 if _mood_key == "celestial" else 1.0)
+			var tempo_mul := 1.0
+			match _mood_key:
+				"act2": tempo_mul = 0.86
+				"act3_mist": tempo_mul = 0.94
+				"act4_void": tempo_mul = 0.82
+				"celestial": tempo_mul = 1.12
 			_bgm_phrase_timer = (_rng.randf_range(3.8, 5.4) if is_rest else _rng.randf_range(0.85, 1.35)) * tempo_mul
 			var p_ratio := float(scale[clampi(note_idx, 0, scale.size() - 1)]) / 440.0
 			_play_one_shot("ambient_pluck", -24.5, p_ratio, true)
 		_bgm_bowl_timer -= delta
 		if _bgm_bowl_timer <= 0.0:
-			_bgm_bowl_timer = _rng.randf_range(12.0, 17.5) if _mood_key == "act2" else _rng.randf_range(13.5, 19.5)
-			var bowl_p := (0.667 if _mood_key == "act2" else 0.75) if (_bgm_phrase_step % 8 < 4) else 0.50
+			_bgm_bowl_timer = _rng.randf_range(11.5, 16.5) if _mood_key in ["act2", "act4_void"] else _rng.randf_range(13.5, 19.5)
+			var bowl_p := (0.667 if _mood_key in ["act2", "act3_mist"] else (0.625 if _mood_key == "act4_void" else 0.75)) if (_bgm_phrase_step % 8 < 4) else 0.50
 			_play_one_shot("law_bowl", -27.5, bowl_p, true)
 
 
@@ -139,6 +146,10 @@ func set_environment_context(in_gameplay: bool, has_water: bool) -> void:
 func set_realm_mood(chapter_id: int) -> void:
 	if chapter_id >= 49 or chapter_id in [19, 20, 29, 30, 39, 40]:
 		_mood_key = "celestial"
+	elif chapter_id >= 31:
+		_mood_key = "act4_void"
+	elif chapter_id >= 21:
+		_mood_key = "act3_mist"
 	elif chapter_id >= 11:
 		_mood_key = "act2"
 	elif chapter_id >= 6:

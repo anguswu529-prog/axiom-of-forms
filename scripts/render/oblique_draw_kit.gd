@@ -99,7 +99,8 @@ static func get_sorted_floors(lv: Dictionary) -> Array[Rect2]:
 	for fl in lv.get("floors", []):
 		sorted_fl.append(fl as Rect2)
 	sorted_fl.sort_custom(func(a: Rect2, bb: Rect2) -> bool: return a.end.y < bb.end.y)
-	lv["_sorted_floors"] = sorted_fl
+	if not lv.is_read_only():
+		lv["_sorted_floors"] = sorted_fl
 	return sorted_fl
 
 
@@ -144,7 +145,7 @@ static func draw_terrace(
 		return
 	var key := "T|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d|%d" % [
 		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
-		top_col.to_rgba32(), side_col.to_rgba32(), deep_col.to_rgba32(), mist_col.to_rgba32(),
+		top_col.to_rgba32(), side_col.to_rgba32(), deep_col.to_rgba32(), mist_col.to_rgba32() & 0xF8F8F8FF,
 		ink_col.to_rgba32(), shade_col.to_rgba32() if shade_col.r >= 0.0 else -1
 	]
 	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)

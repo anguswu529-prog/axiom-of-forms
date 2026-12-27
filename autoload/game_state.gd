@@ -23,7 +23,7 @@ const ACHIEVEMENT_DEFS: Array[Dictionary] = [
 	{"id": "first_secret", "seal": "頁", "title": "殘頁初見", "desc": "尋獲首頁隱藏殘頁墨碑"},
 	{"id": "all_secrets", "seal": "全", "title": "合卷大成", "desc": "收齊主線全數隱藏殘頁"},
 	{"id": "zero_undo_clear", "seal": "定", "title": "落子無悔", "desc": "單境零悔步一次通關"},
-	{"id": "speedrunner", "seal": "疾", "title": "行雲流水", "desc": "以十境速通計時模式登頂"},
+	{"id": "speedrunner", "seal": "疾", "title": "行雲流水", "desc": "以全境速通計時模式登頂"},
 	{"id": "forge_creator", "seal": "造", "title": "初試造景", "desc": "自訂庭院並完成作者自證"},
 	{"id": "forge_challenger", "seal": "遊", "title": "品茗遊園", "desc": "通關任一道文境工坊關卡"},
 	{"id": "beat_author", "seal": "藍", "title": "青出於藍", "desc": "於工坊關卡超越作者基準"},
