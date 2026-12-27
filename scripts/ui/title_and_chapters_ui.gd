@@ -622,7 +622,7 @@ func _build_title_view() -> void:
 	var ep1_sp := Control.new()
 	ep1_sp.custom_minimum_size = Vector2(0, 12)
 	epigraph_col1.add_child(ep1_sp)
-	var ep1 := FontKit.make_label("尋\n回\n風\n散\n十\n頁\n札", 13, Color(0.11, 0.19, 0.23, 0.90), true)
+	var ep1 := FontKit.make_label("尋\n回\n風\n散\n諸\n境\n札", 13, Color(0.11, 0.19, 0.23, 0.90), true)
 	ep1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiStyleKit.apply_text_halo(ep1, false, false)
 	epigraph_col1.add_child(ep1)
