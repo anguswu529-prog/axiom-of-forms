@@ -23,10 +23,11 @@ func _initialize() -> void:
 	all_ok = _audit_v18_26_fixes_and_hardcore_rules() and all_ok
 	all_ok = _audit_fuzz_and_invariants() and all_ok
 	all_ok = _audit_act2_secret_steles() and all_ok
+	all_ok = _audit_act3_realms_and_steles() and all_ok
 	all_ok = _audit_commercial_systems_and_save_security() and all_ok
 
 	if all_ok:
-		print("\n=== AUDIT SUMMARY: ALL 30 LEVELS (20 MAIN + 10 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
+		print("\n=== AUDIT SUMMARY: ALL 40 LEVELS (30 MAIN + 10 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
 		quit(0)
 	else:
 		print("\n=== AUDIT SUMMARY: FAILED ===")
@@ -2085,4 +2086,228 @@ func _audit_commercial_systems_and_save_security() -> bool:
 	LocKit.set_locale("zh_TW")
 
 	print("  COMMERCIAL_SYSTEMS_SECURITY_PASS (save sanitize, SteamBridge offline, 4-mood BGM, 23 status msgs EN zero-CJK)")
+	return true
+
+
+## =========================================================================
+## 第三幕（Ch21–Ch30）全十境：反逃課＋零作弊通關＋全十座隱藏殘頁可達性實跑證明
+## =========================================================================
+func _audit_act3_realms_and_steles() -> bool:
+	print("\n[Act III (Ch21-Ch30) :: Zero-Cheat Solvability, Anti-Cheese & 10 Secret Steles Suite]")
+	# Ch21 (fang_yuan + well_walls, east stepping stone)
+	var lv21 := CourtyardLevels.get_level(21)
+	var st21 := SpatialRules.create_initial_state(lv21)
+	if not _chk(_assert_unsolvable_without_law(lv21, st21), "Act3 Ch21 anti-freebie"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(552, 460)) and SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 pick gui"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(624, 434)), "Act3 Ch21 walk south NE"): return false
+	st21["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 drop gui bridge 1"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 pick well_orb"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(624, 380)) and _walk_to(lv21, st21, Vector2(720, 290)) and SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 carry well_orb to east stone"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(634, 326)) and _walk_to(lv21, st21, Vector2(408, 460)) and SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 pick ju"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(630, 380)) and _walk_to(lv21, st21, Vector2(634, 258)), "Act3 Ch21 carry ju to east NW"): return false
+	st21["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 drop ju bridge 2a"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(634, 326)) and SpatialRules.perform_primary_action(lv21, st21)["ok"] and str(st21["carrying_id"]) == "gui", "Act3 Ch21 reclaim gui"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(634, 224)), "Act3 Ch21 step onto ju with gui"): return false
+	st21["facing"] = Vector2(-0.45, -0.89).normalized()
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 drop gui bridge 2b"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(720, 290)) and SpatialRules.perform_primary_action(lv21, st21)["ok"] and str(st21["carrying_id"]) == "well_orb", "Act3 Ch21 pick well_orb on east"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(634, 224)) and _walk_to(lv21, st21, Vector2(592, 160)) and _walk_to(lv21, st21, Vector2(580, 108)) and _walk_to(lv21, st21, Vector2(412, 108)) and SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 cross terracotta with well_orb"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(592, 122)) and SpatialRules.perform_primary_action(lv21, st21)["ok"] and str(st21["carrying_id"]) == "gui", "Act3 Ch21 pick gui from north"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(426, 96)), "Act3 Ch21 carry gui to goal"): return false
+	st21["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21)["ok"], "Act3 Ch21 place gui on goal"): return false
+	if not _chk(_walk_to(lv21, st21, Vector2(598, 124)) and SpatialRules.perform_primary_action(lv21, st21)["ok"] and str(st21["carrying_id"]) == "ju", "Act3 Ch21 pick ju from north"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv21, st21)["ok"] and _walk_to(lv21, st21, Vector2(480, 108)), "Act3 Ch21 rotate ju 45°"): return false
+	st21["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21)["ok"] and _walk_to(lv21, st21, Vector2(480, 96)) and bool(st21["cleared"]), "Act3 Ch21 zero-cheat dual-law clear"): return false
+	# Ch21 stele (216, 308)
+	var st21s := SpatialRules.create_initial_state(lv21)
+	var p21: Vector2 = lv21["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv21, st21s, p21, 28.0, 8.0), "Act3 Ch21 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv21, st21s, Vector2(552, 460)) and SpatialRules.perform_primary_action(lv21, st21s)["ok"], "Act3 Ch21 stele pick gui"): return false
+	if not _chk(_walk_to(lv21, st21s, Vector2(344, 434)), "Act3 Ch21 stele walk SW"): return false
+	st21s["facing"] = Vector2(-1.0, -1.0).normalized()
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21s)["ok"], "Act3 Ch21 stele drop gui"): return false
+	if not _chk(_walk_to(lv21, st21s, Vector2(408, 460)) and SpatialRules.perform_primary_action(lv21, st21s)["ok"], "Act3 Ch21 stele pick ju"): return false
+	if not _chk(_walk_to(lv21, st21s, Vector2(294, 376)), "Act3 Ch21 stele step onto gui rim"): return false
+	st21s["facing"] = Vector2(-1.0, -1.0).normalized()
+	if not _chk(SpatialRules.perform_primary_action(lv21, st21s)["ok"] and _walk_to(lv21, st21s, p21), "Act3 Ch21 stele zero-cheat walk", str(st21s["player_pos"])): return false
+
+	# Ch22 (well_sky triple wall paradox: south terracotta 316, mid celadon 216, north terracotta 138)
+	var lv22 := CourtyardLevels.get_level(22)
+	var st22_q := SpatialRules.create_initial_state(lv22)
+	if not _chk(_assert_unsolvable_without_law(lv22, st22_q), "Act3 Ch22 anti-freebie"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv22, st22_q)["ok"] and _assert_unsolvable_without_law(lv22, st22_q), "Act3 Ch22 anti-Q-only blocks mid celadon"): return false
+	var st22 := SpatialRules.create_initial_state(lv22)
+	var p22: Vector2 = lv22["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv22, st22, p22, 28.0, 8.0), "Act3 Ch22 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv22, st22, Vector2(480, 476)) and SpatialRules.perform_primary_action(lv22, st22)["ok"], "Act3 Ch22 pick well_orb"): return false
+	if not _chk(_walk_to(lv22, st22, Vector2(480, 310)), "Act3 Ch22 carry orb north across wall 1"): return false
+	st22["facing"] = Vector2(0.0, 1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv22, st22)["ok"], "Act3 Ch22 drop orb narrow"): return false
+	if not _chk(_walk_to(lv22, st22, Vector2(480, 190)), "Act3 Ch22 cross wall 2 in narrow", "pos=%s orb=%s" % [str(st22["player_pos"]), str(SpatialRules.get_well_center(st22))]): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv22, st22)["ok"], "Act3 Ch22 widen well to melt wall 3"): return false
+	if not _chk(_walk_to(lv22, st22, Vector2(480, 96)) and bool(st22["cleared"]), "Act3 Ch22 zero-cheat clear"): return false
+	if not _chk(_walk_to(lv22, st22, p22), "Act3 Ch22 stele zero-cheat walk", str(st22["player_pos"])): return false
+
+	# Ch23 (mirror_moon + well_walls, west mid island)
+	var lv23 := CourtyardLevels.get_level(23)
+	var st23 := SpatialRules.create_initial_state(lv23)
+	if not _chk(_assert_unsolvable_without_law(lv23, st23), "Act3 Ch23 anti-freebie"): return false
+	if not _chk(_walk_to(lv23, st23, Vector2(536, 434)) and SpatialRules.perform_primary_action(lv23, st23)["ok"], "Act3 Ch23 pick flower"): return false
+	if not _chk(_walk_to(lv23, st23, Vector2(360, 422)), "Act3 Ch23 align south-west lip"): return false
+	st23["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv23, st23)["ok"], "Act3 Ch23 drop flower mirror bridge"): return false
+	if not _chk(_walk_to(lv23, st23, Vector2(432, 438)) and SpatialRules.perform_primary_action(lv23, st23)["ok"], "Act3 Ch23 pick well_orb"): return false
+	if not _chk(_walk_to(lv23, st23, Vector2(360, 280)) and _walk_to(lv23, st23, Vector2(360, 120)) and _walk_to(lv23, st23, Vector2(480, 96)) and bool(st23["cleared"]), "Act3 Ch23 zero-cheat dual-law clear", str(st23["player_pos"])): return false
+	# Ch23 stele (710, 278)
+	var st23s := SpatialRules.create_initial_state(lv23)
+	var p23: Vector2 = lv23["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv23, st23s, p23, 28.0, 8.0), "Act3 Ch23 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv23, st23s, Vector2(536, 434)) and SpatialRules.perform_primary_action(lv23, st23s)["ok"], "Act3 Ch23 stele pick flower"): return false
+	if not _chk(_walk_to(lv23, st23s, Vector2(360, 418)), "Act3 Ch23 stele south lip"): return false
+	st23s["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv23, st23s)["ok"] and _walk_to(lv23, st23s, Vector2(360, 278)), "Act3 Ch23 stele cross to west mid"): return false
+	if not _chk(_walk_to(lv23, st23s, Vector2(360, 326)) and SpatialRules.perform_primary_action(lv23, st23s)["ok"], "Act3 Ch23 stele reclaim flower"): return false
+	if not _chk(_walk_to(lv23, st23s, Vector2(400, 278)), "Act3 Ch23 stele align mid east lip"): return false
+	st23s["facing"] = Vector2(1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv23, st23s)["ok"] and SpatialRules.perform_secondary_action(lv23, st23s)["ok"], "Act3 Ch23 stele drop east & flip vertical mirror"): return false
+	if not _chk(_walk_to(lv23, st23s, p23), "Act3 Ch23 stele zero-cheat walk", str(st23s["player_pos"])): return false
+
+	# Ch24 (yin_yang staggered thresholds + mandatory taiji carve)
+	var lv24 := CourtyardLevels.get_level(24)
+	var st24_nc := SpatialRules.create_initial_state(lv24)
+	if not _chk(_walk_to(lv24, st24_nc, Vector2(384, 415)) and SpatialRules.perform_secondary_action(lv24, st24_nc)["ok"], "Act3 Ch24 anti-0-carry WU"): return false
+	if not _chk(_walk_to(lv24, st24_nc, Vector2(576, 304)) and _walk_to(lv24, st24_nc, Vector2(576, 275)) and SpatialRules.perform_secondary_action(lv24, st24_nc)["ok"], "Act3 Ch24 anti-0-carry YOU"): return false
+	if not _chk(not _flood_can_touch(lv24, st24_nc, Vector2(480, 96), 24.0, 8.0), "Act3 Ch24 anti-0-carry blocks north without taiji"): return false
+	var st24 := SpatialRules.create_initial_state(lv24)
+	var p24: Vector2 = lv24["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv24, st24, p24, 28.0, 8.0), "Act3 Ch24 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv24, st24, Vector2(502, 456)) and SpatialRules.perform_primary_action(lv24, st24)["ok"], "Act3 Ch24 pick taiji"): return false
+	if not _chk(_walk_to(lv24, st24, Vector2(384, 415)) and SpatialRules.perform_secondary_action(lv24, st24)["ok"], "Act3 Ch24 flip WU"): return false
+	if not _chk(_walk_to(lv24, st24, p24), "Act3 Ch24 stele zero-cheat walk", str(st24["player_pos"])): return false
+	if not _chk(_walk_to(lv24, st24, Vector2(380, 304)), "Act3 Ch24 align carve spot"): return false
+	st24["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv24, st24)["ok"], "Act3 Ch24 drop taiji to stamp YOU doorway"): return false
+	if not _chk(_walk_to(lv24, st24, Vector2(576, 304)) and _walk_to(lv24, st24, Vector2(576, 275)) and SpatialRules.perform_secondary_action(lv24, st24)["ok"], "Act3 Ch24 flip YOU on east mid threshold"): return false
+	if not _chk(_walk_to(lv24, st24, Vector2(380, 275)) and _walk_to(lv24, st24, Vector2(380, 120)) and _walk_to(lv24, st24, Vector2(480, 96)) and bool(st24["cleared"]), "Act3 Ch24 zero-cheat clear", str(st24["player_pos"])): return false
+
+	# Ch25 (leaf_blind + mirror_leaf, west secret stele)
+	var lv25 := CourtyardLevels.get_level(25)
+	var st25 := SpatialRules.create_initial_state(lv25)
+	if not _chk(_assert_unsolvable_without_law(lv25, st25), "Act3 Ch25 anti-freebie"): return false
+	if not _chk(_walk_to(lv25, st25, Vector2(540, 452)) and SpatialRules.perform_primary_action(lv25, st25)["ok"], "Act3 Ch25 pick leaf"): return false
+	if not _chk(_walk_to(lv25, st25, Vector2(480, 380)) and _walk_to(lv25, st25, Vector2(610, 276)) and SpatialRules.perform_primary_action(lv25, st25)["ok"], "Act3 Ch25 place leaf"): return false
+	if not _chk(_walk_to(lv25, st25, Vector2(480, 260)) and _walk_to(lv25, st25, Vector2(480, 96)) and bool(st25["cleared"]), "Act3 Ch25 zero-cheat clear"): return false
+	var st25s := SpatialRules.create_initial_state(lv25)
+	var p25: Vector2 = lv25["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv25, st25s, p25, 28.0, 8.0), "Act3 Ch25 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv25, st25s, Vector2(540, 452)) and SpatialRules.perform_primary_action(lv25, st25s)["ok"], "Act3 Ch25 stele pick leaf"): return false
+	if not _chk(_walk_to(lv25, st25s, Vector2(480, 380)) and _walk_to(lv25, st25s, Vector2(400, 314)), "Act3 Ch25 stele walk mid west"): return false
+	st25s["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv25, st25s)["ok"] and _walk_to(lv25, st25s, p25), "Act3 Ch25 stele zero-cheat walk", str(st25s["player_pos"])): return false
+
+	# Ch26 (winding_path + well_walls, reversed S-curve)
+	var lv26 := CourtyardLevels.get_level(26)
+	var st26 := SpatialRules.create_initial_state(lv26)
+	if not _chk(_assert_unsolvable_without_law(lv26, st26), "Act3 Ch26 anti-freebie"): return false
+	if not _chk(_walk_to(lv26, st26, Vector2(436, 440)) and SpatialRules.perform_primary_action(lv26, st26)["ok"], "Act3 Ch26 pick well_orb"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv26, st26)["ok"], "Act3 Ch26 flip right bend"): return false
+	if not _chk(_walk_to(lv26, st26, Vector2(524, 426)) and _walk_to(lv26, st26, Vector2(530, 358)) and _walk_to(lv26, st26, Vector2(480, 284)), "Act3 Ch26 cross south curve"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv26, st26)["ok"], "Act3 Ch26 flip left bend"): return false
+	if not _chk(_walk_to(lv26, st26, Vector2(450, 202)) and _walk_to(lv26, st26, Vector2(480, 96)) and bool(st26["cleared"]), "Act3 Ch26 zero-cheat dual-law clear", str(st26["player_pos"])): return false
+	var st26s := SpatialRules.create_initial_state(lv26)
+	var p26: Vector2 = lv26["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv26, st26s, p26, 28.0, 8.0), "Act3 Ch26 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv26, st26s, Vector2(524, 440)) and SpatialRules.perform_primary_action(lv26, st26s)["ok"], "Act3 Ch26 stele pick pylon"): return false
+	if not _chk(_walk_to(lv26, st26s, Vector2(618, 434)), "Act3 Ch26 stele walk south NE"): return false
+	st26s["facing"] = Vector2(1.0, -1.0).normalized()
+	if not _chk(SpatialRules.perform_primary_action(lv26, st26s)["ok"], "Act3 Ch26 stele drop pylon NE"): return false
+	if not _chk(_walk_to(lv26, st26s, Vector2(664, 336)) and _walk_to(lv26, st26s, p26), "Act3 Ch26 stele zero-cheat walk", str(st26s["player_pos"])): return false
+
+	# Ch27 (tide_stones + well_walls: dual-law pier + well_orb relay!)
+	var lv27 := CourtyardLevels.get_level(27)
+	var st27_nc := SpatialRules.create_initial_state(lv27)
+	if not _chk(_assert_unsolvable_without_law(lv27, st27_nc), "Act3 Ch27 anti-freebie"): return false
+	var st27 := SpatialRules.create_initial_state(lv27)
+	var p27: Vector2 = lv27["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv27, st27, p27, 28.0, 8.0), "Act3 Ch27 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv27, st27, Vector2(536, 456)) and SpatialRules.perform_primary_action(lv27, st27)["ok"], "Act3 Ch27 pick pier"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, Vector2(480, 330)), "Act3 Ch27 low tide south reef"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, Vector2(428, 276)), "Act3 Ch27 high tide west raft rim"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, p27), "Act3 Ch27 stele zero-cheat walk", str(st27["player_pos"])): return false
+	if not _chk(_walk_to(lv27, st27, Vector2(428, 276)) and SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, Vector2(480, 226)), "Act3 Ch27 high tide raft north rim"): return false
+	st27["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv27, st27)["ok"], "Act3 Ch27 drop pier bridging north gap"): return false
+	# Return south to fetch well_orb and bring it across pier + low tide to melt north terracotta wall!
+	if not _chk(_walk_to(lv27, st27, Vector2(480, 330)) and SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, Vector2(424, 456)) and SpatialRules.perform_primary_action(lv27, st27)["ok"], "Act3 Ch27 fetch well_orb"): return false
+	if not _chk(_walk_to(lv27, st27, Vector2(480, 330)) and SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, Vector2(480, 206)), "Act3 Ch27 carry well_orb onto pier"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv27, st27)["ok"] and _walk_to(lv27, st27, Vector2(480, 96)) and bool(st27["cleared"]), "Act3 Ch27 zero-cheat dual-law clear", str(st27["player_pos"])): return false
+
+	# Ch28 (split_unite: east start, west seal, open south vestibule)
+	var lv28 := CourtyardLevels.get_level(28)
+	var st28_nq := SpatialRules.create_initial_state(lv28)
+	if not _chk(not _flood_can_touch(lv28, st28_nq, Vector2(312, 404), 28.0, 8.0), "Act3 Ch28 anti-0-Q divider seals west court"): return false
+	var st28 := SpatialRules.create_initial_state(lv28)
+	var p28: Vector2 = lv28["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv28, st28, p28, 28.0, 8.0), "Act3 Ch28 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv28, st28, Vector2(720, 404)) and SpatialRules.perform_primary_action(lv28, st28)["ok"], "Act3 Ch28 pick east censer"): return false
+	if not _chk(_walk_to(lv28, st28, Vector2(648, 316)) and SpatialRules.perform_primary_action(lv28, st28)["ok"], "Act3 Ch28 place east censer on east plate"): return false
+	if not _chk(_walk_to(lv28, st28, Vector2(648, 404)), "Act3 Ch28 align empty-handed for Q->Q"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv28, st28)["ok"] and SpatialRules.perform_secondary_action(lv28, st28)["ok"], "Act3 Ch28 Q split & unite to west court"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv28, st28)["ok"], "Act3 Ch28 pick west censer"): return false
+	if not _chk(_walk_to(lv28, st28, Vector2(312, 316)) and SpatialRules.perform_primary_action(lv28, st28)["ok"] and bool(st28["gate_open"]), "Act3 Ch28 place west censer latches gate_open"): return false
+	if not _chk(_walk_to(lv28, st28, Vector2(312, 120)) and _walk_to(lv28, st28, Vector2(480, 96)) and bool(st28["cleared"]), "Act3 Ch28 zero-cheat clear"): return false
+	if not _chk(_walk_to(lv28, st28, p28), "Act3 Ch28 stele zero-cheat walk", str(st28["player_pos"])): return false
+
+	# Ch29 (wormhole_fold: east blocker, east switch, west secret island)
+	var lv29 := CourtyardLevels.get_level(29)
+	var st29_blk := SpatialRules.create_initial_state(lv29)
+	st29_blk["facing"] = Vector2(0.0, -1.0)
+	for bx29 in [336.0, 480.0, 620.0]:
+		st29_blk["player_pos"] = Vector2(bx29, 252.0)
+		if not _chk(not bool(SpatialRulesExt.get_portal_cast_target(lv29, st29_blk)["valid"]), "Act3 Ch29 anti-skip star_gate_blocker at x=%.0f" % bx29): return false
+	var st29 := SpatialRules.create_initial_state(lv29)
+	var p29: Vector2 = lv29["secret_stele"]["pos"]
+	if not _chk(not _flood_can_touch(lv29, st29, p29, 28.0, 8.0), "Act3 Ch29 stele anti-freebie"): return false
+	if not _chk(_walk_to(lv29, st29, Vector2(380, 434)) and SpatialRules.perform_primary_action(lv29, st29)["ok"], "Act3 Ch29 set sun ring west"): return false
+	st29["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv29, st29)["ok"] and SpatialRules.perform_secondary_action(lv29, st29)["ok"], "Act3 Ch29 cast moon & warp to mid"): return false
+	if not _chk(_walk_to(lv29, st29, Vector2(584, 278)) and bool(st29["star_switch_activated"]), "Act3 Ch29 activate east star switch"): return false
+	if not _chk(_walk_to(lv29, st29, Vector2(340, 280)) and SpatialRules.perform_primary_action(lv29, st29)["ok"], "Act3 Ch29 set sun ring mid west"): return false
+	st29["facing"] = Vector2(-1.0, 0.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv29, st29)["ok"] and SpatialRules.perform_secondary_action(lv29, st29)["ok"], "Act3 Ch29 cast & warp to west stele"): return false
+	if not _chk(_walk_to(lv29, st29, p29), "Act3 Ch29 stele zero-cheat walk", str(st29["player_pos"])): return false
+	if not _chk(_walk_to(lv29, st29, st29["portal_moon"] as Vector2) and SpatialRules.perform_secondary_action(lv29, st29)["ok"], "Act3 Ch29 warp back to mid"): return false
+	if not _chk(_walk_to(lv29, st29, Vector2(480, 252)) and SpatialRules.perform_primary_action(lv29, st29)["ok"], "Act3 Ch29 set sun ring mid north"): return false
+	st29["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv29, st29)["ok"] and SpatialRules.perform_secondary_action(lv29, st29)["ok"], "Act3 Ch29 cast & warp to north altar"): return false
+	if not _chk(_walk_to(lv29, st29, Vector2(480, 96)) and bool(st29["cleared"]), "Act3 Ch29 zero-cheat clear"): return false
+
+	# Ch30 (grand_synthesis: ultimate finale + east secret island)
+	var lv30 := CourtyardLevels.get_level(30)
+	var st30 := SpatialRules.create_initial_state(lv30)
+	var p30: Vector2 = lv30["secret_stele"]["pos"]
+	if not _chk(_assert_unsolvable_without_law(lv30, st30) and not _flood_can_touch(lv30, st30, p30, 28.0, 8.0), "Act3 Ch30 anti-freebie"): return false
+	if not _chk(_walk_to(lv30, st30, Vector2(374, 454)) and SpatialRules.perform_primary_action(lv30, st30)["ok"], "Act3 Ch30 pick gui"): return false
+	if not _chk(_walk_to(lv30, st30, Vector2(480, 476)), "Act3 Ch30 align gui"): return false
+	st30["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and SpatialRules.perform_secondary_action(lv30, st30)["ok"], "Act3 Ch30 place gui & Q 45°+mirror"): return false
+	if not _chk(_walk_to(lv30, st30, Vector2(586, 454)) and SpatialRules.perform_primary_action(lv30, st30)["ok"], "Act3 Ch30 pick ju"): return false
+	if not _chk(_walk_to(lv30, st30, Vector2(480, 424)), "Act3 Ch30 align ju bridge"): return false
+	st30["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, Vector2(480, 280)), "Act3 Ch30 bridge & cross to mid"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, Vector2(480, 250)), "Act3 Ch30 reclaim ju on mid"): return false
+	st30["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, Vector2(480, 122)), "Act3 Ch30 bridge mid->north"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, Vector2(612, 118)), "Act3 Ch30 reclaim ju & walk north east"): return false
+	st30["facing"] = Vector2(1.0, 0.0)
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, p30), "Act3 Ch30 stele zero-cheat walk", str(st30["player_pos"])): return false
+	if not _chk(_walk_to(lv30, st30, Vector2(620, 118)) and SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, Vector2(480, 114)), "Act3 Ch30 reclaim ju back to goal"): return false
+	st30["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv30, st30)["ok"] and _walk_to(lv30, st30, Vector2(480, 96)) and bool(st30["cleared"]), "Act3 Ch30 zero-cheat finale clear"): return false
+
+	print("  ACT3_ALL_10_REALMS_AND_10_STELES_PASS (Ch21-Ch30 zero-cheat clear + anti-cheese + 10/10 steles verified!)")
 	return true
