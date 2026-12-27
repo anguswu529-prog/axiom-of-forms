@@ -56,6 +56,8 @@ var _chapters_list: VBoxContainer
 var _chapters_subtab: String = "main" # main | trials（主線十境 | 裏十境・宗師試煉）
 var _btn_chap_main: Button
 var _btn_chap_trials: Button
+var _act_jump_row: HBoxContainer
+var _act_jump_btns: Array[Button] = []
 var _trial_entries_cache: Array[Dictionary] = []
 var _compendium_list: VBoxContainer
 var _compendium_subtab: String = "scrolls" # scrolls | seals
@@ -1054,6 +1056,20 @@ func _build_chapters_page() -> void:
 	sub_row.add_child(_btn_chap_trials)
 	_page_chapters.add_child(sub_row)
 
+	# 五幕快速跳轉列（50 境一鍵直達任意一幕，零長列表捲動疲勞）
+	_act_jump_row = HBoxContainer.new()
+	_act_jump_row.add_theme_constant_override("separation", 5)
+	_act_jump_btns.clear()
+	var act_keys := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
+	for act_i in range(5):
+		var ab := UiStyleKit.make_seal_chip(LocKit.tr_text(act_keys[act_i]), act_i == 0, 8)
+		ab.add_theme_font_size_override("font_size", 11)
+		var cap_act := act_i
+		ab.pressed.connect(func(): _jump_to_act(cap_act))
+		_act_jump_row.add_child(ab)
+		_act_jump_btns.append(ab)
+	_page_chapters.add_child(_act_jump_row)
+
 	_chapters_scroll = ScrollContainer.new()
 	_chapters_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_chapters_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1109,6 +1125,13 @@ func _rebuild_chapters() -> void:
 		else:
 			_btn_chap_trials.text = "宗師試煉（%d／%d）" % [trial_cl, trial_tot]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_trials, _chapters_subtab == "trials")
+	if _act_jump_row != null:
+		_act_jump_row.visible = (_chapters_subtab == "main")
+		var act_keys_r := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
+		var cur_act := clampi(int(_focus_idx / 10), 0, 4)
+		for ai in range(_act_jump_btns.size()):
+			_act_jump_btns[ai].text = LocKit.tr_text(act_keys_r[ai])
+			UiStyleKit.apply_seal_chip_state(_act_jump_btns[ai], ai == cur_act)
 
 	if _chapters_subtab == "trials":
 		_trial_entries_cache = ForgeLibrary.get_builtin_entries()
@@ -1279,6 +1302,21 @@ func _make_row_focus_style(selected: bool) -> StyleBoxFlat:
 func _highlight_chapter_card() -> void:
 	for i in range(_chapter_cards.size()):
 		_chapter_cards[i].add_theme_stylebox_override("panel", _make_row_focus_style(i == _focus_idx))
+	if _chapters_subtab == "main" and not _act_jump_btns.is_empty():
+		var cur_act := clampi(int(_focus_idx / 10), 0, _act_jump_btns.size() - 1)
+		for ai in range(_act_jump_btns.size()):
+			UiStyleKit.apply_seal_chip_state(_act_jump_btns[ai], ai == cur_act)
+
+
+func _jump_to_act(act_idx: int) -> void:
+	if _chapters_subtab != "main":
+		set_chapters_subtab("main")
+	var target_idx := clampi(act_idx * 10, 0, maxi(0, _chapter_cards.size() - 1))
+	_focus_idx = target_idx
+	_highlight_chapter_card()
+	if _chapters_scroll != null and target_idx < _chapter_cards.size():
+		_chapters_scroll.ensure_control_visible(_chapter_cards[target_idx])
+	preview_chapter_requested.emit(target_idx + 1)
 
 
 func _highlight_compendium_card() -> void:

@@ -2663,10 +2663,115 @@ func _audit_act4_act5_realms_and_steles() -> bool:
 	var lv44 := CourtyardLevels.get_level(44)
 	var st44 := SpatialRules.create_initial_state(lv44)
 	if not _chk(_walk_to(lv44, st44, Vector2(502, 456)) and SpatialRules.perform_primary_action(lv44, st44)["ok"] and _walk_to(lv44, st44, Vector2(384, 415)) and SpatialRules.perform_secondary_action(lv44, st44)["ok"], "Ch44 WU"): return false
+	if not _chk(_walk_to(lv44, st44, lv44["secret_stele"]["pos"] as Vector2), "Ch44 stele"): return false
 	if not _chk(_walk_to(lv44, st44, Vector2(380, 304)), "Ch44 carve"): return false
 	st44["facing"] = Vector2(0.0, -1.0)
 	if not _chk(SpatialRules.perform_primary_action(lv44, st44)["ok"] and _walk_to(lv44, st44, Vector2(576, 304)) and _walk_to(lv44, st44, Vector2(576, 275)) and SpatialRules.perform_secondary_action(lv44, st44)["ok"], "Ch44 YOU"): return false
 	if not _chk(_walk_to(lv44, st44, Vector2(380, 275)) and _walk_to(lv44, st44, Vector2(380, 120)) and _walk_to(lv44, st44, Vector2(480, 96)) and bool(st44["cleared"]), "Ch44 cleared"): return false
 
-	print("  ACT4_ACT5_ALL_20_REALMS_PASS (Ch31-Ch50 all 20 realms zero-cheat clear + anti-freebie steles verified!)")
+	# Remaining Act IV & V zero-cheat stele reachability proofs (completing 50/50 steles physically walked!)
+	# Ch31 & Ch41 (gui+ju relay to side secret island)
+	for cid_s1 in [31, 41]:
+		var lvs1 := CourtyardLevels.get_level(cid_s1)
+		var sts1 := SpatialRules.create_initial_state(lvs1)
+		var ps1: Vector2 = lvs1["secret_stele"]["pos"]
+		var is_east_s := ps1.x > 480.0
+		var gx1 := 408.0 if is_east_s else 552.0
+		var jx1 := 552.0 if is_east_s else 408.0
+		var wx1 := 616.0 if is_east_s else 344.0
+		var sx1 := 666.0 if is_east_s else 294.0
+		var fd1 := Vector2(1.0 if is_east_s else -1.0, -1.0).normalized()
+		if not _chk(_walk_to(lvs1, sts1, Vector2(gx1, 460)) and SpatialRules.perform_primary_action(lvs1, sts1)["ok"] and _walk_to(lvs1, sts1, Vector2(wx1, 434)), "Ch%d stele gui" % cid_s1): return false
+		sts1["facing"] = fd1
+		if not _chk(SpatialRules.perform_primary_action(lvs1, sts1)["ok"] and _walk_to(lvs1, sts1, Vector2(jx1, 460)) and SpatialRules.perform_primary_action(lvs1, sts1)["ok"] and _walk_to(lvs1, sts1, Vector2(sx1, 376)), "Ch%d stele ju" % cid_s1): return false
+		sts1["facing"] = fd1
+		if not _chk(SpatialRules.perform_primary_action(lvs1, sts1)["ok"] and _walk_to(lvs1, sts1, ps1), "Ch%d stele walk" % cid_s1, str(sts1["player_pos"])): return false
+
+	# Ch33 & Ch43 (mirror_moon vertical reflection stele)
+	for cid_s3 in [33, 43]:
+		var lvs3 := CourtyardLevels.get_level(cid_s3)
+		var sts3 := SpatialRules.create_initial_state(lvs3)
+		var ps3: Vector2 = lvs3["secret_stele"]["pos"]
+		var is_west_s3 := ps3.x < 480.0
+		var fx3 := 424.0 if is_west_s3 else 536.0
+		var mx3 := 600.0 if is_west_s3 else 360.0
+		var rx3 := 560.0 if is_west_s3 else 400.0
+		if not _chk(_walk_to(lvs3, sts3, Vector2(fx3, 434)) and SpatialRules.perform_primary_action(lvs3, sts3)["ok"] and _walk_to(lvs3, sts3, Vector2(mx3, 418)), "Ch%d stele flower" % cid_s3): return false
+		sts3["facing"] = Vector2(0.0, -1.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs3, sts3)["ok"] and _walk_to(lvs3, sts3, Vector2(mx3, 278)) and _walk_to(lvs3, sts3, Vector2(mx3, 326)) and SpatialRules.perform_primary_action(lvs3, sts3)["ok"], "Ch%d stele reclaim" % cid_s3): return false
+		if not _chk(_walk_to(lvs3, sts3, Vector2(rx3, 278)), "Ch%d stele rim" % cid_s3): return false
+		sts3["facing"] = Vector2(-1.0 if is_west_s3 else 1.0, 0.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs3, sts3)["ok"] and SpatialRules.perform_secondary_action(lvs3, sts3)["ok"] and _walk_to(lvs3, sts3, ps3), "Ch%d stele walk" % cid_s3, str(sts3["player_pos"])): return false
+
+	# Ch35 & Ch45 (leaf_blind side mountain wall stele)
+	for cid_s5 in [35, 45]:
+		var lvs5 := CourtyardLevels.get_level(cid_s5)
+		var sts5 := SpatialRules.create_initial_state(lvs5)
+		var ps5: Vector2 = lvs5["secret_stele"]["pos"]
+		var is_east_s5 := ps5.x > 480.0
+		var lx5 := 420.0 if is_east_s5 else 540.0
+		var dx5 := 560.0 if is_east_s5 else 400.0
+		if not _chk(_walk_to(lvs5, sts5, Vector2(lx5, 452)) and SpatialRules.perform_primary_action(lvs5, sts5)["ok"] and _walk_to(lvs5, sts5, Vector2(480, 380)) and _walk_to(lvs5, sts5, Vector2(dx5, 314)), "Ch%d stele leaf" % cid_s5): return false
+		sts5["facing"] = Vector2(1.0 if is_east_s5 else -1.0, 0.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs5, sts5)["ok"], "Ch%d stele drop leaf" % cid_s5): return false
+		if is_east_s5:
+			if not _chk(SpatialRules.perform_secondary_action(lvs5, sts5)["ok"], "Ch%d stele west sun" % cid_s5): return false
+		if not _chk(_walk_to(lvs5, sts5, ps5), "Ch%d stele walk" % cid_s5, str(sts5["player_pos"])): return false
+
+	# Ch36 & Ch46 (winding_path side island stele)
+	for cid_s6 in [36, 46]:
+		var lvs6 := CourtyardLevels.get_level(cid_s6)
+		var sts6 := SpatialRules.create_initial_state(lvs6)
+		var ps6: Vector2 = lvs6["secret_stele"]["pos"]
+		var is_west_s6 := ps6.x < 480.0
+		var px6 := 436.0 if is_west_s6 else 524.0
+		var wx6 := 342.0 if is_west_s6 else 618.0
+		if not _chk(_walk_to(lvs6, sts6, Vector2(px6, 440)) and SpatialRules.perform_primary_action(lvs6, sts6)["ok"] and _walk_to(lvs6, sts6, Vector2(wx6, 434)), "Ch%d stele pylon" % cid_s6): return false
+		sts6["facing"] = Vector2(-1.0 if is_west_s6 else 1.0, -1.0).normalized()
+		if not _chk(SpatialRules.perform_primary_action(lvs6, sts6)["ok"] and _flood_can_touch(lvs6, sts6, ps6, 28.0, 6.0), "Ch%d stele curve" % cid_s6): return false
+
+	# Ch37 & Ch47 (tide_stones side reef stele)
+	for cid_s7 in [37, 47]:
+		var lvs7 := CourtyardLevels.get_level(cid_s7)
+		var sts7 := SpatialRules.create_initial_state(lvs7)
+		var ps7: Vector2 = lvs7["secret_stele"]["pos"]
+		var rx7 := 536.0 if ps7.x > 480.0 else 428.0
+		if not _chk(SpatialRules.perform_secondary_action(lvs7, sts7)["ok"] and _walk_to(lvs7, sts7, Vector2(480, 330)), "Ch%d stele low" % cid_s7): return false
+		if not _chk(SpatialRules.perform_secondary_action(lvs7, sts7)["ok"] and _walk_to(lvs7, sts7, Vector2(rx7, 276)), "Ch%d stele raft" % cid_s7): return false
+		if not _chk(SpatialRules.perform_secondary_action(lvs7, sts7)["ok"] and _walk_to(lvs7, sts7, ps7), "Ch%d stele walk" % cid_s7, str(sts7["player_pos"])): return false
+
+	# Ch39 & Ch49 (wormhole_fold side star island stele)
+	for cid_s9 in [39, 49]:
+		var lvs9 := CourtyardLevels.get_level(cid_s9)
+		var sts9 := SpatialRules.create_initial_state(lvs9)
+		var ps9: Vector2 = lvs9["secret_stele"]["pos"]
+		var is_east_s9 := ps9.x > 480.0
+		var sx9 := 540.0 if is_east_s9 else 380.0
+		var rx9 := 612.0 if is_east_s9 else 340.0
+		if not _chk(_walk_to(lvs9, sts9, Vector2(sx9, 434)) and SpatialRules.perform_primary_action(lvs9, sts9)["ok"], "Ch%d stele sun1" % cid_s9): return false
+		sts9["facing"] = Vector2(0.0, -1.0)
+		if not _chk(SpatialRules.perform_secondary_action(lvs9, sts9)["ok"] and SpatialRules.perform_secondary_action(lvs9, sts9)["ok"], "Ch%d stele warp mid" % cid_s9): return false
+		if not _chk(_walk_to(lvs9, sts9, Vector2(rx9, 280)) and SpatialRules.perform_primary_action(lvs9, sts9)["ok"], "Ch%d stele sun2" % cid_s9): return false
+		sts9["facing"] = Vector2(1.0 if is_east_s9 else -1.0, 0.0)
+		if not _chk(SpatialRules.perform_secondary_action(lvs9, sts9)["ok"] and SpatialRules.perform_secondary_action(lvs9, sts9)["ok"] and _walk_to(lvs9, sts9, ps9), "Ch%d stele walk" % cid_s9): return false
+
+	# Ch40 & Ch50 (grand_synthesis side secret island stele)
+	for cid_s0 in [40, 50]:
+		var lvs0 := CourtyardLevels.get_level(cid_s0)
+		var sts0 := SpatialRules.create_initial_state(lvs0)
+		var ps0: Vector2 = lvs0["secret_stele"]["pos"]
+		var is_west_s0 := ps0.x < 480.0
+		var rx0 := 328.0 if is_west_s0 else 612.0
+		if not _chk(_walk_to(lvs0, sts0, Vector2(374, 454)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 476)), "Ch%d stele gui" % cid_s0): return false
+		sts0["facing"] = Vector2(0.0, -1.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and SpatialRules.perform_secondary_action(lvs0, sts0)["ok"], "Ch%d stele Q" % cid_s0): return false
+		if not _chk(_walk_to(lvs0, sts0, Vector2(586, 454)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 424)), "Ch%d stele ju" % cid_s0): return false
+		sts0["facing"] = Vector2(0.0, -1.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 280)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 250)), "Ch%d stele mid" % cid_s0): return false
+		sts0["facing"] = Vector2(0.0, -1.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 122)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(rx0, 118)), "Ch%d stele north rim" % cid_s0): return false
+		sts0["facing"] = Vector2(-1.0 if is_west_s0 else 1.0, 0.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, ps0), "Ch%d stele walk" % cid_s0, str(sts0["player_pos"])): return false
+
+	print("  ACT4_ACT5_ALL_20_REALMS_AND_20_STELES_PASS (Ch31-Ch50 all 20 realms + all 20 steles = 50/50 steles physically walked!)")
 	return true
