@@ -109,7 +109,7 @@ const ACT4_META: Dictionary = {
 			"【關鍵機制點撥】觸發中島西星樞消散北星閘後，再面北投環直躍北壇。",
 			"【完整思路】1. 於南島東側定陽投月登中島。2. 觸發西星樞解星閘，重投月環折躍北壇。"
 		],
-		"stele": {"pos": Vector2(776, 280), "title": "太虛《雙屏》", "line": "星屏雖高，唯繞行者見其外之星河。"},
+		"stele": {"pos": Vector2(184, 248), "title": "太虛《雙屏》", "line": "星屏雖高，唯繞行者見其外之星河。"},
 	},
 	40: {
 		"zh": "第肆拾境", "seal": "道", "title": "大道太虛・大圓滿",
@@ -184,7 +184,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 				"artifacts": [["gui", 408, 460], ["ju", 552, 460], ["well_orb", 480, 438]],
 				"extra": {"dual_law": "well_walls"},
 			}
-		32: # 四境觀瀾（well_sky：西啟步＋三道交錯陶青壁＋西北殘頁）
+		32: # 四境觀瀾（well_sky：南陶＋中青＋北陶三重氣閘＋西北秘室縱向青壁反轉謎題）
 			return {
 				"v": 1, "mode": "well_sky", "title": "四境觀瀾", "quote": "", "author": "Official",
 				"theme_cid": 2, "start": [360, 468], "goal": [480, 96], "secret": [184, 112],
@@ -193,6 +193,7 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					[128, 340, 704, 18, "t"],
 					[128, 204, 704, 18, "i"],
 					[128, 158, 704, 18, "t"],
+					[260, 48, 18, 110, "i"],
 				],
 				"pillars": [[260, 444, 22, 22], [678, 444, 22, 22]],
 				"lanterns": [[380, 448], [580, 448], [380, 118], [580, 118]],
@@ -225,19 +226,19 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					"thresholds": [[528, 384, 96, 62], [336, 250, 96, 50]],
 				},
 			}
-		35: # 雙影晴峰（一葉障目 × 鏡影遮山）
+		35: # 雙影晴峰（一葉障目 × 鏡影遮山：錯位南北雙金陽橋＋中岩雙重遮障）
 			return {
 				"v": 1, "mode": "leaf_blind", "title": "雙影晴峰", "quote": "", "author": "Official",
 				"theme_cid": 5, "start": [480, 468], "goal": [480, 96], "secret": [772, 280],
-				"floors": [[280, 422, 400, 86], [280, 48, 400, 282], [676, 244, 144, 86]],
+				"floors": [[280, 422, 400, 86], [280, 224, 400, 106], [280, 48, 400, 100], [676, 244, 144, 86]],
 				"walls": [], "pillars": [[296, 476, 22, 22], [642, 476, 22, 22]],
 				"lanterns": [[360, 434], [600, 434], [360, 134], [600, 134]],
 				"trees": [[122, 444, "plum"], [834, 444, "pine"]],
 				"artifacts": [["leaf", 420, 452]],
 				"extra": {
 					"dual_law": "mirror_leaf",
-					"sun_bridges": [[416, 322, 128, 108]],
-					"mountain_walls": [[280, 178, 400, 26], [692, 242, 24, 90]],
+					"sun_bridges": [[356, 322, 128, 108], [476, 140, 128, 92]],
+					"mountain_walls": [[280, 246, 400, 24], [692, 242, 24, 90]],
 				},
 			}
 		36: # 曲瀾破垣（曲徑 × 坐井陶壁）
@@ -285,19 +286,19 @@ static func _build_blueprint(cid: int) -> Dictionary:
 					"plates": [[312, 286], [648, 286]],
 				},
 			}
-		39: # 雙屏星海（wormhole_fold：西星障＋西星樞＋東殘頁星島）
+		39: # 雙屏星海（wormhole_fold：東西雙孤島 Z 字三段折躍＋東島星樞解北閘）
 			return {
 				"v": 1, "mode": "wormhole_fold", "title": "雙屏星海", "quote": "", "author": "Official",
-				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [776, 280],
-				"floors": [[300, 418, 360, 90], [320, 232, 320, 92], [320, 48, 320, 102], [728, 240, 96, 82]],
+				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [184, 248],
+				"floors": [[300, 418, 360, 90], [160, 232, 230, 92], [570, 232, 230, 92], [320, 48, 320, 102]],
 				"walls": [], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
 				"lanterns": [[360, 430], [600, 430], [360, 134], [600, 134]],
 				"trees": [[124, 456, "pine"], [830, 112, "pine"]],
 				"artifacts": [],
 				"extra": {
-					"portal_blockers": [[312, 360, 120, 18]],
-					"star_switch": [376, 278],
-					"star_gate_blocker": [280, 180, 400, 18],
+					"portal_blockers": [[528, 360, 160, 18]],
+					"star_switch": [706, 278],
+					"star_gate_blocker": [240, 176, 480, 18],
 				},
 			}
 		_: # 40: 大道太虛・大圓滿（grand_synthesis）
