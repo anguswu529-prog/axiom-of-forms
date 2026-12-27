@@ -1422,6 +1422,22 @@ func _audit_forge_security_and_all_10_trials() -> bool:
 	st_t20["facing"] = Vector2(0.0, -1.0)
 	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and _walk_to(lv_t20, st_t20, Vector2(480, 96)) and bool(st_t20["cleared"]), "T20 cleared"): return false
 	print("  TRIAL_20_APEX_VOID = PASS")
+
+	# Dual-law Forge tool palette & custom AXF1 round-trip verification
+	var dl_tools := ForgeSchema.get_tools_for_mode("fang_yuan", "well_walls")
+	var has_dl_orb := false
+	var has_dl_wall := false
+	for dlt in dl_tools:
+		if str(dlt.get("id", "")) == "art_well":
+			has_dl_orb = true
+		elif str(dlt.get("id", "")) == "wall_terra":
+			has_dl_wall = true
+	if not _chk(has_dl_orb and has_dl_wall, "ForgeSchema dual_law palette exposes art_well & wall_terra"): return false
+	var dl_bp: Dictionary = builtins[10]["blueprint"]
+	var dl_enc := ForgeCodec.encode_blueprint(dl_bp, true)
+	var dl_dec := ForgeCodec.decode_code(str(dl_enc.get("code", "")))
+	var dl_lv := ForgeSchema.compile_to_level(dl_dec.get("blueprint", {}) as Dictionary)
+	if not _chk(bool(dl_dec.get("ok", false)) and str(dl_lv.get("dual_law", "")) == "well_walls", "ForgeCodec dual_law AXF1 round-trip preserves dual_law"): return false
 	return true
 
 

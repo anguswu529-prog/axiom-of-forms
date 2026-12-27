@@ -43,6 +43,7 @@ var _canvas_overlay: _ForgeCanvasOverlay
 var _editor_chrome: Control
 var _top_bar: PanelContainer
 var _mode_opt: OptionButton
+var _dual_law_opt: OptionButton
 var _title_edit: LineEdit
 var _author_edit: LineEdit
 var _quote_edit: LineEdit
@@ -589,6 +590,10 @@ func _sync_header_from_bp() -> void:
 		if str(ForgeSchema.MODE_CATALOG[i]["mode"]) == cur_mode:
 			_mode_opt.selected = i
 			break
+	if _dual_law_opt != null:
+		var ex_h: Dictionary = _ctrl.bp.get("extra", {}) if typeof(_ctrl.bp.get("extra", {})) == TYPE_DICTIONARY else {}
+		var dl_h := str(ex_h.get("dual_law", ""))
+		_dual_law_opt.selected = 1 if dl_h == "well_walls" else (2 if dl_h == "mirror_leaf" else 0)
 	_title_edit.text = str(_ctrl.bp.get("title", ""))
 	if _author_edit != null:
 		_author_edit.text = str(_ctrl.bp.get("author", "旅人"))
@@ -628,7 +633,8 @@ func _rebuild_tool_palette() -> void:
 		c.queue_free()
 	_tool_buttons.clear()
 	_tool_meta.clear()
-	var tools := ForgeSchema.get_tools_for_mode(str(_ctrl.bp.get("mode", "grand_synthesis")))
+	var ex_p: Dictionary = _ctrl.bp.get("extra", {}) if typeof(_ctrl.bp.get("extra", {})) == TYPE_DICTIONARY else {}
+	var tools := ForgeSchema.get_tools_for_mode(str(_ctrl.bp.get("mode", "grand_synthesis")), str(ex_p.get("dual_law", "")))
 	var group_titles := {"core": "核心點位", "mechanic": "空間機關", "decor": "庭院景致"}
 	var last_group := ""
 	for td in tools:
@@ -737,6 +743,26 @@ func _on_mode_changed(idx: int) -> void:
 	if _ctrl.switch_mode(new_mode):
 		_after_blueprint_mutated(true)
 		show_toast("已切換至「%s」起始畫布（按 Ctrl+Z 可還原原設計）。" % str(ForgeSchema.get_mode_info(new_mode)["name"]), 3.4)
+
+
+func _on_dual_law_changed(idx: int) -> void:
+	_release_all_text_focus()
+	var dl := "well_walls" if idx == 1 else ("mirror_leaf" if idx == 2 else "")
+	var ex: Dictionary = _ctrl.bp.get("extra", {}) if typeof(_ctrl.bp.get("extra", {})) == TYPE_DICTIONARY else {}
+	var prev_dl := str(ex.get("dual_law", ""))
+	if dl == prev_dl:
+		return
+	_ctrl.push_undo()
+	if dl == "":
+		ex.erase("dual_law")
+	else:
+		ex["dual_law"] = dl
+	_ctrl.bp["extra"] = ex
+	_ctrl.bp["author_verified"] = false
+	_ctrl.bp["verified_hash"] = ""
+	_ctrl.bp["bench_seal"] = ""
+	_after_blueprint_mutated(true)
+	show_toast(LocKit.tr_text("雙法・井壁") if dl == "well_walls" else (LocKit.tr_text("雙法・鏡葉") if dl == "mirror_leaf" else LocKit.tr_text("單法則")), 2.2)
 
 
 func _on_rotate_selected() -> void:
@@ -1145,6 +1171,23 @@ func _build_ui() -> void:
 		_mode_opt.add_item("%s・%s" % [str(m_entry["seal"]), str(m_entry["name"])])
 	_mode_opt.item_selected.connect(_on_mode_changed)
 	tr.add_child(_mode_opt)
+
+	_dual_law_opt = OptionButton.new()
+	_dual_law_opt.custom_minimum_size = Vector2(104, 28)
+	_dual_law_opt.focus_mode = Control.FOCUS_NONE
+	_dual_law_opt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_dual_law_opt.add_theme_font_override("font", FontKit.sans())
+	_dual_law_opt.add_theme_font_size_override("font_size", 12)
+	_dual_law_opt.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
+	_dual_law_opt.add_theme_stylebox_override("normal", opt_norm)
+	_dual_law_opt.add_theme_stylebox_override("hover", opt_hov)
+	_dual_law_opt.add_theme_stylebox_override("pressed", opt_hov)
+	_dual_law_opt.add_theme_stylebox_override("focus", opt_norm)
+	_dual_law_opt.add_item(LocKit.tr_text("單法則"))
+	_dual_law_opt.add_item(LocKit.tr_text("雙法・井壁"))
+	_dual_law_opt.add_item(LocKit.tr_text("雙法・鏡葉"))
+	_dual_law_opt.item_selected.connect(_on_dual_law_changed)
+	tr.add_child(_dual_law_opt)
 
 	_title_edit = _make_paper_line_edit("庭院題名……", 18, 128, true)
 	tr.add_child(_title_edit)

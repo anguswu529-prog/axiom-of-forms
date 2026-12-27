@@ -171,7 +171,7 @@ static func get_tool_limit(tool_id: String) -> int:
 
 
 ## 依所選空間法則回傳編輯器專屬分組工具清單（動態適配全十法，絕不顯示無關按鈕！）
-static func get_tools_for_mode(mode: String) -> Array[Dictionary]:
+static func get_tools_for_mode(mode: String, dual_law: String = "") -> Array[Dictionary]:
 	var tools: Array[Dictionary] = [
 		{"id": "select", "group": "core", "label": "選取移動", "kind": "select", "hint": "點選拖曳物件，拖曳右下角縮放"},
 		{"id": "start", "group": "core", "label": "旅人起點", "kind": "point", "hint": "點按設定行者初始落腳處"},
@@ -243,6 +243,18 @@ static func get_tools_for_mode(mode: String) -> Array[Dictionary]:
 				{"id": "art_gui", "group": "mechanic", "label": "青銅圓規", "kind": "artifact", "art_type": "gui"},
 				{"id": "art_ju", "group": "mechanic", "label": "鎏金曲尺", "kind": "artifact", "art_type": "ju"},
 			])
+	if dual_law == "well_walls" and mode != "well_sky":
+		var has_wt := false
+		var has_wo := false
+		for t_ex in tools:
+			if str(t_ex.get("id", "")) == "wall_terra":
+				has_wt = true
+			elif str(t_ex.get("id", "")) == "art_well":
+				has_wo = true
+		if not has_wt:
+			tools.append({"id": "wall_terra", "group": "mechanic", "label": "暖陶壁", "kind": "wall", "wall_type": "terracotta", "default_size": Vector2(160, 20)})
+		if not has_wo:
+			tools.append({"id": "art_well", "group": "mechanic", "label": "井心玉樞", "kind": "artifact", "art_type": "well_orb"})
 	tools.append_array([
 		{"id": "pillar", "group": "decor", "label": "青石高柱", "kind": "rect", "default_size": Vector2(24, 24)},
 		{"id": "tree", "group": "decor", "label": "庭院花木", "kind": "point"},
