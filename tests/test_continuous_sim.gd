@@ -2240,7 +2240,39 @@ func _audit_commercial_systems_and_save_security() -> bool:
 				return false
 	LocKit.set_locale("zh_TW")
 
-	print("  COMMERCIAL_SYSTEMS_SECURITY_PASS (save sanitize, SteamBridge offline, 4-mood BGM, 23 status msgs EN zero-CJK)")
+	# 5. Full 50-Realm x 4-Locale Zero-CJK-Leakage & Completeness Gate (400 EN strings + JA/ZH_CN coverage!)
+	var en_checked := 0
+	for loc_chk in ["en", "ja", "zh_CN"]:
+		LocKit.set_locale(loc_chk)
+		for cid_i in range(1, GameState.TOTAL_CHAPTERS + 1):
+			var lv_i := CourtyardLevels.get_level(cid_i)
+			var mode_i := str(lv_i["mode"])
+			var dl_i := str(lv_i.get("dual_law", ""))
+			var st_i: Dictionary = lv_i["secret_stele"]
+			var fields_i: Array[String] = [
+				LocKit.get_chapter_text(cid_i, "title", str(lv_i["title"])),
+				LocKit.get_chapter_text(cid_i, "quote", str(lv_i["quote"])),
+				LocLore.get_stele_title(cid_i, str(st_i["title"])),
+				LocLore.get_stele_line(cid_i, str(st_i["line"])),
+				LocHints.get_rule_short(cid_i, mode_i, dl_i, str(lv_i["rule_short"])),
+			]
+			var hs_i: Array = lv_i.get("hints", [])
+			for hi in range(hs_i.size()):
+				fields_i.append(LocHints.get_hint_stage(cid_i, mode_i, dl_i, hi, str(hs_i[hi])))
+			for ftxt in fields_i:
+				if not _chk(ftxt.strip_edges() != "", "50-Realm i18n non-empty (%s Ch%d)" % [loc_chk, cid_i]):
+					LocKit.set_locale("zh_TW")
+					return false
+				if loc_chk == "en":
+					en_checked += 1
+					for ci2 in range(ftxt.length()):
+						var uc2 := ftxt.unicode_at(ci2)
+						if not _chk(uc2 < 0x4E00 or uc2 > 0x9FFF, "50-Realm EN zero-CJK (Ch%d): %s" % [cid_i, ftxt]):
+							LocKit.set_locale("zh_TW")
+							return false
+	LocKit.set_locale("zh_TW")
+
+	print("  COMMERCIAL_SYSTEMS_SECURITY_PASS (save sanitize, SteamBridge offline, 4-mood BGM, 23 status msgs + %d 50-realm EN strings zero-CJK)" % en_checked)
 	return true
 
 
