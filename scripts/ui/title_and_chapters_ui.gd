@@ -63,6 +63,8 @@ var _compendium_list: VBoxContainer
 var _compendium_subtab: String = "scrolls" # scrolls | seals
 var _btn_comp_scrolls: Button
 var _btn_comp_seals: Button
+var _comp_act_row: HBoxContainer
+var _comp_act_btns: Array[Button] = []
 var _corrupt_save_banner: PanelContainer
 var _loc_nodes: Array[Control] = []
 
@@ -1322,6 +1324,20 @@ func _jump_to_act(act_idx: int) -> void:
 func _highlight_compendium_card() -> void:
 	for i in range(_compendium_cards.size()):
 		_compendium_cards[i].add_theme_stylebox_override("panel", _make_row_focus_style(i == _focus_idx))
+	if _compendium_subtab == "scrolls" and not _comp_act_btns.is_empty():
+		var cur_act := clampi(int(_focus_idx / 10), 0, _comp_act_btns.size() - 1)
+		for ai in range(_comp_act_btns.size()):
+			UiStyleKit.apply_seal_chip_state(_comp_act_btns[ai], ai == cur_act)
+
+
+func _jump_compendium_to_act(act_idx: int) -> void:
+	if _compendium_subtab != "scrolls":
+		set_compendium_subtab("scrolls")
+	var target_idx := clampi(act_idx * 10, 0, maxi(0, _compendium_cards.size() - 1))
+	_focus_idx = target_idx
+	_highlight_compendium_card()
+	if _compendium_scroll != null and target_idx < _compendium_cards.size():
+		_compendium_scroll.ensure_control_visible(_compendium_cards[target_idx])
 
 
 ## 分頁三：互動式典籍收錄（幾何紋章＋隱藏殘頁全文典藏＋十頁合卷真結局回信＋十二枚文境印鑑成就牆）
@@ -1342,6 +1358,19 @@ func _build_compendium_page() -> void:
 	sub_row.add_child(_btn_comp_scrolls)
 	sub_row.add_child(_btn_comp_seals)
 	_page_compendium.add_child(sub_row)
+
+	_comp_act_row = HBoxContainer.new()
+	_comp_act_row.add_theme_constant_override("separation", 5)
+	_comp_act_btns.clear()
+	var c_act_keys := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
+	for act_i in range(5):
+		var cab := UiStyleKit.make_seal_chip(LocKit.tr_text(c_act_keys[act_i]), act_i == 0, 8)
+		cab.add_theme_font_size_override("font_size", 11)
+		var cap_ci := act_i
+		cab.pressed.connect(func(): _jump_compendium_to_act(cap_ci))
+		_comp_act_row.add_child(cab)
+		_comp_act_btns.append(cab)
+	_page_compendium.add_child(_comp_act_row)
 
 	_compendium_scroll = ScrollContainer.new()
 	_compendium_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1407,6 +1436,13 @@ func _rebuild_compendium() -> void:
 	if _btn_comp_scrolls != null:
 		_btn_comp_scrolls.text = LocKit.tr_text("原典與殘頁")
 		UiStyleKit.apply_seal_chip_state(_btn_comp_scrolls, _compendium_subtab == "scrolls")
+	if _comp_act_row != null:
+		_comp_act_row.visible = (_compendium_subtab == "scrolls")
+		var c_act_r := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
+		var cur_ca := clampi(int(_focus_idx / 10), 0, 4)
+		for cai in range(_comp_act_btns.size()):
+			_comp_act_btns[cai].text = LocKit.tr_text(c_act_r[cai])
+			UiStyleKit.apply_seal_chip_state(_comp_act_btns[cai], cai == cur_ca)
 	if _btn_comp_seals != null:
 		_btn_comp_seals.text = "%s (%d/%d)" % [LocKit.tr_text("十二印鑑牆"), ach_total, GameState.ACHIEVEMENT_DEFS.size()]
 		UiStyleKit.apply_seal_chip_state(_btn_comp_seals, _compendium_subtab == "seals")
