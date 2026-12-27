@@ -117,7 +117,7 @@ static func draw_summit_stele_prompt(canvas: CanvasItem, gp: Vector2, pal: Dicti
 	var k_sp := keycap_for("Space")
 	var gs := _gs()
 	var all_sec := gs != null and int(gs.call("get_secrets_count")) >= GameState.TOTAL_CHAPTERS
-	var txt := LocKit.tr_text("展讀十頁合卷" if all_sec else "重溫終卷碑銘")
+	var txt := LocKit.tr_text("展讀五十頁合卷" if all_sec else "重溫終卷碑銘")
 	ArtifactDrawKit.draw_world_key_prompt(canvas, c + Vector2(0.0, -34.0), k_sp, txt, pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, false)
 
 

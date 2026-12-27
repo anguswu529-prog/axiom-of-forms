@@ -2557,18 +2557,20 @@ func _audit_act4_act5_realms_and_steles() -> bool:
 	if not _chk(_walk_to(lv45, st45, Vector2(540, 380)) and _walk_to(lv45, st45, Vector2(540, 304)) and _walk_to(lv45, st45, Vector2(610, 304)) and SpatialRules.perform_primary_action(lv45, st45)["ok"], "Ch45 cross east sun bridge & drop leaf"): return false
 	if not _chk(_walk_to(lv45, st45, Vector2(536, 290)) and _walk_to(lv45, st45, Vector2(536, 232)) and _walk_to(lv45, st45, Vector2(420, 232)) and SpatialRules.perform_secondary_action(lv45, st45)["ok"] and _walk_to(lv45, st45, Vector2(420, 180)) and _walk_to(lv45, st45, Vector2(480, 96)) and bool(st45["cleared"]), "Ch45 cleared via staggered west sun bridge", str(st45["player_pos"])): return false
 
-	# Ch36 (winding_path + well_walls) & Ch46 (reversed S-curve + well_walls)
+	# Ch36 (winding_path + well_walls dual-polarity: carry orb through mid clay -> DROP on mid to clear north indigo!) & Ch46 (reversed)
 	var lv36 := CourtyardLevels.get_level(36)
 	var st36 := SpatialRules.create_initial_state(lv36)
 	if not _chk(_walk_to(lv36, st36, Vector2(480, 438)) and SpatialRules.perform_primary_action(lv36, st36)["ok"], "Ch36 pick orb"): return false
-	if not _chk(_walk_to(lv36, st36, Vector2(436, 426)) and _walk_to(lv36, st36, Vector2(430, 358)) and _walk_to(lv36, st36, Vector2(480, 284)), "Ch36 mid"): return false
-	if not _chk(SpatialRules.perform_secondary_action(lv36, st36)["ok"] and _walk_to(lv36, st36, Vector2(510, 202)) and _walk_to(lv36, st36, Vector2(480, 96)) and bool(st36["cleared"]), "Ch36 cleared"): return false
+	if not _chk(_walk_to(lv36, st36, Vector2(436, 426)) and _walk_to(lv36, st36, Vector2(430, 358)) and _walk_to(lv36, st36, Vector2(480, 284)), "Ch36 mid across clay"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv36, st36)["ok"], "Ch36 drop orb on mid to open north indigo"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv36, st36)["ok"] and _walk_to(lv36, st36, Vector2(510, 202)) and _walk_to(lv36, st36, Vector2(480, 96)) and bool(st36["cleared"]), "Ch36 cleared", str(st36["player_pos"])): return false
 
 	var lv46 := CourtyardLevels.get_level(46)
 	var st46 := SpatialRules.create_initial_state(lv46)
 	if not _chk(_walk_to(lv46, st46, Vector2(436, 440)) and SpatialRules.perform_primary_action(lv46, st46)["ok"], "Ch46 pick orb"): return false
-	if not _chk(SpatialRules.perform_secondary_action(lv46, st46)["ok"] and _walk_to(lv46, st46, Vector2(524, 426)) and _walk_to(lv46, st46, Vector2(530, 358)) and _walk_to(lv46, st46, Vector2(480, 284)), "Ch46 mid"): return false
-	if not _chk(SpatialRules.perform_secondary_action(lv46, st46)["ok"] and _walk_to(lv46, st46, Vector2(450, 202)) and _walk_to(lv46, st46, Vector2(480, 96)) and bool(st46["cleared"]), "Ch46 cleared"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv46, st46)["ok"] and _walk_to(lv46, st46, Vector2(524, 426)) and _walk_to(lv46, st46, Vector2(530, 358)) and _walk_to(lv46, st46, Vector2(480, 284)), "Ch46 mid across clay"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv46, st46)["ok"], "Ch46 drop orb on mid to open north indigo"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv46, st46)["ok"] and _walk_to(lv46, st46, Vector2(450, 202)) and _walk_to(lv46, st46, Vector2(480, 96)) and bool(st46["cleared"]), "Ch46 cleared", str(st46["player_pos"])): return false
 
 	# Ch37 & Ch47 (tide_stones + well_walls)
 	for cid_t in [37, 47]:
@@ -2585,23 +2587,23 @@ func _audit_act4_act5_realms_and_steles() -> bool:
 		if not _chk(_walk_to(lvt, stt, Vector2(480, 330)) and SpatialRules.perform_secondary_action(lvt, stt)["ok"] and _walk_to(lvt, stt, Vector2(480, 206)), "Ch%d carry orb" % cid_t): return false
 		if not _chk(SpatialRules.perform_secondary_action(lvt, stt)["ok"] and _walk_to(lvt, stt, Vector2(480, 96)) and bool(stt["cleared"]), "Ch%d cleared" % cid_t): return false
 
-	# Ch38 (west start split_unite) & Ch48 (east start split_unite)
+	# Ch38 (west start split_unite + asymmetric inner baffles) & Ch48 (east start + mirrored baffles)
 	var lv38 := CourtyardLevels.get_level(38)
 	var st38 := SpatialRules.create_initial_state(lv38)
-	if not _chk(_walk_to(lv38, st38, Vector2(240, 404)) and SpatialRules.perform_primary_action(lv38, st38)["ok"], "Ch38 pick w"): return false
-	if not _chk(_walk_to(lv38, st38, Vector2(312, 316)) and SpatialRules.perform_primary_action(lv38, st38)["ok"], "Ch38 place w"): return false
-	if not _chk(_walk_to(lv38, st38, Vector2(312, 404)) and SpatialRules.perform_secondary_action(lv38, st38)["ok"] and SpatialRules.perform_secondary_action(lv38, st38)["ok"], "Ch38 split east"): return false
-	if not _chk(SpatialRules.perform_primary_action(lv38, st38)["ok"] and _walk_to(lv38, st38, Vector2(648, 316)) and SpatialRules.perform_primary_action(lv38, st38)["ok"], "Ch38 place e"): return false
-	if not _chk(_walk_to(lv38, st38, Vector2(648, 120)) and _walk_to(lv38, st38, Vector2(480, 96)) and bool(st38["cleared"]), "Ch38 cleared"): return false
+	if not _chk(_walk_to(lv38, st38, Vector2(224, 404)) and SpatialRules.perform_primary_action(lv38, st38)["ok"], "Ch38 pick w"): return false
+	if not _chk(_walk_to(lv38, st38, Vector2(360, 404)) and _walk_to(lv38, st38, Vector2(360, 240)) and _walk_to(lv38, st38, Vector2(254, 240)) and SpatialRules.perform_primary_action(lv38, st38)["ok"], "Ch38 place w around baffle"): return false
+	if not _chk(_walk_to(lv38, st38, Vector2(360, 240)) and _walk_to(lv38, st38, Vector2(360, 404)) and _walk_to(lv38, st38, Vector2(224, 404)) and SpatialRules.perform_secondary_action(lv38, st38)["ok"] and SpatialRules.perform_secondary_action(lv38, st38)["ok"], "Ch38 split east"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv38, st38)["ok"] and _walk_to(lv38, st38, Vector2(736, 316)) and SpatialRules.perform_primary_action(lv38, st38)["ok"], "Ch38 place e"): return false
+	if not _chk(_walk_to(lv38, st38, Vector2(600, 286)) and _walk_to(lv38, st38, Vector2(600, 120)) and _walk_to(lv38, st38, Vector2(480, 96)) and bool(st38["cleared"]), "Ch38 cleared", str(st38["player_pos"])): return false
 	if not _chk(_walk_to(lv38, st38, lv38["secret_stele"]["pos"] as Vector2), "Ch38 stele"): return false
 
 	var lv48 := CourtyardLevels.get_level(48)
 	var st48 := SpatialRules.create_initial_state(lv48)
-	if not _chk(_walk_to(lv48, st48, Vector2(720, 404)) and SpatialRules.perform_primary_action(lv48, st48)["ok"], "Ch48 pick e"): return false
-	if not _chk(_walk_to(lv48, st48, Vector2(648, 316)) and SpatialRules.perform_primary_action(lv48, st48)["ok"], "Ch48 place e"): return false
-	if not _chk(_walk_to(lv48, st48, Vector2(648, 404)) and SpatialRules.perform_secondary_action(lv48, st48)["ok"] and SpatialRules.perform_secondary_action(lv48, st48)["ok"], "Ch48 split west"): return false
-	if not _chk(SpatialRules.perform_primary_action(lv48, st48)["ok"] and _walk_to(lv48, st48, Vector2(312, 316)) and SpatialRules.perform_primary_action(lv48, st48)["ok"], "Ch48 place w"): return false
-	if not _chk(_walk_to(lv48, st48, Vector2(312, 120)) and _walk_to(lv48, st48, Vector2(480, 96)) and bool(st48["cleared"]), "Ch48 cleared"): return false
+	if not _chk(_walk_to(lv48, st48, Vector2(736, 404)) and SpatialRules.perform_primary_action(lv48, st48)["ok"], "Ch48 pick e"): return false
+	if not _chk(_walk_to(lv48, st48, Vector2(600, 404)) and _walk_to(lv48, st48, Vector2(600, 240)) and _walk_to(lv48, st48, Vector2(706, 240)) and SpatialRules.perform_primary_action(lv48, st48)["ok"], "Ch48 place e around baffle"): return false
+	if not _chk(_walk_to(lv48, st48, Vector2(600, 240)) and _walk_to(lv48, st48, Vector2(600, 404)) and _walk_to(lv48, st48, Vector2(736, 404)) and SpatialRules.perform_secondary_action(lv48, st48)["ok"] and SpatialRules.perform_secondary_action(lv48, st48)["ok"], "Ch48 split west"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv48, st48)["ok"] and _walk_to(lv48, st48, Vector2(224, 316)) and SpatialRules.perform_primary_action(lv48, st48)["ok"], "Ch48 place w"): return false
+	if not _chk(_walk_to(lv48, st48, Vector2(360, 286)) and _walk_to(lv48, st48, Vector2(360, 120)) and _walk_to(lv48, st48, Vector2(480, 96)) and bool(st48["cleared"]), "Ch48 cleared", str(st48["player_pos"])): return false
 	if not _chk(_walk_to(lv48, st48, lv48["secret_stele"]["pos"] as Vector2), "Ch48 stele"): return false
 
 	# Ch39 (Z-leap twin mid star islands: South -> West Island [stele] -> East Island [switch] -> North Altar)

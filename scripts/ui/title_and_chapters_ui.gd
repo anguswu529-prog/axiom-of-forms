@@ -741,8 +741,8 @@ func _build_title_view() -> void:
 	UiStyleKit.apply_text_halo(fl1, false, false)
 	foot_row.add_child(fl1)
 	foot_row.add_child(_make_dyn_cap("Enter", "A", true))
-	var fl2 := FontKit.make_label("進入　｜　無縫十境・鍵盤與手把皆宜", 12, UiStyleKit.INK_SUB, false)
-	_reg_loc(fl2, "進入　｜　無縫十境・鍵盤與手把皆宜")
+	var fl2 := FontKit.make_label("進入　｜　無縫五十境・鍵盤與手把皆宜", 12, UiStyleKit.INK_SUB, false)
+	_reg_loc(fl2, "進入　｜　無縫五十境・鍵盤與手把皆宜")
 	UiStyleKit.apply_text_halo(fl2, false, false)
 	foot_row.add_child(fl2)
 
@@ -828,7 +828,7 @@ func _build_unified_drawer() -> void:
 	var h_left := VBoxContainer.new()
 	h_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_left.add_theme_constant_override("separation", 1)
-	_drawer_sub = _reg_scale(FontKit.make_label("PROLOGUE・風散的十頁手札", 11, UiStyleKit.ACCENT_DEEP, false), 11.0)
+	_drawer_sub = _reg_scale(FontKit.make_label("PROLOGUE・風散的手札", 11, UiStyleKit.ACCENT_DEEP, false), 11.0)
 	_drawer_heading = Label.new()
 	_drawer_heading.text = "旅人手記"
 	_drawer_heading.add_theme_font_override("font", FontKit.kai())
@@ -1036,7 +1036,7 @@ func _refresh_story_cta() -> void:
 		var cid := clampi(GameState.get_continue_chapter(), 1, GameState.TOTAL_CHAPTERS)
 		_btn_story_begin.text = ("%s %d" % [LocKit.tr_text("續行遊歷"), cid]) if GameState.locale != "zh_TW" else ("續遊第%s章" % UiStyleKit.ZH_NUMS[cid - 1])
 	else:
-		_btn_story_begin.text = LocKit.tr_text("重訪十境")
+		_btn_story_begin.text = LocKit.tr_text("重訪諸境")
 
 
 func _build_chapters_page() -> void:
@@ -1510,7 +1510,7 @@ func _rebuild_compendium() -> void:
 		var lv_box := VBoxContainer.new()
 		lv_box.add_theme_constant_override("separation", 5)
 		var l_head := Label.new()
-		l_head.text = LocKit.tr_text("◆ 十頁合卷・師長留給行者的最後一頁回信")
+		l_head.text = LocKit.tr_text("◆ 合卷真結局・師長留給行者的最後一頁回信")
 		l_head.add_theme_font_override("font", FontKit.kai())
 		l_head.add_theme_font_size_override("font_size", int(round(15.0 * fs)))
 		l_head.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
@@ -1815,7 +1815,7 @@ func _build_settings_page() -> void:
 	_chip_sr_off.pressed.connect(func(): GameState.set_speedrun_timer(false); _refresh_settings_ui())
 	_chip_sr_on = UiStyleKit.make_seal_chip("開啟", false)
 	_chip_sr_on.pressed.connect(func(): GameState.set_speedrun_timer(true); _refresh_settings_ui())
-	_add_setting_row(sv, "十境速通計時", "自初境出發時啟用連貫登頂碼錶，記錄全十境最快時間", [_chip_sr_off, _chip_sr_on], func():
+	_add_setting_row(sv, "全境速通計時", "自初境出發時啟用連貫登頂碼錶，記錄全五十境最快時間", [_chip_sr_off, _chip_sr_on], func():
 		GameState.set_speedrun_timer(not GameState.speedrun_timer_enabled)
 		_refresh_settings_ui()
 	)
