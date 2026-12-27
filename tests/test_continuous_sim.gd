@@ -27,7 +27,7 @@ func _initialize() -> void:
 	all_ok = _audit_commercial_systems_and_save_security() and all_ok
 
 	if all_ok:
-		print("\n=== AUDIT SUMMARY: ALL 45 LEVELS (30 MAIN + 15 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
+		print("\n=== AUDIT SUMMARY: ALL 50 LEVELS (30 MAIN + 20 TRIALS), DUAL-LAW, I18N, FUZZ & REGRESSIONS PASS ===")
 		quit(0)
 	else:
 		print("\n=== AUDIT SUMMARY: FAILED ===")
@@ -1038,9 +1038,9 @@ func _find_builtin_bp(builtins: Array[Dictionary], target_id: String) -> Diction
 
 
 func _audit_forge_security_and_all_10_trials() -> bool:
-	print("\n[Axiom Forge :: Security Codec & All 15 Master Trials Suite (incl. 5 Dual-Law Trials)]")
+	print("\n[Axiom Forge :: Security Codec & All 20 Master Trials Suite (incl. 10 Dual-Law/Expert Trials)]")
 	var builtins := ForgeLibrary.get_builtin_entries()
-	if not _chk(builtins.size() == 15, "15 builtin Master Trials"): return false
+	if not _chk(builtins.size() == 20, "20 builtin Master Trials"): return false
 
 	# 全 10 關 AXF1 往返編解碼＋防白走＋殘頁防白送
 	for b_entry in builtins:
@@ -1358,6 +1358,70 @@ func _audit_forge_security_and_all_10_trials() -> bool:
 	if not _chk(_walk_to(lv_t15, st_t15, Vector2(480, 330)) and SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(480, 206)), "T15 carry well_orb"): return false
 	if not _chk(SpatialRules.perform_secondary_action(lv_t15, st_t15)["ok"] and _walk_to(lv_t15, st_t15, Vector2(480, 96)) and bool(st_t15["cleared"]), "T15 cleared"): return false
 	print("  TRIAL_15_DL_TIDE_WELL = PASS")
+
+	# 試煉拾陸：《三關問天》（坐井觀天三重壁）
+	var lv_t16 := ForgeSchema.compile_to_level(builtins[15]["blueprint"] as Dictionary)
+	var st_t16 := SpatialRules.create_initial_state(lv_t16)
+	if not _chk(_walk_to(lv_t16, st_t16, Vector2(480, 476)) and SpatialRules.perform_primary_action(lv_t16, st_t16)["ok"], "T16 pick well_orb"): return false
+	if not _chk(_walk_to(lv_t16, st_t16, Vector2(480, 310)), "T16 cross wall 1"): return false
+	st_t16["facing"] = Vector2(0.0, 1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t16, st_t16)["ok"] and _walk_to(lv_t16, st_t16, Vector2(480, 190)), "T16 drop & cross wall 2"): return false
+	if not _chk(SpatialRules.perform_secondary_action(lv_t16, st_t16)["ok"] and _walk_to(lv_t16, st_t16, Vector2(480, 96)) and bool(st_t16["cleared"]), "T16 cleared"): return false
+	print("  TRIAL_16_TRIPLE_WELL = PASS")
+
+	# 試煉拾柒：《錯樞玄門》（東西錯樞＋太極鑿門）
+	var lv_t17 := ForgeSchema.compile_to_level(builtins[16]["blueprint"] as Dictionary)
+	var st_t17 := SpatialRules.create_initial_state(lv_t17)
+	if not _chk(_walk_to(lv_t17, st_t17, Vector2(502, 456)) and SpatialRules.perform_primary_action(lv_t17, st_t17)["ok"], "T17 pick taiji"): return false
+	if not _chk(_walk_to(lv_t17, st_t17, Vector2(384, 415)) and SpatialRules.perform_secondary_action(lv_t17, st_t17)["ok"], "T17 flip WU"): return false
+	if not _chk(_walk_to(lv_t17, st_t17, Vector2(380, 304)), "T17 carve pos"): return false
+	st_t17["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t17, st_t17)["ok"], "T17 drop taiji"): return false
+	if not _chk(_walk_to(lv_t17, st_t17, Vector2(576, 304)) and _walk_to(lv_t17, st_t17, Vector2(576, 275)) and SpatialRules.perform_secondary_action(lv_t17, st_t17)["ok"], "T17 flip YOU"): return false
+	if not _chk(_walk_to(lv_t17, st_t17, Vector2(380, 275)) and _walk_to(lv_t17, st_t17, Vector2(380, 120)) and _walk_to(lv_t17, st_t17, Vector2(480, 96)) and bool(st_t17["cleared"]), "T17 cleared"): return false
+	print("  TRIAL_17_OFFSET_YINYANG = PASS")
+
+	# 試煉拾捌：《東啟雙影》（東側啟步＋分身合一開北門）
+	var lv_t18 := ForgeSchema.compile_to_level(builtins[17]["blueprint"] as Dictionary)
+	var st_t18 := SpatialRules.create_initial_state(lv_t18)
+	if not _chk(_walk_to(lv_t18, st_t18, Vector2(720, 404)) and SpatialRules.perform_primary_action(lv_t18, st_t18)["ok"], "T18 pick east censer"): return false
+	if not _chk(_walk_to(lv_t18, st_t18, Vector2(648, 316)) and SpatialRules.perform_primary_action(lv_t18, st_t18)["ok"], "T18 place east"): return false
+	if not _chk(_walk_to(lv_t18, st_t18, Vector2(648, 404)) and SpatialRules.perform_secondary_action(lv_t18, st_t18)["ok"] and SpatialRules.perform_secondary_action(lv_t18, st_t18)["ok"], "T18 split+unite west"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv_t18, st_t18)["ok"] and _walk_to(lv_t18, st_t18, Vector2(312, 316)) and SpatialRules.perform_primary_action(lv_t18, st_t18)["ok"], "T18 place west"): return false
+	if not _chk(_walk_to(lv_t18, st_t18, Vector2(312, 120)) and _walk_to(lv_t18, st_t18, Vector2(480, 96)) and bool(st_t18["cleared"]), "T18 cleared"): return false
+	print("  TRIAL_18_EAST_SPLIT = PASS")
+
+	# 試煉拾玖：《星海雙樞》（避障西躍＋啟星樞登北壇）
+	var lv_t19 := ForgeSchema.compile_to_level(builtins[18]["blueprint"] as Dictionary)
+	var st_t19 := SpatialRules.create_initial_state(lv_t19)
+	if not _chk(_walk_to(lv_t19, st_t19, Vector2(380, 434)) and SpatialRules.perform_primary_action(lv_t19, st_t19)["ok"], "T19 sun 1"): return false
+	st_t19["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv_t19, st_t19)["ok"] and SpatialRules.perform_secondary_action(lv_t19, st_t19)["ok"], "T19 warp mid"): return false
+	if not _chk(_walk_to(lv_t19, st_t19, Vector2(584, 278)) and bool(st_t19["star_switch_activated"]), "T19 switch"): return false
+	if not _chk(_walk_to(lv_t19, st_t19, Vector2(480, 252)) and SpatialRules.perform_primary_action(lv_t19, st_t19)["ok"], "T19 sun 2"): return false
+	st_t19["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_secondary_action(lv_t19, st_t19)["ok"] and SpatialRules.perform_secondary_action(lv_t19, st_t19)["ok"], "T19 warp north"): return false
+	if not _chk(_walk_to(lv_t19, st_t19, Vector2(480, 96)) and bool(st_t19["cleared"]), "T19 cleared"): return false
+	print("  TRIAL_19_ASTRAL_SWITCH = PASS")
+
+	# 試煉貳拾：《太虛合璧》（終極三合天鏡）
+	var lv_t20 := ForgeSchema.compile_to_level(builtins[19]["blueprint"] as Dictionary)
+	var st_t20 := SpatialRules.create_initial_state(lv_t20)
+	if not _chk(_walk_to(lv_t20, st_t20, Vector2(374, 454)) and SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"], "T20 pick gui"): return false
+	if not _chk(_walk_to(lv_t20, st_t20, Vector2(480, 476)), "T20 align gui"): return false
+	st_t20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and SpatialRules.perform_secondary_action(lv_t20, st_t20)["ok"], "T20 gui & Q"): return false
+	if not _chk(_walk_to(lv_t20, st_t20, Vector2(586, 454)) and SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"], "T20 pick ju"): return false
+	if not _chk(_walk_to(lv_t20, st_t20, Vector2(480, 424)), "T20 align ju"): return false
+	st_t20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and _walk_to(lv_t20, st_t20, Vector2(480, 280)), "T20 mid"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and _walk_to(lv_t20, st_t20, Vector2(480, 250)), "T20 reclaim ju"): return false
+	st_t20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and _walk_to(lv_t20, st_t20, Vector2(480, 122)), "T20 north"): return false
+	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and _walk_to(lv_t20, st_t20, Vector2(480, 114)), "T20 reclaim north"): return false
+	st_t20["facing"] = Vector2(0.0, -1.0)
+	if not _chk(SpatialRules.perform_primary_action(lv_t20, st_t20)["ok"] and _walk_to(lv_t20, st_t20, Vector2(480, 96)) and bool(st_t20["cleared"]), "T20 cleared"): return false
+	print("  TRIAL_20_APEX_VOID = PASS")
 	return true
 
 

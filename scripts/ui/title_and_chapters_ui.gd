@@ -891,7 +891,7 @@ func notify_forge_card_exported(res: Dictionary) -> void:
 func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 	var meta := {
 		"story": {"seal": "記", "head": "旅人手記", "sub": "PROLOGUE・風散的手札"},
-		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線三十境與宗師試煉十五選（共 45 關）"},
+		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線三十境與宗師試煉二十選（共 50 關）"},
 		"compendium": {"seal": "典", "head": "典籍圖鑑", "sub": "COMPENDIUM・原典、殘頁典藏與十二印鑑"},
 		"forge": {"seal": "造", "head": "文境造景", "sub": "AXIOM FORGE・全十法自訂工坊與分享短碼"},
 		"settings": {"seal": "設", "head": "遊戲設定", "sub": "SETTINGS・顯示、雙軌音效與輔助偏好"},
