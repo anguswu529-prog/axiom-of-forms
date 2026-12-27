@@ -3,23 +3,23 @@
 ## 1. Steam 商店短簡介（Short Description，限 300 字元內）
 
 ### 繁體中文（zh-TW）
-《文境・方圓》是一款東方粉彩幾何空間解謎遊戲。從成語典故化出十道空間法則——規矩成地、坐井觀天、鏡花水月、有無相生、一葉障目、咫尺天涯。含無縫連境主線二十境、十法宗師試煉與自造工坊，零過場白幕直登雲頂。
+《文境・方圓》是一款東方粉彩幾何空間解謎遊戲。從成語典故化出十道空間法則——規矩成地、坐井觀天、鏡花水月、有無相生、一葉障目、咫尺天涯。含無縫連境主線三十境、十法宗師試煉與自造工坊（共 40 關），零過場白幕直登雲頂。
 
 ### English (en)
-AXIOM OF FORMS is an Eastern pastel spatial puzzle adventure where classical proverbs become physical laws of geometry. Bend reflections, carve shadows, invert solids and voids, and fold starlight across 20 seamless realms, 10 Master Trials, and a built-in Axiom Forge level editor.
+AXIOM OF FORMS is an Eastern pastel spatial puzzle adventure where classical proverbs become physical laws of geometry. Bend reflections, carve shadows, invert solids and voids, and fold starlight across 30 seamless realms, 10 Master Trials (40 levels), and a built-in Axiom Forge level editor.
 
 ### 日本語 (ja)
-『文境・方円』は、東洋パステル調の庭園で古典の言葉が「空間法則」へと具現化する幾何パズルゲーム。鏡面反射、陰陽反転、潮汐、星環転移など十の法則を操り、シームレスに繋がる本編二十境・宗師試練十選・文境工房を踏破しよう。
+『文境・方円』は、東洋パステル調の庭園で古典の言葉が「空間法則」へと具現化する幾何パズルゲーム。鏡面反射、陰陽反転、潮汐、星環転移など十の法則を操り、シームレスに繋がる本編三十境・宗師試練十選（全40境）・文境工房を踏破しよう。
 
 ### 简体中文 (zh-CN)
-《文境・方圆》是一款东方粉彩几何空间解谜游戏。由成语典故化出十道空间法则——规矩成地、坐井观天、镜花水月、有无相生、一叶障目、咫尺天涯。包含无缝连境主线二十境、十法宗师试炼与自造工坊。
+《文境・方圆》是一款东方粉彩几何空间解谜游戏。由成语典故化出十道空间法则——规矩成地、坐井观天、镜花水月、有无相生、一叶障目、咫尺天涯。包含无缝连境主线三十境、十法宗师试炼与自造工坊（共 40 关）。
 
 ---
 
 ## 2. Steam 商店核心賣點（About This Game）
 
 - **十道獨創空間幾何法則**：規矩拓界（0°／45° 旋轉）、坐井觀天（視界融壁）、鏡花水月（縱橫倒影成橋）、有無相生（虛實翻轉）、一葉障目（陽橋與葉影雙刃）、曲徑通幽（反弧繞石）、水落石出（潮汐浮筏）、一分為二（雙影連閘）、咫尺天涯（陽月星環折躍）、萬象歸一。
-- **無縫連境二十境＋十法宗師試煉（共 30 關）**：主線二十座空中庭園由連境雲橋一氣呵成相連，零載入黑幕；每境藏有「失落殘頁」隱藏裏謎題。
+- **無縫連境三十境＋十法宗師試煉（共 40 關）**：主線三十座空中庭園（含第二幕與第三幕天機雙法耦合境）由連境雲橋一氣呵成相連，零載入黑幕；每境藏有「失落殘頁」隱藏裏謎題。
 - **文境工坊（Axiom Forge）與 Steam 工作坊**：內建可視化庭院編輯器，支援作者自證封印、`AXF1:` 防篡改分享短碼、捲軸名片匯出與 Steam 工作坊一鍵訂閱。
 - **友善操作與高幀率**：60 FPS 穩定運行、500 步悔步／重做、三段式無劇透點撥、鍵盤與手把自動切換、四語系即時切換（繁中／EN／日本語／简中）。
 
