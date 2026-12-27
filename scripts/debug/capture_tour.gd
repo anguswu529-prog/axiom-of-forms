@@ -693,17 +693,17 @@ static func run_v22_tour(main_ctrl: Node, raw_out_dir: String) -> void:
 	await _wait_frames(tree, 6)
 	await _snap(vp, out_dir.path_join("08_zh_ch22_triple_walls.png"))
 
-	# 9. v2.3 Act III Ch30 Grand Finale in English (30-dot Ascension Axis + Dual-Law)
+	# 9. v2.5 Act V Ch50 Grandmaster Finale in English (Act-Windowed 10-Dot Ascension Axis)
 	GameState.locale = "en"
 	LocKit.set_locale("en")
 	GameState.rule_hint_mode = "explicit"
 	GameState.settings_changed.emit()
-	main_ctrl.call("start_chapter", 30)
+	main_ctrl.call("start_chapter", 50)
 	world.snap_visuals_now()
 	hud.snap_hud_now(false)
 	main_ctrl.call("sync_sky_and_atmosphere")
 	await _wait_frames(tree, 6)
-	await _snap(vp, out_dir.path_join("09_en_ch30_finale_30dots.png"))
+	await _snap(vp, out_dir.path_join("09_en_ch50_grandmaster.png"))
 
 	GameState.locale = orig_loc
 	LocKit.set_locale(orig_loc)

@@ -31,5 +31,5 @@ jobs:
         run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --import --quit
       - name: Boot Verification
         run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit
-      - name: Full 50-Level, 30-Stele, Dual-Law, i18n, Fuzz & Security Suite
+      - name: Full 70-Level (50 Main + 20 Trials), 50-Stele, Dual-Law, i18n, Fuzz & Security Suite
         run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/test_continuous_sim.gd

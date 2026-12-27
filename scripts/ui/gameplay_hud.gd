@@ -955,8 +955,8 @@ func _build_floating_hud() -> void:
 	_ascension_axis.anchor_bottom = 0.5
 	_ascension_axis.offset_left = -76
 	_ascension_axis.offset_right = -12
-	_ascension_axis.offset_top = -200
-	_ascension_axis.offset_bottom = 200
+	_ascension_axis.offset_top = -148
+	_ascension_axis.offset_bottom = 148
 	_ascension_axis.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_chrome.add_child(_ascension_axis)
 
@@ -1429,10 +1429,14 @@ class _AscensionAxis extends Control:
 		])
 		draw_colored_polygon(star_pts, star_col)
 
-		# 十境微星節點（由下而上：壹 -> 拾；天工妙手顯示雙環耀星！）
+		# 分幕十境微星節點（依當前所在幕顯示 10 境星點：1-10 / 11-20 / ... / 41-50，永遠清爽不擁擠！）
 		var font: Font = FontKit.kai()
-		for cid in range(1, GameState.TOTAL_CHAPTERS + 1):
-			var frac := float(cid - 1) / float(maxi(1, GameState.TOTAL_CHAPTERS - 1))
+		var act_idx := int((_active_cid - 1) / 10)
+		var win_start := act_idx * 10 + 1
+		var win_end := mini(GameState.TOTAL_CHAPTERS, win_start + 9)
+		var win_span := maxi(1, win_end - win_start)
+		for cid in range(win_start, win_end + 1):
+			var frac := float(cid - win_start) / float(win_span)
 			var ny := lerpf(y_ch1, y_ch10, frac)
 			var p := Vector2(ax, ny)
 			var is_act := (not _in_summit and cid == _active_cid)
