@@ -11,12 +11,13 @@ static func get_rule_short(cid: int, mode: String, dual_law: String, fallback: S
 	var table: Dictionary = _RULE_EN if loc == "en" else (_RULE_JA if loc == "ja" else _RULE_ZH_CN)
 	var base: String = str(table.get(mode, fallback))
 	if dual_law == "well_walls":
+		var is_dual_pol := cid in [33, 36, 37, 43, 46, 47]
 		if loc == "en":
-			base += " + Dual Law: Carry the Well Orb to dissolve terracotta walls."
+			base += " + Dual-Polarity Well: Drop the Well Orb mid-way to melt terracotta while leaving the northern indigo wall outside." if is_dual_pol else " + Dual Law: Carry the Well Orb to dissolve terracotta walls."
 		elif loc == "ja":
-			base += " ＋二法複合：玉枢を携えて陶壁を融かせ。"
+			base += " ＋双極井壁：中盤で玉枢を置き、陶壁を融かしつつ北の青壁を円外に保て。" if is_dual_pol else " ＋二法複合：玉枢を携えて陶壁を融かせ。"
 		else:
-			base += " ＋双法耦合：携玉枢同行以融化陶壁。"
+			base += " ＋双极井壁：于中途卸下玉枢融化陶壁，并令北侧青壁留在井圈之外。" if is_dual_pol else " ＋双法耦合：携玉枢同行以融化陶壁。"
 	elif dual_law == "mirror_leaf":
 		if loc == "en":
 			base += " + Dual Law: South leaf casts a mirrored shadow onto north peaks."
@@ -36,12 +37,13 @@ static func get_hint_stage(cid: int, mode: String, dual_law: String, stage_idx: 
 	if stage_idx >= 0 and stage_idx < arr.size():
 		var txt := str(arr[stage_idx])
 		if stage_idx == 2 and dual_law == "well_walls":
+			var is_dual_pol_h := cid in [33, 36, 37, 43, 46, 47]
 			if loc == "en":
-				txt += " Remember to carry the Well Orb across the bridge to dissolve the northern terracotta wall."
+				txt += " Anchor the Well Orb on the middle island/raft to dissolve the terracotta gate, then proceed empty-handed through the northern indigo wall." if is_dual_pol_h else " Remember to carry the Well Orb across the bridge to dissolve the northern terracotta wall."
 			elif loc == "ja":
-				txt += " 北の陶壁を抜けるため、玉枢を忘れずに運ぶこと。"
+				txt += " 中継島・浮筏に玉枢を置いて陶壁を融かし、手ぶらで北の青壁を抜けよう。" if is_dual_pol_h else " 北の陶壁を抜けるため、玉枢を忘れずに運ぶこと。"
 			else:
-				txt += " 切记将玉枢带过桥梁以融化北侧陶壁。"
+				txt += " 于中继岛或浮筏放下玉枢融化陶壁后，空手穿过北侧青壁。" if is_dual_pol_h else " 切记将玉枢带过桥梁以融化北侧陶壁。"
 		elif stage_idx == 2 and dual_law == "mirror_leaf":
 			if loc == "en":
 				txt += " Use the horizontal mirror shadow to erase the northern mountain wall."

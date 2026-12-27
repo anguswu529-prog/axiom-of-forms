@@ -2540,8 +2540,8 @@ func _audit_act4_act5_realms_and_steles() -> bool:
 	var st34 := SpatialRules.create_initial_state(lv34)
 	if not _chk(_walk_to(lv34, st34, Vector2(458, 456)) and SpatialRules.perform_primary_action(lv34, st34)["ok"], "Ch34 pick taiji"): return false
 	if not _chk(_walk_to(lv34, st34, Vector2(576, 415)) and SpatialRules.perform_secondary_action(lv34, st34)["ok"], "Ch34 flip WU"): return false
-	if not _chk(_walk_to(lv34, st34, lv34["secret_stele"]["pos"] as Vector2), "Ch34 stele"): return false
-	if not _chk(_walk_to(lv34, st34, Vector2(580, 304)), "Ch34 carve spot"): return false
+	if not _chk(_walk_to(lv34, st34, Vector2(320, 384)) and _walk_to(lv34, st34, lv34["secret_stele"]["pos"] as Vector2), "Ch34 stele"): return false
+	if not _chk(_walk_to(lv34, st34, Vector2(320, 304)) and _walk_to(lv34, st34, Vector2(580, 304)), "Ch34 carve spot"): return false
 	st34["facing"] = Vector2(0.0, -1.0)
 	if not _chk(SpatialRules.perform_primary_action(lv34, st34)["ok"], "Ch34 drop taiji"): return false
 	if not _chk(_walk_to(lv34, st34, Vector2(384, 304)) and _walk_to(lv34, st34, Vector2(384, 275)) and SpatialRules.perform_secondary_action(lv34, st34)["ok"], "Ch34 flip YOU"): return false
@@ -2696,8 +2696,8 @@ func _audit_act4_act5_realms_and_steles() -> bool:
 	var lv44 := CourtyardLevels.get_level(44)
 	var st44 := SpatialRules.create_initial_state(lv44)
 	if not _chk(_walk_to(lv44, st44, Vector2(502, 456)) and SpatialRules.perform_primary_action(lv44, st44)["ok"] and _walk_to(lv44, st44, Vector2(384, 415)) and SpatialRules.perform_secondary_action(lv44, st44)["ok"], "Ch44 WU"): return false
-	if not _chk(_walk_to(lv44, st44, lv44["secret_stele"]["pos"] as Vector2), "Ch44 stele"): return false
-	if not _chk(_walk_to(lv44, st44, Vector2(380, 304)), "Ch44 carve"): return false
+	if not _chk(_walk_to(lv44, st44, Vector2(640, 384)) and _walk_to(lv44, st44, lv44["secret_stele"]["pos"] as Vector2), "Ch44 stele"): return false
+	if not _chk(_walk_to(lv44, st44, Vector2(640, 304)) and _walk_to(lv44, st44, Vector2(380, 304)), "Ch44 carve"): return false
 	st44["facing"] = Vector2(0.0, -1.0)
 	if not _chk(SpatialRules.perform_primary_action(lv44, st44)["ok"] and _walk_to(lv44, st44, Vector2(576, 304)) and _walk_to(lv44, st44, Vector2(576, 275)) and SpatialRules.perform_secondary_action(lv44, st44)["ok"], "Ch44 YOU"): return false
 	if not _chk(_walk_to(lv44, st44, Vector2(380, 275)) and _walk_to(lv44, st44, Vector2(380, 120)) and _walk_to(lv44, st44, Vector2(480, 96)) and bool(st44["cleared"]), "Ch44 cleared"): return false
@@ -2776,21 +2776,28 @@ func _audit_act4_act5_realms_and_steles() -> bool:
 
 	# Ch39 & Ch49 steles already verified in Z-leap proofs above!
 
-	# Ch40 & Ch50 (grand_synthesis side secret island stele)
+	# Ch40 & Ch50 (grand_synthesis side secret island stele; Ch50 has a mirrored terracotta vault on the 50th stele!)
 	for cid_s0 in [40, 50]:
 		var lvs0 := CourtyardLevels.get_level(cid_s0)
 		var sts0 := SpatialRules.create_initial_state(lvs0)
 		var ps0: Vector2 = lvs0["secret_stele"]["pos"]
 		var is_west_s0 := ps0.x < 480.0
 		var rx0 := 328.0 if is_west_s0 else 612.0
-		if not _chk(_walk_to(lvs0, sts0, Vector2(374, 454)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 476)), "Ch%d stele gui" % cid_s0): return false
+		var gx0 := 480.0 if cid_s0 == 40 else 656.0
+		var gy0 := 476.0 if cid_s0 == 40 else 448.0
+		if not _chk(_walk_to(lvs0, sts0, Vector2(374, 454)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(gx0, gy0)), "Ch%d stele gui" % cid_s0): return false
 		sts0["facing"] = Vector2(0.0, -1.0)
 		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and SpatialRules.perform_secondary_action(lvs0, sts0)["ok"], "Ch%d stele Q" % cid_s0): return false
 		if not _chk(_walk_to(lvs0, sts0, Vector2(586, 454)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 424)), "Ch%d stele ju" % cid_s0): return false
 		sts0["facing"] = Vector2(0.0, -1.0)
 		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 280)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 250)), "Ch%d stele mid" % cid_s0): return false
 		sts0["facing"] = Vector2(0.0, -1.0)
-		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(480, 122)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(rx0, 118)), "Ch%d stele north rim" % cid_s0): return false
+		var nx0 := 480.0 if cid_s0 == 40 else 620.0
+		if cid_s0 == 50:
+			# On Ch50, gui at (656, 404) mirrors to (656, 156) -> melts BOTH the east part of north wall AND the 50th stele terracotta vault!
+			if not _chk(_walk_to(lvs0, sts0, Vector2(600, 250)), "Ch50 stele mid east"): return false
+			sts0["facing"] = Vector2(0.0, -1.0)
+		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(nx0, 122)) and SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, Vector2(rx0, 118)), "Ch%d stele north rim" % cid_s0): return false
 		sts0["facing"] = Vector2(-1.0 if is_west_s0 else 1.0, 0.0)
 		if not _chk(SpatialRules.perform_primary_action(lvs0, sts0)["ok"] and _walk_to(lvs0, sts0, ps0), "Ch%d stele walk" % cid_s0, str(sts0["player_pos"])): return false
 
