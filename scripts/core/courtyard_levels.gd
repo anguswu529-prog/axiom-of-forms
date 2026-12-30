@@ -3,8 +3,8 @@ extends RefCounted
 ## 四篇文言文無縫連境開放庭院藍圖（垂直連貫雲橋、飛簷牌坊、松柳燈籠與精雕建築座標）
 
 const CHAPTER_STRIDE_Y := 760.0
-const SUMMIT_RECT := Rect2(204.0, -37780.0, 552.0, 234.0)
-const SUMMIT_GOAL_POS := Vector2(480.0, -37662.0)
+const SUMMIT_RECT := Rect2(204.0, -22580.0, 552.0, 234.0)
+const SUMMIT_GOAL_POS := Vector2(480.0, -22462.0)
 
 static var _sky_palettes_cache: Dictionary = {}
 static var _bridges_cache: Array[Dictionary] = []
@@ -61,10 +61,6 @@ static func get_level(chapter_id: int) -> Dictionary:
 			lv = CourtyardLevelsAct2.get_level(cid)
 		21, 22, 23, 24, 25, 26, 27, 28, 29, 30:
 			lv = CourtyardLevelsAct3.get_level(cid)
-		31, 32, 33, 34, 35, 36, 37, 38, 39, 40:
-			lv = CourtyardLevelsAct4.get_level(cid)
-		41, 42, 43, 44, 45, 46, 47, 48, 49, 50:
-			lv = CourtyardLevelsAct5.get_level(cid)
 		_:
 			lv = _build_ch1()
 	lv["mode_id"] = SpatialRules.mode_to_id(str(lv.get("mode", "")))
@@ -112,12 +108,8 @@ static func get_sky_palette(chapter_id: int) -> Dictionary:
 			raw_pals[ext_cid] = CourtyardLevelsExt.get_sky_palette(ext_cid)
 		for act2_cid in range(11, 21):
 			raw_pals[act2_cid] = CourtyardLevelsAct2.get_sky_palette(act2_cid)
-		for act3_cid in range(21, 31):
+		for act3_cid in range(21, GameState.TOTAL_CHAPTERS + 1):
 			raw_pals[act3_cid] = CourtyardLevelsAct3.get_sky_palette(act3_cid)
-		for act4_cid in range(31, 41):
-			raw_pals[act4_cid] = CourtyardLevelsAct4.get_sky_palette(act4_cid)
-		for act5_cid in range(41, GameState.TOTAL_CHAPTERS + 1):
-			raw_pals[act5_cid] = CourtyardLevelsAct5.get_sky_palette(act5_cid)
 		for k in raw_pals.keys():
 			(raw_pals[k] as Dictionary).make_read_only()
 		raw_pals.make_read_only()

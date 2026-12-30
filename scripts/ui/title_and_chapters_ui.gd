@@ -741,8 +741,8 @@ func _build_title_view() -> void:
 	UiStyleKit.apply_text_halo(fl1, false, false)
 	foot_row.add_child(fl1)
 	foot_row.add_child(_make_dyn_cap("Enter", "A", true))
-	var fl2 := FontKit.make_label("進入　｜　無縫五十境・鍵盤與手把皆宜", 12, UiStyleKit.INK_SUB, false)
-	_reg_loc(fl2, "進入　｜　無縫五十境・鍵盤與手把皆宜")
+	var fl2 := FontKit.make_label("進入　｜　無縫三十境・鍵盤與手把皆宜", 12, UiStyleKit.INK_SUB, false)
+	_reg_loc(fl2, "進入　｜　無縫三十境・鍵盤與手把皆宜")
 	UiStyleKit.apply_text_halo(fl2, false, false)
 	foot_row.add_child(fl2)
 
@@ -895,7 +895,7 @@ func notify_forge_card_exported(res: Dictionary) -> void:
 func _sync_drawer_header_and_tabs(tab_id: String) -> void:
 	var meta := {
 		"story": {"seal": "記", "head": "旅人手記", "sub": "PROLOGUE・風散的手札"},
-		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線五十境與宗師試煉二十選（共 70 關）"},
+		"chapters": {"seal": "境", "head": "章節地圖", "sub": "CHAPTERS・主線三十境與宗師試煉二十選（共 50 關）"},
 		"compendium": {"seal": "典", "head": "典籍圖鑑", "sub": "COMPENDIUM・原典、殘頁典藏與十二印鑑"},
 		"forge": {"seal": "造", "head": "文境造景", "sub": "AXIOM FORGE・全十法自訂工坊與分享短碼"},
 		"settings": {"seal": "設", "head": "遊戲設定", "sub": "SETTINGS・顯示、雙軌音效與輔助偏好"},
@@ -1062,8 +1062,8 @@ func _build_chapters_page() -> void:
 	_act_jump_row = HBoxContainer.new()
 	_act_jump_row.add_theme_constant_override("separation", 5)
 	_act_jump_btns.clear()
-	var act_keys := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
-	for act_i in range(5):
+	var act_keys := ["第一幕", "第二幕", "第三幕"]
+	for act_i in range(act_keys.size()):
 		var ab := UiStyleKit.make_seal_chip(LocKit.tr_text(act_keys[act_i]), act_i == 0, 8)
 		ab.add_theme_font_size_override("font_size", 11)
 		var cap_act := act_i
@@ -1114,9 +1114,9 @@ func _rebuild_chapters() -> void:
 		if GameState.locale == "en":
 			_btn_chap_main.text = "Main %d Realms (%d/%d)" % [GameState.TOTAL_CHAPTERS, main_cl, GameState.TOTAL_CHAPTERS]
 		elif GameState.locale == "ja":
-			_btn_chap_main.text = "本編五十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
+			_btn_chap_main.text = "本編三十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		else:
-			_btn_chap_main.text = "主線五十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
+			_btn_chap_main.text = "主線三十境（%d／%d）" % [main_cl, GameState.TOTAL_CHAPTERS]
 		UiStyleKit.apply_seal_chip_state(_btn_chap_main, _chapters_subtab == "main")
 	if _btn_chap_trials != null:
 		var trial_tot := ForgeLibrary.get_builtin_entries().size()
@@ -1129,7 +1129,7 @@ func _rebuild_chapters() -> void:
 		UiStyleKit.apply_seal_chip_state(_btn_chap_trials, _chapters_subtab == "trials")
 	if _act_jump_row != null:
 		_act_jump_row.visible = (_chapters_subtab == "main")
-		var act_keys_r := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
+		var act_keys_r := ["第一幕", "第二幕", "第三幕"]
 		var cur_act := clampi(int(_focus_idx / 10), 0, 4)
 		for ai in range(_act_jump_btns.size()):
 			_act_jump_btns[ai].text = LocKit.tr_text(act_keys_r[ai])
@@ -1362,8 +1362,8 @@ func _build_compendium_page() -> void:
 	_comp_act_row = HBoxContainer.new()
 	_comp_act_row.add_theme_constant_override("separation", 5)
 	_comp_act_btns.clear()
-	var c_act_keys := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
-	for act_i in range(5):
+	var c_act_keys := ["第一幕", "第二幕", "第三幕"]
+	for act_i in range(c_act_keys.size()):
 		var cab := UiStyleKit.make_seal_chip(LocKit.tr_text(c_act_keys[act_i]), act_i == 0, 8)
 		cab.add_theme_font_size_override("font_size", 11)
 		var cap_ci := act_i
@@ -1438,7 +1438,7 @@ func _rebuild_compendium() -> void:
 		UiStyleKit.apply_seal_chip_state(_btn_comp_scrolls, _compendium_subtab == "scrolls")
 	if _comp_act_row != null:
 		_comp_act_row.visible = (_compendium_subtab == "scrolls")
-		var c_act_r := ["第一幕", "第二幕", "第三幕", "第四幕", "第五幕"]
+		var c_act_r := ["第一幕", "第二幕", "第三幕"]
 		var cur_ca := clampi(int(_focus_idx / 10), 0, 4)
 		for cai in range(_comp_act_btns.size()):
 			_comp_act_btns[cai].text = LocKit.tr_text(c_act_r[cai])
@@ -1815,7 +1815,7 @@ func _build_settings_page() -> void:
 	_chip_sr_off.pressed.connect(func(): GameState.set_speedrun_timer(false); _refresh_settings_ui())
 	_chip_sr_on = UiStyleKit.make_seal_chip("開啟", false)
 	_chip_sr_on.pressed.connect(func(): GameState.set_speedrun_timer(true); _refresh_settings_ui())
-	_add_setting_row(sv, "全境速通計時", "自初境出發時啟用連貫登頂碼錶，記錄全五十境最快時間", [_chip_sr_off, _chip_sr_on], func():
+	_add_setting_row(sv, "全境速通計時", "自初境出發時啟用連貫登頂碼錶，記錄全三十境最快時間", [_chip_sr_off, _chip_sr_on], func():
 		GameState.set_speedrun_timer(not GameState.speedrun_timer_enabled)
 		_refresh_settings_ui()
 	)

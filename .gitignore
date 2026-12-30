@@ -1,6 +1,7 @@
 # Godot 4 專案快取與匯出產物
 .godot/
 build/
+release/
 *.translation
 
 # 作業系統與暫存檔

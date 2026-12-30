@@ -1,152 +1,147 @@
 class_name CourtyardLevelsAct3
 extends RefCounted
-## 第三幕主線十境（第貳拾壹境至第參拾境）：十道雙法耦合與深層幾何終極試煉，無縫銜接第貳拾境與雲頂藏經閣
+## 第三幕主線十境（第貳拾壹境至第參拾境・《天機十境》）：第二幕十大引擎化學反應之高階深挖與多段複合試煉，直通雲頂藏經閣
 
 const ACT3_META: Dictionary = {
 	21: {
-		"zh": "第貳拾壹境", "seal": "疊", "title": "規矩疊翠",
-		"quote": "東階斜渡，井破陶關，方圓自成天。",
-		"source": "《文境天機・方圓》", "par": 12,
-		"rule_short": "雙法耦合：以圓規、曲尺經東階接力渡壑，並攜井心玉樞消融北壇陶壁。",
+		"zh": "第貳拾壹境", "seal": "曜", "title": "雙鏡破關",
+		"quote": "東島藏陶垣，南井映重關，一樞隔岸破雙壁。",
+		"source": "《天機十境・鏡井進階》", "par": 7,
+		"rule_short": "高階鏡中井：南岸青壁封鎖玉樞去路；於南岸精準落玉樞，以水平鏡中井同時融北岸陶壁並由東嶼渡湖。",
 		"hints": [
-			"【方向微提示】東側中繼台為唯一落腳點，且北壇前橫亙陶土壁，須帶上玉樞同行。",
-			"【關鍵機制點撥】先以圓規與曲尺接力登上東階並收回雙器，再將玉樞帶近北壇使井圈覆蓋陶壁。",
-			"【完整思路】1. 由南庭東緣放圓規、曲尺登東階並收回。2. 攜玉樞近北壇融解陶壁，將圓規與曲尺並置北壇轉 45° 開橋。"
+			"【方向微提示】玉樞受南岸青壁所困不可北攜，中繼石嶼改移至東側。",
+			"【關鍵機制點撥】將玉樞置於南岸中底緣 (y≈504)，讓水平鏡中井遠距融開北岸陶土壁。",
+			"【完整思路】1. 落玉樞於南底緣 (480, 504) 融北陶壁。2. 鏡月花置南岸偏東渡東嶼直入北壇。"
 		],
-		"stele": {"pos": Vector2(216, 308), "title": "天機《疊矩》", "line": "規矩層層相疊，方能在無路之處築出天階。"},
+		"stele": {"pos": Vector2(250, 278), "title": "天機《雙鏡》", "line": "東西易位，唯鏡中光界恆照對岸。"},
 	},
 	22: {
-		"zh": "第貳拾貳境", "seal": "瀾", "title": "三壁觀瀾",
-		"quote": "一窄破雙壁，一闊越重關，進退見乾坤。",
-		"source": "《文境天機・觀天》", "par": 6,
-		"rule_short": "三重陶青石壁交錯：先窄井定錨同時開南陶與中青，再按 Q 展闊消融北陶壁。",
+		"zh": "第貳拾貳境", "seal": "玄", "title": "玄牆迷廊",
+		"quote": "左實右玄牆，交錯設重關，反影並行破迷津。",
+		"source": "《天機十境・反極迷廊》", "par": 5,
+		"rule_short": "高階反極分身：西廊有相、東廊無域且雙側交錯設障，分身並行繞柱同踏錯位機括開北門。",
 		"hints": [
-			"【方向微提示】中庭共有南陶、中青、北陶三道石壁；玉樞停在起點時井圈尚不足以融解南陶壁。",
-			"【關鍵機制點撥】將玉樞往前移一小步並維持窄觀，可令南陶壁落入井內、中青壁留在井外而同時開啟。",
-			"【完整思路】1. 保持窄井將玉樞安放於南庭北側（y≈396），連續穿越第一陶壁與第二青壁。2. 進入北廊後按 Q 展闊融解第三陶壁，直入北壇。"
+			"【方向微提示】東西雙廊皆設有交錯石柱，分身移動時須兼顧兩側動線。",
+			"【關鍵機制點撥】於西廊按 Q 分身，讓無域鏡影與有相真身各自繞柱北上同踏雙機括。",
+			"【完整思路】1. 西廊分身並繞過雙側石柱。2. 雙身齊踏左右機括鎖開北門，合一登壇。"
 		],
-		"stele": {"pos": Vector2(776, 112), "title": "天機《三關》", "line": "收眼界能過近檻，放眼界能破遠牆。"},
+		"stele": {"pos": Vector2(764, 98), "title": "天機《迷廊》", "line": "一心二用，方見虛實交錯之真途。"},
 	},
 	23: {
-		"zh": "第貳拾參境", "seal": "映", "title": "雙鏡映壁",
-		"quote": "西島映月，玉樞破垣，水鏡雙法通幽。",
-		"source": "《文境天機・鏡月》", "par": 9,
-		"rule_short": "雙法耦合：以鏡月花投映渡西島，並攜井心玉樞消融北岸陶土壁。",
+		"zh": "第貳拾參境", "seal": "錨", "title": "雙筏鎮潮",
+		"quote": "一鼎鎮中筏，一墩補北隙，潮起潮落皆坦途。",
+		"source": "《天機十境・雙器鎮潮》", "par": 10,
+		"rule_short": "香鼎鎮筏 × 潮汐石墩：先以香鼎鎮住浮筏使其退潮不沉，再以潮汐石墩接通北段深水隙。",
 		"hints": [
-			"【方向微提示】中繼台位於西側，先借水平鏡軸將鏡月花倒映成踏水之石。",
-			"【關鍵機制點撥】北岸祭壇前設有陶土壁，須將玉樞帶至北側使井圈覆蓋方能入壇。",
-			"【完整思路】1. 調整鏡月花與鏡軸渡至西側中繼台。2. 攜玉樞渡上北岸融解陶壁，即可步入北壇。"
+			"【方向微提示】本境北段暗礁與浮筏間有深水斷隙，光靠鎮住浮筏還不夠。",
+			"【關鍵機制點撥】先攜香鼎於漲潮登浮筏放下鎮筏，再返南取潮汐石墩架通北隙！",
+			"【完整思路】1. 退潮攜香鼎踏南礁、漲潮登筏落鼎。2. 返南取潮墩跨筏架北隙，退潮直登北壇。"
 		],
-		"stele": {"pos": Vector2(710, 278), "title": "天機《重映》", "line": "鏡中影像看似虛幻，踏實之後便是通途。"},
+		"stele": {"pos": Vector2(725, 278), "title": "天機《雙錨》", "line": "重鼎定筏、石墩補隙，雙器合而滄海平。"},
 	},
 	24: {
-		"zh": "第貳拾肆境", "seal": "樞", "title": "玄門雙樞",
-		"quote": "錯樞立陰陽，一石鑿重門，虛實兩相通。",
-		"source": "《文境天機・有無》", "par": 8,
-		"rule_short": "東西錯位雙轉樞：執太極石於無域鑿出通路，配合 Q 翻轉有無相北上。",
+		"zh": "第貳拾肆境", "seal": "星", "title": "星陣曲橋",
+		"quote": "三岩鎖星陣，抱井喚長弧，收放之間渡重島。",
+		"source": "《天機十境・井繫三岩》", "par": 5,
+		"rule_short": "高階井繫曲徑：三座奇岩交錯封鎖星陣；攜井心玉樞逐島喚醒轉樞柱，按 Q 同步切廣窄與反弧。",
 		"hints": [
-			"【方向微提示】南北兩座金檻轉樞呈東西錯位，單靠翻轉無法直接穿越高牆。",
-			"【關鍵機制點撥】先攜太極石踏上西側南轉樞或於無域邊緣落石鑿洞，再開闢前往東側中轉樞之路。",
-			"【完整思路】1. 執太極石置於南無域鑿口。2. 踏南轉樞按 Q 翻轉，循通道至中轉樞再次翻轉直入北壇。"
+			"【方向微提示】南段右岩擋道須先按 Q 切右彎兼廣視，或依地形順勢喚醒南—中曲徑。",
+			"【關鍵機制點撥】攜玉樞過南段登中島後再按 Q 切反弧，繞開北側奇岩直抵北壇。",
+			"【完整思路】1. 拾玉樞按 Q 切右彎登中島。2. 再按 Q 切左彎繞北岩直登北壇。"
 		],
-		"stele": {"pos": Vector2(772, 344), "title": "天機《錯樞》", "line": "有無本無定界，一念翻轉便是豁然開朗。"},
+		"stele": {"pos": Vector2(768, 284), "title": "天機《星陣》", "line": "星樁無橋，唯光所至處曲徑自成。"},
 	},
 	25: {
-		"zh": "第貳拾伍境", "seal": "嵐", "title": "鏡葉雙峰",
-		"quote": "一葉生雙影，東西兩峰藏，日轉見天光。",
-		"source": "《文境天機・障目》", "par": 6,
-		"rule_short": "雙法耦合：青葉同時投射真影與鏡影；善用陽光顯金橋、葉影消山岩。",
+		"zh": "第貳拾伍境", "seal": "穹", "title": "暗穹雙橋",
+		"quote": "東渡避星屏，月環燃暗橋，星光接力照北天。",
+		"source": "《天機十境・穿陽進階》", "par": 5,
+		"rule_short": "高階陽光穿星門：雙重星屏與幽暗天幕遮斷北路；由西翼向陽處定陽環，投月環入北冥點亮錯位金陽橋。",
 		"hints": [
-			"【方向微提示】南側為金陽橋，北側與西側殘頁台前皆有泰山岩壁。",
-			"【關鍵機制點撥】先勿讓青葉遮住金陽橋，渡過中庭後再擺放青葉並按 Q 轉日，借真影與鏡影消融岩壁。",
-			"【完整思路】1. 保持金陽橋受日照渡入中庭。2. 將青葉置於中庭合適方位並切日位，消融北岩即可登壇。"
+			"【方向微提示】東側星屏阻擋投環，須移至南庭西側向陽處定陽環。",
+			"【關鍵機制點撥】投月環至中島使南日穿門點亮東北金陽橋，折躍後沿光橋北上。",
+			"【完整思路】1. 南庭西側按 Space 定陽環，面北按 Q 投月環並折躍至中島。2. 步上被月環點亮之金陽橋登北壇。"
 		],
-		"stele": {"pos": Vector2(188, 282), "title": "天機《雙影》", "line": "一葉之微，映於心鏡便足以覆蓋重巒。"},
+		"stele": {"pos": Vector2(216, 278), "title": "天機《暗穹》", "line": "天幕雖厚，一環星門足引萬丈陽光。"},
 	},
 	26: {
-		"zh": "第貳拾陸境", "seal": "迴", "title": "曲水連壁",
-		"quote": "反弧繞奇石，玉樞融北垣，曲水終見門。",
-		"source": "《文境天機・曲徑》", "par": 8,
-		"rule_short": "雙法耦合：以曲徑柱反弧繞開雙奇岩，並攜井心玉樞消融北壇陶壁。",
+		"zh": "第貳拾陸境", "seal": "峰", "title": "太極雙峰",
+		"quote": "太極化南嶺，青葉隱北峰，一石一葉破重巒。",
+		"source": "《天機十境・太極葉影》", "par": 7,
+		"rule_short": "太極改山 × 一葉障目：本境橫亙南北雙山嶺，以太極石化南峰為橋、攜青葉借日影消北峰。",
 		"hints": [
-			"【方向微提示】南岩偏西、北岩偏東，須交替使用左右彎弧方可繞過。",
-			"【關鍵機制點撥】抵達北壇前切記攜帶井心玉樞，否則北側陶土壁仍會阻擋入壇。",
-			"【完整思路】1. 置曲徑柱並切弧向繞開南岩登中台。2. 攜玉樞與曲徑柱反弧繞開北岩，以井圈融解北陶壁入壇。"
+			"【方向微提示】中庭橫亙雙道山岩，須善用太極石與青葉雙器分工破關。",
+			"【關鍵機制點撥】先以太極石落於南山岩化岩為路，再攜青葉北渡以日影遮蔽北山岩。",
+			"【完整思路】1. 攜太極石過南金陽橋落於南岩開路。2. 返取青葉跨過太極橋，於北岩南側落葉遮山入壇。"
 		],
-		"stele": {"pos": Vector2(758, 280), "title": "天機《曲水》", "line": "水逢石而轉，人遇礙而思變。"},
+		"stele": {"pos": Vector2(188, 280), "title": "天機《雙峰》", "line": "一印化實為虛，一葉以影消山。"},
 	},
 	27: {
-		"zh": "第貳拾柒境", "seal": "汐", "title": "潮壁雙渡",
-		"quote": "潮落踏石墩，潮漲御玉樞，雙器共破關。",
-		"source": "《文境天機・水落》", "par": 10,
-		"rule_short": "雙法耦合：潮汐石墩接力渡水，並將井心玉樞攜至北岸融解陶土壁。",
+		"zh": "第貳拾柒境", "seal": "宮", "title": "四向旋宮",
+		"quote": "盤中藏石壁，三轉破迷宮，規矩隨盤渡天河。",
+		"source": "《天機十境・旋壁迷宮》", "par": 10,
+		"rule_short": "高階旋轉石盤：盤面內嵌隔牆隨盤同轉！須算準旋轉角度攜圓規、曲尺登盤繞壁並連通北壇。",
 		"hints": [
-			"【方向微提示】潮汐水域須靠潮墩在浮筏與暗礁間中繼，同時北岸祭壇被陶土壁封鎖。",
-			"【關鍵機制點撥】先以潮墩搭起中段過渡，再把井心玉樞也接力運至北岸融壁。",
-			"【完整思路】1. 退潮踏南礁並於中界落潮墩。2. 漲潮渡浮筏並依序接力運送玉樞上北岸，融解陶壁即可通關。"
+			"【方向微提示】中央石盤初始連通南與東，且西緣設有隨盤旋轉的石壁。",
+			"【關鍵機制點撥】攜雙器登盤中心按 Q 順轉三圈（270°）或逆勢對齊北口，避開旋壁直通北壇！",
+			"【完整思路】1. 放圓規於轉盤中心，攜曲尺踏中心按 Q 連轉三下（270°）連通北壇。2. 運雙器登北壇 45° 合璧。"
 		],
-		"stele": {"pos": Vector2(276, 276), "title": "天機《雙渡》", "line": "順潮者省力，逆潮者見心。"},
+		"stele": {"pos": Vector2(196, 280), "title": "天機《旋宮》", "line": "牆隨盤轉，轉至三周方見天門洞開。"},
 	},
 	28: {
-		"zh": "第貳拾捌境", "seal": "玄", "title": "雙影玄閘",
-		"quote": "東啟玄門，鏡身入西，雙樞同鎮天關開。",
-		"source": "《文境天機・分合》", "par": 9,
-		"rule_short": "東側啟步，按 Q 分身令鏡影越牆鎮守西樞，雙樞齊壓即開北門。",
+		"zh": "第貳拾捌境", "seal": "瀾", "title": "反汐迴廊",
+		"quote": "三段反潮道，雙影兩度換，同心齊步入北關。",
+		"source": "《天機十境・三段反汐》", "par": 6,
+		"rule_short": "高階異步潮汐分身：三段交替之反相雙水道，分身後須於兩處交會區連續按 Space 換潮並同步踏壇。",
 		"hints": [
-			"【方向微提示】西庭被南牆封閉，本體無法直接步入西側，須由東側啟步並分身。",
-			"【關鍵機制點撥】於東庭按 Q 分身，鏡像分身將落於西庭；引導雙方同時壓住左右兩座機括石盤。",
-			"【完整思路】1. 於東側中庭按 Q 分身並調整步位令雙身同壓東西機括。2. 北門敞開後沿開門通道直上北壇。"
+			"【方向微提示】東西水道各有三段交錯潮汐，須在每個交會點準確換潮。",
+			"【關鍵機制點撥】西岸按 Q 分身北上，於南交會點按 Space 換潮，至北交會點再按 Space 換潮登壇。",
+			"【完整思路】1. 按 Q 分身北進至 y≈336 按 Space 換潮。2. 續北至 y≈248 再按 Space 換潮同踏雙壇開門。"
 		],
-		"stele": {"pos": Vector2(764, 98), "title": "天機《玄閘》", "line": "隔牆相望卻步調如一，便是破局之鑰。"},
+		"stele": {"pos": Vector2(196, 98), "title": "天機《三瀾》", "line": "潮信三變，唯與鏡影同步者能涉深淵。"},
 	},
 	29: {
-		"zh": "第貳拾玖境", "seal": "曜", "title": "星海雙障",
-		"quote": "西側避星障，東樞啟天關，三躍登雲霄。",
-		"source": "《文境天機・咫尺》", "par": 6,
-		"rule_short": "定陽投月避開東側星障，觸發中島東星樞解除北星閘，折躍北壇。",
+		"zh": "第貳拾玖境", "seal": "稜", "title": "雙碑折光",
+		"quote": "雙柱鎖南庭，巧推雙稜碑，鏡影遙鎮兩天樞。",
+		"source": "《天機十境・雙碑迷陣》", "par": 8,
+		"rule_short": "高階推碑築陣：南岸雙墨柱封鎖直推路徑，須繞柱推動雙稜鏡石碑，令水中倒影齊壓北岸雙陣眼。",
 		"hints": [
-			"【方向微提示】東側橫亙星障阻擋月環投射，請改從西側開放角度向中島投環。",
-			"【關鍵機制點撥】折躍至中島後先步向東側觸發星樞，待北岸星閘消散再朝北壇投環。",
-			"【完整思路】1. 於南島西側定陽環，向中島投月環並折躍。2. 觸發東星樞解除星閘，面北重投月環折躍入壇。"
+			"【方向微提示】左右雙墨柱擋住直推線，須先橫推避柱再縱推對齊鏡像陣眼。",
+			"【關鍵機制點撥】兩座北岸陣眼分別位於 (384, 176) 與 (576, 176)，須將南碑推至水平鏡像位 (384, 384) 與 (576, 384)。",
+			"【完整思路】1. 貼身按 Space 繞柱推動左右兩碑至 (384, 384) 與 (576, 384)。2. 北閘洞開後直登北壇。"
 		],
-		"stele": {"pos": Vector2(184, 280), "title": "天機《星曜》", "line": "星障只擋盲目直行之人，不擋懂得轉身之眼。"},
+		"stele": {"pos": Vector2(628, 96), "title": "天機《折光》", "line": "巧借水鏡折光，雙碑不動北岸而天門自啟。"},
 	},
 	30: {
-		"zh": "第參拾境", "seal": "虛", "title": "太虛方圓・終極",
-		"quote": "三十境盡處，天鏡照太虛，方圓歸雲頂。",
-		"source": "《文境大終・太虛》", "par": 10,
-		"rule_short": "最終試煉：融合圓規、曲尺與天鏡雙軸，破除北垣並雙器合璧登臨雲頂。",
+		"zh": "第參拾境", "seal": "極", "title": "文境天機・大圓滿",
+		"quote": "三十境俱通，旋盤合天鏡，萬象歸一登雲頂。",
+		"source": "《文境終卷・大圓滿》", "par": 12,
+		"rule_short": "三十境大圓滿終章：匯聚旋轉石盤、圓規曲尺與天鏡破壁；運雙器旋盤北上，於北壇合璧開啟雲頂藏經閣！",
 		"hints": [
-			"【方向微提示】終極境集方圓與天鏡之大成，先借雙器與天鏡倒影步步登北。",
-			"【關鍵機制點撥】登上北壇後，將圓規與曲尺同置北壇中央並按 Q 轉 45° 斜菱方能合璧。",
-			"【完整思路】1. 借圓規、曲尺與天鏡倒影渡過中庭直抵北壇。2. 雙器於北壇合璧並轉 45° 開啟通往雲頂藏經閣的最終長橋。"
+			"【方向微提示】中央石盤連通南與西，北壇前有陶土壁，東側終極殘頁秘室亦有陶壁守護。",
+			"【關鍵機制點撥】將圓規與曲尺帶上石盤中心按 Q 順轉 90° 連通北壇；離盤按 Q 切 45° 橫天鏡融壁合璧。",
+			"【完整思路】1. 放圓規於轉盤中心、攜曲尺踏中心按 Q 轉 90°。2. 運雙器上北壇，離盤按 Q 切 45° 合璧直登雲頂。"
 		],
-		"stele": {"pos": Vector2(764, 118), "title": "大終《太虛》", "line": "三十境風雨走盡，雲頂書閣自此為你常明。"},
+		"stele": {"pos": Vector2(756, 280), "title": "終卷《大圓滿》", "line": "三十境山河行盡，規矩、旋盤與天鏡皆歸本心。"},
 	},
 }
 
 
 static func get_sky_palette(chapter_id: int) -> Dictionary:
 	match chapter_id:
-		21: return {"sky_top": Color("#466D7C"), "sky_mid": Color("#8BB0B8"), "sky_bottom": Color("#E6E4D8"), "sun_tint": Color("#FFE2B0")}
-		22: return {"sky_top": Color("#3B556D"), "sky_mid": Color("#7D9BB0"), "sky_bottom": Color("#DFE0D8"), "sun_tint": Color("#FFD9A8")}
-		23: return {"sky_top": Color("#4F3F68"), "sky_mid": Color("#8D78A2"), "sky_bottom": Color("#EAE0EC"), "sun_tint": Color("#FFDEC6")}
-		24: return {"sky_top": Color("#24344B"), "sky_mid": Color("#5C748C"), "sky_bottom": Color("#D6DFE8"), "sun_tint": Color("#FFE0B0")}
-		25: return {"sky_top": Color("#7B5A46"), "sky_mid": Color("#BE987A"), "sky_bottom": Color("#F2E4D0"), "sun_tint": Color("#FFE8B4")}
-		26: return {"sky_top": Color("#325852"), "sky_mid": Color("#709A90"), "sky_bottom": Color("#DFEBE4"), "sun_tint": Color("#FFE6C0")}
-		27: return {"sky_top": Color("#2F546A"), "sky_mid": Color("#6E9AAD"), "sky_bottom": Color("#DCEBEF"), "sun_tint": Color("#FFEACA")}
-		28: return {"sky_top": Color("#554768"), "sky_mid": Color("#9486A6"), "sky_bottom": Color("#E6E2EC"), "sun_tint": Color("#FFE2C6")}
-		29: return {"sky_top": Color("#161E36"), "sky_mid": Color("#344468"), "sky_bottom": Color("#8492B2"), "sun_tint": Color("#FFECB8")}
-		_:  return {"sky_top": Color("#3E5172"), "sky_mid": Color("#8FA8C4"), "sky_bottom": Color("#F7F1E4"), "sun_tint": Color("#FFF4CE")}
-
-
-static var _level_cache: Dictionary = {}
+		21: return {"sky_top": Color("#446C7E"), "sky_mid": Color("#86AEB8"), "sky_bottom": Color("#E6E4DC"), "sun_tint": Color("#FFE2AC")}
+		22: return {"sky_top": Color("#3A526C"), "sky_mid": Color("#7996AC"), "sky_bottom": Color("#DCE0DA"), "sun_tint": Color("#FFD8A8")}
+		23: return {"sky_top": Color("#32586E"), "sky_mid": Color("#709EB2"), "sky_bottom": Color("#DCEBED"), "sun_tint": Color("#FFEAC8")}
+		24: return {"sky_top": Color("#325C56"), "sky_mid": Color("#709C92"), "sky_bottom": Color("#DEEBE4"), "sun_tint": Color("#FFE4BE")}
+		25: return {"sky_top": Color("#182038"), "sky_mid": Color("#34466C"), "sky_bottom": Color("#8494B6"), "sun_tint": Color("#FFECB8")}
+		26: return {"sky_top": Color("#785846"), "sky_mid": Color("#BC987C"), "sky_bottom": Color("#F2E4D0"), "sun_tint": Color("#FFE6B4")}
+		27: return {"sky_top": Color("#506D7E"), "sky_mid": Color("#92B0BA"), "sky_bottom": Color("#E8E6DC"), "sun_tint": Color("#FFE2B0")}
+		28: return {"sky_top": Color("#4E4266"), "sky_mid": Color("#8E80A4"), "sky_bottom": Color("#E6E2EE"), "sun_tint": Color("#FFE0C4")}
+		29: return {"sky_top": Color("#4E3E68"), "sky_mid": Color("#8D7AA6"), "sky_bottom": Color("#E8DFEE"), "sun_tint": Color("#FFDDC8")}
+		_:  return {"sky_top": Color("#3A4E72"), "sky_mid": Color("#8AA6C6"), "sky_bottom": Color("#F8F2E4"), "sun_tint": Color("#FFF5CE")}
 
 
 static func get_level(chapter_id: int) -> Dictionary:
 	var cid := clampi(chapter_id, 21, 30)
-	if _level_cache.has(cid):
-		return (_level_cache[cid] as Dictionary).duplicate(true)
 	var bp := _build_blueprint(cid)
 	var lv := ForgeSchema.compile_to_level(bp)
 	var meta: Dictionary = ACT3_META[cid]
@@ -163,161 +158,214 @@ static func get_level(chapter_id: int) -> Dictionary:
 	lv["rule_short"] = str(meta["rule_short"])
 	lv["hints"] = (meta["hints"] as Array).duplicate(true)
 	lv["secret_stele"] = (meta["stele"] as Dictionary).duplicate(true)
-	if cid in [21, 23, 26, 27]:
-		lv["dual_law"] = "well_walls"
-		var w_list: Array = lv.get("walls", [])
-		if w_list.is_empty():
-			w_list.append({"rect": Rect2(320.0, 132.0, 320.0, 18.0), "wall_type": "terracotta"})
-			lv["walls"] = w_list
-		var arts_a: Array = lv.get("artifacts", [])
-		var has_well := false
-		for aa in arts_a:
-			if str(aa.get("id", "")) == "well_orb":
-				has_well = true
-				break
-		if not has_well:
-			arts_a.append({"id": "well_orb", "label": "井心玉樞", "shape": "orb", "pos": Vector2(480.0, 438.0), "radius": 20.0})
-			lv["artifacts"] = arts_a
-	elif cid == 25:
-		lv["dual_law"] = "mirror_leaf"
-	_level_cache[cid] = lv.duplicate(true)
+	_attach_reaction_data(cid, lv)
 	return lv
+
+
+static func _attach_reaction_data(cid: int, lv: Dictionary) -> void:
+	match cid:
+		21: # 雙鏡破關（東嶼版高階鏡中井）
+			lv["reaction"] = "mirror_well"
+			lv["dual_law"] = "mirror_well"
+		22: # 玄牆迷廊（交錯石柱反極性分身）
+			lv["reaction"] = "echo_yin_yang"
+			lv["wu_rects"] = [Rect2(490, 176, 350, 240)]
+			lv["thresholds"] = []
+			lv["gate_rect"] = Rect2(120, 152, 720, 20)
+			lv["plates"] = [Vector2(260, 240), Vector2(700, 240)]
+		23: # 雙筏鎮潮（香鼎鎮中筏＋潮汐石墩補北隙）
+			lv["reaction"] = "weighted_raft"
+			lv["artifacts"] = [
+				{"id": "censer_0", "kind": "censer", "label": "鎮潮香鼎", "shape": "square", "half_size": 24.0, "pos": Vector2(424, 456)},
+				{"id": "pier_0", "label": "潮汐石墩", "shape": "square", "half_size": 46.0, "pos": Vector2(536, 456)},
+			]
+		24: # 星陣曲橋（三奇岩井繫曲徑）
+			lv["reaction"] = "well_pylons"
+		25: # 暗穹雙橋（西翼避屏陽光穿星門）
+			lv["reaction"] = "sun_portal"
+			lv["shaded_zone"] = Rect2(40, 40, 880, 320)
+			lv["sun_portal_radius"] = 190.0
+			lv["sun_bridges"] = [Rect2(480, 142, 128, 106)]
+			lv["mountain_walls"] = []
+		26: # 太極雙峰（太極石化南岩＋青葉消北岩）
+			lv["reaction"] = "taiji_sun_invert"
+			lv["artifacts"] = [
+				{"id": "taiji_0", "label": "改日太極石", "shape": "square", "half_size": 52.0, "pos": Vector2(420, 456), "stamp": "wu"},
+				{"id": "leaf_0", "label": "銀杏青葉", "shape": "circle", "radius": 28.0, "pos": Vector2(340, 456)},
+			]
+		27: # 四向旋宮（內嵌旋壁之中央旋轉石盤：初始連通南與東，須連轉 270° 連通北！）
+			lv["reaction"] = "turntable"
+			lv["turntable"] = {
+				"center": Vector2(480, 280),
+				"radius": 138.0,
+				"switch_pos": Vector2(480, 280),
+				"floors": [Rect2(-46, -46, 92, 182), Rect2(-46, -46, 182, 92)],
+				"walls": [Rect2(-46, -46, 92, 14)],
+			}
+		28: # 反汐迴廊（三段交錯異步潮汐分身）
+			lv["reaction"] = "echo_anti_tide"
+			lv["low_tide_floors"] = [
+				Rect2(240, 236, 140, 116),
+				Rect2(580, 322, 140, 116),
+				Rect2(580, 148, 140, 116),
+			]
+			lv["high_tide_rafts"] = [
+				Rect2(240, 322, 140, 116),
+				Rect2(240, 148, 140, 116),
+				Rect2(580, 236, 140, 116),
+			]
+			lv["gate_rect"] = Rect2(144, 152, 672, 20)
+			lv["plates"] = [Vector2(310, 200), Vector2(650, 200)]
+		29: # 雙碑折光（雙墨柱阻隔之雙稜鏡推碑）
+			lv["reaction"] = "push_monoliths"
+			lv["push_step"] = 48.0
+			lv["gate_rect"] = Rect2(40, 148, 880, 24)
+			lv["plates"] = [Vector2(384, 176), Vector2(576, 176)]
+			lv["plate_radius"] = 36.0
+			lv["artifacts"] = [
+				{"id": "mono_0", "label": "左稜鏡碑", "shape": "square", "half_size": 24.0, "pos": Vector2(336, 432), "pushable": true},
+				{"id": "mono_1", "label": "右稜鏡碑", "shape": "square", "half_size": 24.0, "pos": Vector2(624, 432), "pushable": true},
+			]
+		30: # 文境天機・大圓滿（30 境大結局：旋轉石盤＋天鏡＋雙器合璧直通雲頂藏經閣）
+			lv["turntable"] = {
+				"center": Vector2(480, 280),
+				"radius": 138.0,
+				"switch_pos": Vector2(480, 280),
+				"floors": [Rect2(-46, -46, 92, 182), Rect2(-136, -46, 182, 92)],
+				"walls": [],
+			}
 
 
 static func _build_blueprint(cid: int) -> Dictionary:
 	match cid:
-		21: # 規矩疊翠（雙法耦合：方圓 × 坐井陶壁，東階折渡）
+		21: # 雙鏡破關
 			return {
-				"v": 1, "mode": "fang_yuan", "title": "規矩疊翠", "quote": "", "author": "Official",
-				"theme_cid": 1, "start": [480, 464], "goal": [480, 96], "secret": [216, 308],
-				"floors": [[320, 424, 320, 84], [620, 248, 148, 86], [352, 48, 256, 102], [168, 266, 96, 84]],
-				"walls": [[352, 134, 256, 18, "t"]], "pillars": [[336, 478, 22, 22], [602, 478, 22, 22]],
-				"lanterns": [[344, 434], [616, 434], [380, 134], [580, 134]],
-				"trees": [[144, 456, "pine"], [806, 456, "plum"]],
-				"artifacts": [["gui", 552, 460], ["ju", 408, 460], ["well_orb", 480, 438]],
-				"extra": {},
-			}
-		22: # 三壁觀瀾（well_sky：南陶＋中青＋北陶三重窄闊悖論）
-			return {
-				"v": 1, "mode": "well_sky", "title": "三壁觀瀾", "quote": "", "author": "Official",
-				"theme_cid": 2, "start": [480, 468], "goal": [480, 96], "secret": [776, 112],
-				"floors": [[128, 48, 704, 460]],
-				"walls": [
-					[128, 340, 704, 18, "t"],
-					[128, 204, 704, 18, "i"],
-					[128, 158, 704, 18, "t"],
-				],
-				"pillars": [[260, 444, 22, 22], [678, 444, 22, 22]],
-				"lanterns": [[380, 448], [580, 448], [380, 118], [580, 118]],
-				"trees": [[94, 460, "willow"], [860, 110, "pine"]],
-				"artifacts": [["well_orb", 480, 486]],
-				"extra": {},
-			}
-		23: # 雙鏡映壁（雙法耦合：鏡月 × 坐井陶壁，西島渡水）
-			return {
-				"v": 1, "mode": "mirror_moon", "title": "雙鏡映壁", "quote": "", "author": "Official",
-				"theme_cid": 3, "start": [480, 466], "goal": [480, 96], "secret": [710, 278],
-				"floors": [[300, 412, 360, 96], [220, 236, 200, 84], [320, 48, 320, 102], [658, 236, 102, 84]],
-				"walls": [[320, 132, 320, 18, "t"]], "pillars": [[318, 476, 22, 22], [620, 476, 22, 22]],
-				"lanterns": [[340, 424], [620, 424], [360, 134], [600, 134]],
+				"v": 1, "mode": "mirror_moon", "title": "雙鏡破關", "quote": "", "author": "Official",
+				"theme_cid": 3, "start": [480, 466], "goal": [480, 96], "secret": [250, 278],
+				"floors": [[260, 408, 440, 104], [600, 236, 140, 84], [300, 48, 360, 102], [200, 236, 102, 84]],
+				"walls": [[260, 408, 440, 16, "i"], [300, 104, 360, 18, "t"]],
+				"pillars": [[278, 476, 22, 22], [660, 476, 22, 22]],
+				"lanterns": [[340, 428], [620, 428], [360, 134], [600, 134]],
 				"trees": [[126, 440, "willow"], [830, 112, "plum"]],
-				"artifacts": [["flower", 536, 434], ["well_orb", 432, 438]],
-				"extra": {},
+				"artifacts": [["flower", 620, 456], ["well_orb", 340, 498]],
+				"extra": {"dual_law": "well_walls"},
 			}
-		24: # 玄門雙樞（yin_yang：東西錯位雙轉樞＋太極鑿門）
+		22: # 玄牆迷廊
 			return {
-				"v": 1, "mode": "yin_yang", "title": "玄門雙樞", "quote": "", "author": "Official",
-				"theme_cid": 4, "start": [480, 466], "goal": [480, 96], "secret": [772, 344],
-				"floors": [[260, 414, 440, 94], [260, 48, 440, 102]],
-				"walls": [], "pillars": [[278, 476, 22, 22], [660, 476, 22, 22]],
-				"lanterns": [[360, 428], [600, 428], [360, 134], [600, 134]],
-				"trees": [[128, 456, "pine"], [824, 118, "pine"]],
-				"artifacts": [["taiji", 568, 456]],
+				"v": 1, "mode": "split_unite", "title": "玄牆迷廊", "quote": "", "author": "Official",
+				"theme_cid": 8, "start": [300, 466], "goal": [480, 96], "secret": [764, 98],
+				"floors": [[120, 48, 720, 460]],
+				"walls": [], "pillars": [[260, 340, 36, 32], [664, 290, 36, 32], [350, 230, 32, 32]],
+				"lanterns": [[360, 444], [600, 444], [360, 134], [600, 134]],
+				"trees": [[94, 452, "pine"], [860, 114, "plum"]],
+				"artifacts": [],
 				"extra": {
-					"wu_rects": [[40, 294, 880, 104], [40, 180, 880, 76]],
-					"thresholds": [[336, 384, 96, 62], [528, 250, 96, 50]],
+					"divider_walls": [[471, 152, 18, 304]],
+					"gate_rect": [120, 152, 720, 20],
+					"plates": [[260, 240], [700, 240]],
 				},
 			}
-		25: # 鏡葉雙峰（雙法耦合：一葉障目 × 鏡影遮山，西殘頁）
+		23: # 雙筏鎮潮
 			return {
-				"v": 1, "mode": "leaf_blind", "title": "鏡葉雙峰", "quote": "", "author": "Official",
-				"theme_cid": 5, "start": [480, 468], "goal": [480, 96], "secret": [188, 282],
-				"floors": [[280, 422, 400, 86], [280, 48, 400, 282], [140, 244, 144, 86]],
-				"walls": [], "pillars": [[296, 476, 22, 22], [642, 476, 22, 22]],
-				"lanterns": [[360, 434], [600, 434], [360, 134], [600, 134]],
-				"trees": [[122, 444, "plum"], [834, 444, "pine"]],
-				"artifacts": [["leaf", 540, 452]],
-				"extra": {
-					"sun_bridges": [[416, 322, 128, 108]],
-					"mountain_walls": [[280, 178, 400, 26], [244, 242, 24, 90]],
-				},
-			}
-		26: # 曲水連壁（雙法耦合：曲徑 × 坐井陶壁，反向 S 雙岩）
-			return {
-				"v": 1, "mode": "winding_path", "title": "曲水連壁", "quote": "", "author": "Official",
-				"theme_cid": 6, "start": [480, 466], "goal": [480, 96], "secret": [758, 280],
-				"floors": [[320, 420, 320, 88], [360, 246, 240, 76], [320, 48, 320, 102], [712, 246, 92, 76]],
-				"walls": [[320, 132, 320, 18, "t"]], "pillars": [[336, 476, 22, 22], [602, 476, 22, 22]],
-				"lanterns": [[360, 432], [600, 432], [360, 134], [600, 134]],
-				"trees": [[124, 454, "willow"], [828, 118, "plum"]],
-				"artifacts": [["pylon", 524, 440], ["well_orb", 436, 440]],
-				"extra": {
-					"fixed_pylons": [[480, 284], [480, 120], [758, 284]],
-					"zen_rocks": [[424, 362, 34], [536, 198, 34]],
-				},
-			}
-		27: # 潮壁雙渡（雙法耦合：水落石出 × 坐井陶壁）
-			return {
-				"v": 1, "mode": "tide_stones", "title": "潮壁雙渡", "quote": "", "author": "Official",
-				"theme_cid": 7, "start": [480, 468], "goal": [480, 96], "secret": [276, 276],
-				"floors": [[300, 424, 360, 84], [300, 48, 360, 102], [222, 236, 108, 82]],
-				"walls": [[300, 132, 360, 18, "t"]], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
+				"v": 1, "mode": "tide_stones", "title": "雙筏鎮潮", "quote": "", "author": "Official",
+				"theme_cid": 7, "start": [480, 468], "goal": [480, 96], "secret": [725, 278],
+				"floors": [[300, 424, 360, 84], [300, 48, 360, 102], [670, 240, 110, 76]],
+				"walls": [], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
 				"lanterns": [[360, 436], [600, 436], [360, 134], [600, 134]],
 				"trees": [[122, 448, "willow"], [830, 448, "willow"]],
-				"artifacts": [["pier", 536, 456], ["well_orb", 424, 456]],
+				"artifacts": [],
 				"extra": {
-					"low_tide_floors": [[412, 316, 136, 114], [412, 144, 136, 52], [322, 250, 118, 56]],
+					"low_tide_floors": [[412, 316, 136, 114], [412, 144, 136, 52], [540, 254, 138, 48]],
 					"high_tide_rafts": [[412, 214, 136, 130]],
 				},
 			}
-		28: # 雙影玄閘（split_unite：東啟步＋西封牆＋南玄關防卡橋口）
+		24: # 星陣曲橋
 			return {
-				"v": 1, "mode": "split_unite", "title": "雙影玄閘", "quote": "", "author": "Official",
-				"theme_cid": 8, "start": [640, 474], "goal": [480, 96], "secret": [764, 98],
-				"floors": [[144, 48, 672, 460]],
-				"walls": [], "pillars": [[162, 476, 22, 22], [776, 476, 22, 22]],
-				"lanterns": [[360, 444], [600, 444], [360, 134], [600, 134]],
-				"trees": [[94, 452, "pine"], [860, 114, "plum"]],
-				"artifacts": [["censer", 312, 404], ["censer", 720, 404]],
+				"v": 1, "mode": "winding_path", "title": "星陣曲橋", "quote": "", "author": "Official",
+				"theme_cid": 6, "start": [480, 466], "goal": [480, 96], "secret": [768, 284],
+				"floors": [[320, 420, 320, 88], [380, 246, 200, 76], [320, 48, 320, 102], [720, 246, 100, 76]],
+				"walls": [], "pillars": [[336, 476, 22, 22], [602, 476, 22, 22]],
+				"lanterns": [[360, 432], [600, 432], [360, 134], [600, 134]],
+				"trees": [[124, 454, "willow"], [828, 118, "plum"]],
+				"artifacts": [["well_orb", 540, 456]],
 				"extra": {
-					"divider_walls": [[471, 152, 18, 304], [144, 438, 345, 18]],
-					"gate_rect": [144, 152, 672, 20],
-					"plates": [[312, 286], [648, 286]],
+					"dual_law": "well_walls",
+					"fixed_pylons": [[480, 434], [480, 284], [480, 120], [768, 284]],
+					"zen_rocks": [[424, 362, 34], [536, 198, 34], [644, 284, 26]],
 				},
 			}
-		29: # 星海雙障（wormhole_fold：東側星障＋東星樞＋西殘頁星島）
+		25: # 暗穹雙橋
 			return {
-				"v": 1, "mode": "wormhole_fold", "title": "星海雙障", "quote": "", "author": "Official",
-				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [184, 280],
-				"floors": [[300, 418, 360, 90], [320, 232, 320, 92], [320, 48, 320, 102], [136, 240, 96, 82]],
+				"v": 1, "mode": "wormhole_fold", "title": "暗穹雙橋", "quote": "", "author": "Official",
+				"theme_cid": 9, "start": [480, 466], "goal": [480, 96], "secret": [216, 278],
+				"floors": [[300, 418, 360, 90], [340, 238, 280, 82], [300, 48, 360, 102], [172, 238, 96, 82]],
 				"walls": [], "pillars": [[316, 476, 22, 22], [622, 476, 22, 22]],
 				"lanterns": [[360, 430], [600, 430], [360, 134], [600, 134]],
 				"trees": [[124, 456, "pine"], [830, 112, "pine"]],
 				"artifacts": [],
 				"extra": {
-					"portal_blockers": [[528, 360, 120, 18]],
-					"star_switch": [584, 278],
-					"star_gate_blocker": [280, 180, 400, 18],
+					"portal_blockers": [[500, 360, 180, 18], [240, 176, 480, 18]],
 				},
 			}
-		_: # 30: 太虛方圓・終極（grand_synthesis：天鏡＋規矩＋北垣陶壁終極合璧）
+		26: # 太極雙峰
 			return {
-				"v": 1, "mode": "grand_synthesis", "title": "太虛方圓・終極", "quote": "", "author": "Official",
-				"theme_cid": 10, "start": [480, 466], "goal": [480, 96], "secret": [764, 118],
-				"floors": [[280, 416, 400, 92], [340, 238, 280, 82], [320, 48, 320, 102], [716, 82, 92, 72]],
-				"walls": [[320, 132, 320, 18, "t"]], "pillars": [[298, 476, 22, 22], [640, 476, 22, 22]],
+				"v": 1, "mode": "leaf_blind", "title": "太極雙峰", "quote": "", "author": "Official",
+				"theme_cid": 5, "start": [480, 468], "goal": [480, 96], "secret": [188, 280],
+				"floors": [[280, 422, 400, 86], [280, 200, 400, 140], [280, 48, 400, 100], [140, 244, 144, 86]],
+				"walls": [], "pillars": [[296, 476, 22, 22], [642, 476, 22, 22]],
+				"lanterns": [[360, 434], [600, 434], [360, 134], [600, 134]],
+				"trees": [[122, 444, "plum"], [834, 444, "pine"]],
+				"artifacts": [],
+				"extra": {
+					"sun_bridges": [[416, 334, 128, 96], [416, 140, 128, 68]],
+					"mountain_walls": [[280, 288, 400, 24], [280, 224, 400, 24], [244, 242, 24, 90]],
+				},
+			}
+		27: # 四向旋宮
+			return {
+				"v": 1, "mode": "fang_yuan", "title": "四向旋宮", "quote": "", "author": "Official",
+				"theme_cid": 1, "start": [480, 464], "goal": [480, 96], "secret": [196, 280],
+				"floors": [[340, 412, 280, 96], [340, 48, 280, 102], [140, 232, 200, 96]],
+				"walls": [], "pillars": [[356, 476, 22, 22], [582, 476, 22, 22]],
+				"lanterns": [[364, 424], [596, 424], [380, 134], [580, 134]],
+				"trees": [[144, 456, "pine"], [806, 456, "plum"]],
+				"artifacts": [["gui", 408, 456], ["ju", 552, 456]],
+				"extra": {},
+			}
+		28: # 反汐迴廊
+			return {
+				"v": 1, "mode": "split_unite", "title": "反汐迴廊", "quote": "", "author": "Official",
+				"theme_cid": 8, "start": [310, 466], "goal": [480, 96], "secret": [196, 98],
+				"floors": [[144, 424, 672, 84], [144, 48, 672, 102]],
+				"walls": [], "pillars": [[162, 476, 22, 22], [776, 476, 22, 22]],
+				"lanterns": [[360, 444], [600, 444], [360, 134], [600, 134]],
+				"trees": [[94, 452, "pine"], [860, 114, "plum"]],
+				"artifacts": [],
+				"extra": {
+					"divider_walls": [[471, 152, 18, 272]],
+					"gate_rect": [144, 152, 672, 20],
+					"plates": [[310, 200], [650, 200]],
+				},
+			}
+		29: # 雙碑折光
+			return {
+				"v": 1, "mode": "mirror_moon", "title": "雙碑折光", "quote": "", "author": "Official",
+				"theme_cid": 3, "start": [480, 476], "goal": [480, 96], "secret": [628, 96],
+				"floors": [[260, 360, 440, 148], [432, 148, 96, 214], [300, 48, 360, 102]],
+				"walls": [], "pillars": [[374, 404, 24, 24], [562, 404, 24, 24]],
+				"lanterns": [[340, 424], [620, 424], [360, 134], [600, 134]],
+				"trees": [[126, 440, "willow"], [830, 112, "plum"]],
+				"artifacts": [],
+				"extra": {},
+			}
+		_: # 30: 文境天機・大圓滿
+			return {
+				"v": 1, "mode": "grand_synthesis", "title": "文境天機・大圓滿", "quote": "", "author": "Official",
+				"theme_cid": 10, "start": [480, 466], "goal": [480, 96], "secret": [756, 280],
+				"floors": [[340, 412, 280, 96], [320, 48, 320, 102], [610, 232, 200, 96]],
+				"walls": [[320, 132, 320, 18, "t"]], "pillars": [[356, 476, 22, 22], [582, 476, 22, 22]],
 				"lanterns": [[360, 428], [600, 428], [360, 134], [600, 134]],
 				"trees": [[122, 454, "plum"], [832, 454, "pine"]],
-				"artifacts": [["gui", 374, 454], ["ju", 586, 454]],
+				"artifacts": [["gui", 408, 454], ["ju", 552, 454]],
 				"extra": {},
 			}

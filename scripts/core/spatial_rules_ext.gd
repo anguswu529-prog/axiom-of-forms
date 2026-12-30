@@ -20,6 +20,7 @@ static func init_extra_state(level: Dictionary, state: Dictionary) -> void:
 	state["star_switch_activated"] = false
 	if str(level["mode"]) == "grand_synthesis":
 		state["goal_unlocked"] = false
+	SpatialRulesReactions.init_reaction_state(level, state)
 
 
 static func get_sun_pos(state: Dictionary) -> Vector2:
@@ -56,7 +57,10 @@ static func get_active_pylon_curves(level: Dictionary, state: Dictionary, ignore
 	var cid: String = str(state.get("carrying_id", ""))
 	var max_span := float(level.get("max_span", 268.0))
 	var c_sign := float(state.get("curve_sign", 1.0))
-	var sig := "%d|%.1f|%.1f|%s|%s" % [int(level.get("id", 0)), max_span, c_sign, cid, ignore_id]
+	var is_well_pylons := str(level.get("reaction", "")) == "well_pylons"
+	var wc_sig := SpatialRules.get_well_center(state) if is_well_pylons else Vector2.ZERO
+	var wr_sig := SpatialRules.get_well_radius(state) if is_well_pylons else 0.0
+	var sig := "%d|%.1f|%.1f|%s|%s|%.0f,%.0f,%.0f" % [int(level.get("id", 0)), max_span, c_sign, cid, ignore_id, wc_sig.x, wc_sig.y, wr_sig]
 	for a in state.get("artifacts", []):
 		var aid: String = str(a["id"])
 		if aid == cid or aid == ignore_id or aid == "well_orb":
@@ -82,6 +86,8 @@ static func get_active_pylon_curves(level: Dictionary, state: Dictionary, ignore
 			if d < 36.0 or d > max_span:
 				continue
 			if _same_floor_rect(level, a, b):
+				continue
+			if is_well_pylons and not SpatialRulesReactions.is_curve_powered_by_well(state, a, b):
 				continue
 			# 依南向北順序固定法線方向：curve_sign=+1 恆向左（西）彎、-1 恆向右（東）彎
 			var p0 := a
@@ -267,18 +273,32 @@ static func is_point_walkable_ext(level: Dictionary, state: Dictionary, p: Vecto
 	var mode: String = str(level["mode"])
 	match mode:
 		"leaf_blind":
-			# 雙面代價「曜光浮橋」＋跨法則耦合「鏡影遮山」（dual_law == "mirror_leaf" 時南岸青葉同時將陰影水平映至北岸！）
+			# 雙面代價「曜光浮橋」＋「鏡影遮山」＋「太極墨印反轉山岩與陽橋（taiji_sun_invert）」
 			var has_ml := str(level.get("dual_law", "")) == "mirror_leaf"
 			var shadowed := is_point_in_leaf_shadow(state, p, ignore_id) or (has_ml and is_point_in_leaf_shadow(state, SpatialRules.reflect_point(p, "horizontal"), ignore_id))
+			var in_taiji := false
+			if str(level.get("reaction", "")) == "taiji_sun_invert":
+				var cid_t: String = str(state.get("carrying_id", ""))
+				for a_t in state.get("artifacts", []):
+					var aid_t: String = str(a_t["id"])
+					if aid_t == cid_t or aid_t == ignore_id or not aid_t.begins_with("taiji"):
+						continue
+					var hs_t := float(a_t.get("half_size", 62.0))
+					var ct: Vector2 = a_t["pos"]
+					if absf(p.x - ct.x) <= hs_t and absf(p.y - ct.y) <= hs_t:
+						in_taiji = true
+						break
 			var on_stone := SpatialRules.point_in_any_rect(p, level.get("floors", []))
-			var on_sun_br := (not on_stone) and SpatialRules.point_in_any_rect(p, level.get("sun_bridges", [])) and (not shadowed)
-			if not (on_stone or on_sun_br):
-				return false
+			var sun_lit := (not shadowed) if not in_taiji else shadowed
+			var on_sun_br := (not on_stone) and SpatialRules.point_in_any_rect(p, level.get("sun_bridges", [])) and sun_lit
+			var on_taiji_mt := false
 			for mw in level.get("mountain_walls", []):
 				if (mw as Rect2).has_point(p):
-					if not shadowed:
+					if in_taiji:
+						on_taiji_mt = true
+					elif not shadowed:
 						return false
-			return true
+			return on_stone or on_sun_br or on_taiji_mt
 
 		"winding_path":
 			for rock in level.get("zen_rocks", []):
@@ -301,7 +321,14 @@ static func is_point_walkable_ext(level: Dictionary, state: Dictionary, p: Vecto
 				if absf(p.x - c.x) <= hs and absf(p.y - c.y) <= hs:
 					return true
 			if bool(state.get("tide_low", false)):
-				return SpatialRules.point_in_any_rect(p, level.get("low_tide_floors", []))
+				if SpatialRules.point_in_any_rect(p, level.get("low_tide_floors", [])):
+					return true
+				if str(level.get("reaction", "")) == "weighted_raft":
+					for rr in level.get("high_tide_rafts", []):
+						var r_raft: Rect2 = rr
+						if r_raft.has_point(p) and SpatialRulesReactions.is_raft_weighted(state, r_raft):
+							return true
+				return false
 			return SpatialRules.point_in_any_rect(p, level.get("high_tide_rafts", []))
 
 		"split_unite":
@@ -314,7 +341,17 @@ static func is_point_walkable_ext(level: Dictionary, state: Dictionary, p: Vecto
 			return true
 
 		"wormhole_fold":
-			return SpatialRules.point_in_any_rect(p, level.get("floors", []))
+			var on_fl_w := SpatialRules.point_in_any_rect(p, level.get("floors", []))
+			if str(level.get("reaction", "")) == "sun_portal":
+				var sh_w := is_point_in_leaf_shadow(state, p, ignore_id)
+				var on_sb_w := (not on_fl_w) and SpatialRules.point_in_any_rect(p, level.get("sun_bridges", [])) and SpatialRulesReactions.is_point_lit_by_sun_portal(level, state, p) and (not sh_w)
+				if not (on_fl_w or on_sb_w):
+					return false
+				for mw_w in level.get("mountain_walls", []):
+					if (mw_w as Rect2).has_point(p) and not sh_w:
+						return false
+				return true
+			return on_fl_w
 
 		"grand_synthesis":
 			var on_ground := SpatialRules.point_in_any_rect(p, level.get("floors", []))
@@ -412,14 +449,36 @@ static func is_split_body_valid_fast(level: Dictionary, state: Dictionary, pos: 
 		if not is_inner_gate_open(level, state, ig_d):
 			closed_inner.append(ig_d["rect"] as Rect2)
 
+	var rx_sp: String = str(level.get("reaction", ""))
+	var is_echo_rx := rx_sp == "echo_yin_yang" or rx_sp == "echo_anti_tide"
 	for off in SpatialRules.BODY_OFFSETS:
 		var pt := pos + off
-		if not _is_split_point_free_precomp(pt, bounds, floors, pillars, trees, dividers, closed_inner, gate_open, gate_r):
-			return false
+		if is_echo_rx:
+			if not bounds.has_point(pt) or not SpatialRulesReactions.is_echo_reaction_walkable(level, state, pt, false):
+				return false
+			if not gate_open and gate_r.has_point(pt):
+				return false
+			for dw in dividers:
+				if (dw as Rect2).has_point(pt): return false
+			for pil in pillars:
+				if (pil as Rect2).has_point(pt): return false
+		else:
+			if not _is_split_point_free_precomp(pt, bounds, floors, pillars, trees, dividers, closed_inner, gate_open, gate_r):
+				return false
 		if split_on:
 			var ep := Vector2(960.0 - pt.x, pt.y)
-			if not _is_split_point_free_precomp(ep, bounds, floors, pillars, trees, dividers, closed_inner, gate_open, gate_r):
-				return false
+			if is_echo_rx:
+				if not bounds.has_point(ep) or not SpatialRulesReactions.is_echo_reaction_walkable(level, state, ep, true):
+					return false
+				if not gate_open and gate_r.has_point(ep):
+					return false
+				for dw in dividers:
+					if (dw as Rect2).has_point(ep): return false
+				for pil in pillars:
+					if (pil as Rect2).has_point(ep): return false
+			else:
+				if not _is_split_point_free_precomp(ep, bounds, floors, pillars, trees, dividers, closed_inner, gate_open, gate_r):
+					return false
 	return true
 
 
@@ -571,6 +630,8 @@ static func check_wormhole_recast_intent(level: Dictionary, state: Dictionary) -
 	if not bool(cast["valid"]):
 		return {"recast": false}
 	var cpos: Vector2 = cast["pos"]
+	if not SpatialRules.point_in_any_rect(cpos, level.get("floors", [])):
+		return {"recast": false}
 	if not _same_floor_rect(level, p, cpos) and not _same_floor_rect(level, other, cpos):
 		return {"recast": true, "pos": cpos}
 	return {"recast": false}
@@ -594,9 +655,13 @@ static func perform_secondary_action_ext(level: Dictionary, state: Dictionary) -
 
 		"winding_path":
 			var prev_c := float(state.get("curve_sign", 1.0))
+			var prev_w := bool(state.get("well_wide", false))
 			state["curve_sign"] = -prev_c
+			if str(level.get("reaction", "")) == "well_pylons":
+				state["well_wide"] = not prev_w
 			if not SpatialRules.is_body_valid(level, state, p):
 				state["curve_sign"] = prev_c
+				state["well_wide"] = prev_w
 				return {"ok": false, "msg": "曲徑轉彎後腳下將懸空或觸岩，請先踏回安全石台再反轉彎弧。"}
 			state["actions"] = int(state["actions"]) + 1
 			var c_desc := "右彎（東弧）" if float(state["curve_sign"]) < 0.0 else "左彎（西弧）"
@@ -635,6 +700,11 @@ static func perform_secondary_action_ext(level: Dictionary, state: Dictionary) -
 				state["player_pos"] = ep
 				if not SpatialRules.is_body_valid(level, state, ep):
 					state["player_pos"] = old_p
+					if str(level.get("reaction", "")) in ["echo_yin_yang", "echo_anti_tide"] and SpatialRules.is_body_valid(level, state, old_p):
+						state["echo_pos"] = old_p
+						state["actions"] = int(state["actions"]) + 1
+						refresh_goal_ext(level, state)
+						return {"ok": true, "msg": "收影歸一：反相鏡影已收回真身。"}
 					state["split_active"] = true
 					return {"ok": false, "msg": "分影處暫不適宜合一落腳，請略移步再試。"}
 				state["echo_pos"] = ep

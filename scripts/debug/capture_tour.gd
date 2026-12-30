@@ -685,25 +685,25 @@ static func run_v22_tour(main_ctrl: Node, raw_out_dir: String) -> void:
 	await _wait_frames(tree, 6)
 	await _snap(vp, out_dir.path_join("07_zh_ch02_q_prompt.png"))
 
-	# 8. v2.3 Act III Ch22 Triple-Wall Paradox (30-dot Ascension Axis + [Q] prompt)
-	main_ctrl.call("start_chapter", 22)
+	# 8. v3.0 Act II Ch17 Rotating Turntable Sanctuary (90-deg CW Stone Disc + [Q] prompt)
+	main_ctrl.call("start_chapter", 17)
 	world.snap_visuals_now()
 	hud.snap_hud_now(false)
 	main_ctrl.call("sync_sky_and_atmosphere")
 	await _wait_frames(tree, 6)
-	await _snap(vp, out_dir.path_join("08_zh_ch22_triple_walls.png"))
+	await _snap(vp, out_dir.path_join("08_zh_ch17_turntable.png"))
 
-	# 9. v2.5 Act V Ch50 Grandmaster Finale in English (Act-Windowed 10-Dot Ascension Axis)
+	# 9. v3.0 Act III Ch30 Grandmaster Finale in English (Turntable + Celestial Mirror + Dual Artifacts)
 	GameState.locale = "en"
 	LocKit.set_locale("en")
 	GameState.rule_hint_mode = "explicit"
 	GameState.settings_changed.emit()
-	main_ctrl.call("start_chapter", 50)
+	main_ctrl.call("start_chapter", 30)
 	world.snap_visuals_now()
 	hud.snap_hud_now(false)
 	main_ctrl.call("sync_sky_and_atmosphere")
 	await _wait_frames(tree, 6)
-	await _snap(vp, out_dir.path_join("09_en_ch50_grandmaster.png"))
+	await _snap(vp, out_dir.path_join("09_en_ch30_grandmaster.png"))
 
 	GameState.locale = orig_loc
 	LocKit.set_locale(orig_loc)

@@ -412,6 +412,7 @@ func resume_paused_play() -> void:
 	else:
 		world.set_side_pan(0.0, false, 1.0)
 		world.interactive = true
+		world.mark_probe_dirty()
 	hud.visible = true
 	hud.update_state(world.get_active_level(), world.get_active_state(), "", world.get_frame_probe())
 	hud.set_undo_depth(world.get_undo_depth())
@@ -496,7 +497,7 @@ func _on_chapter_cleared_seamless(lv: Dictionary, actions: int) -> void:
 		hud.show_seamless_banner(
 			"試",
 			LocKit.tr_text("試玩版終點・感謝遊玩"),
-			LocKit.tr_text("免費試玩版包含前四境主線。完整版收錄主線五十境（含雙法複合與太虛乾坤高階境）、宗師試煉二十選、自造工坊與 Steam 工作坊！"),
+			LocKit.tr_text("免費試玩版包含前四境主線。完整版收錄主線三十境（含九大跨法則引擎新機制與轉盤推碑）、宗師試煉二十選、自造工坊與 Steam 工作坊！"),
 			8.0
 		)
 		hud.update_state(lv, world.get_active_state(), "")

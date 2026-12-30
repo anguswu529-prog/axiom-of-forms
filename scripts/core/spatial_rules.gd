@@ -160,6 +160,14 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 		if p.distance_squared_to(tpos) <= 49.0:
 			return false
 
+	if level.has("turntable"):
+		var tt_v := SpatialRulesReactions.eval_turntable_point(level, state, p)
+		if tt_v == -1:
+			return false
+		if tt_v == 1:
+			if level.has("dual_law") and _dual_law_blocks(level, state, p):
+				return false
+			return true
 	var mid: int = int(level.get("mode_id", -1))
 	if mid < 0:
 		mid = mode_to_id(str(level["mode"]))
@@ -187,11 +195,12 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 ## 引擎級跨法則耦合約束（雙法則同時於同一庭院生效，例如：方圓×坐井、鏡月×坐井、曲徑×坐井、星海×坐井）
 static func _dual_law_blocks(level: Dictionary, state: Dictionary, p: Vector2) -> bool:
 	var dl: String = str(level.get("dual_law", ""))
-	if dl != "well_walls":
+	if dl != "well_walls" and dl != "mirror_well":
 		return false
 	var walls: Array = level.get("walls", [])
 	if walls.is_empty():
 		return false
+	var use_mirror := (dl == "mirror_well") or (str(level.get("reaction", "")) == "mirror_well")
 	var w_checked := false
 	var w_center := Vector2.ZERO
 	var w_rad_sq := 0.0
@@ -201,12 +210,16 @@ static func _dual_law_blocks(level: Dictionary, state: Dictionary, p: Vector2) -
 			var wtype: String = str(w["wall_type"])
 			if wtype == "solid":
 				return true
-			if not w_checked:
-				w_center = get_well_center(state)
-				var wr := get_well_radius(state)
-				w_rad_sq = wr * wr
-				w_checked = true
-			var in_well := p.distance_squared_to(w_center) <= w_rad_sq
+			var in_well := false
+			if use_mirror:
+				in_well = SpatialRulesReactions.is_point_in_mirror_well(level, state, p)
+			else:
+				if not w_checked:
+					w_center = get_well_center(state)
+					var wr := get_well_radius(state)
+					w_rad_sq = wr * wr
+					w_checked = true
+				in_well = p.distance_squared_to(w_center) <= w_rad_sq
 			if wtype == "terracotta" and not in_well:
 				return true
 			if wtype == "indigo" and in_well:
@@ -267,6 +280,9 @@ static func _walkable_well_sky(level: Dictionary, state: Dictionary, p: Vector2)
 
 
 static func _walkable_mirror_moon(level: Dictionary, state: Dictionary, p: Vector2, ignore_id: String) -> bool:
+	if str(level.get("reaction", "")) == "push_monoliths" and level.has("gate_rect"):
+		if not bool(state.get("gate_open", false)) and (level["gate_rect"] as Rect2).has_point(p):
+			return false
 	var axis: String = str(state.get("mirror_axis", "horizontal"))
 	var rp := reflect_point(p, axis)
 
@@ -313,7 +329,7 @@ static func is_body_valid(level: Dictionary, state: Dictionary, pos: Vector2, ig
 	var mode: String = str(level["mode"])
 	if mode == "split_unite":
 		return SpatialRulesExt.is_split_body_valid_fast(level, state, pos)
-	if mode == "grand_synthesis":
+	if mode == "grand_synthesis" and not level.has("turntable"):
 		return SpatialRulesExt.is_grand_synthesis_body_valid_fast(level, state, pos, ignore_artifact_id)
 	for off in BODY_OFFSETS:
 		if not is_point_walkable(level, state, pos + off, ignore_artifact_id):
@@ -612,7 +628,7 @@ static func try_move_seamless(levels: Array[Dictionary], wstate: Dictionary, del
 static func _detect_chapter_from_y(levels: Array[Dictionary], gy: float, fallback_id: int) -> int:
 	for lv in levels:
 		var by := float(lv["base_y"])
-		if gy >= by + 20.0 and gy <= by + WORLD_H - 12.0:
+		if gy >= by + 2.0 and gy <= by + WORLD_H - 2.0:
 			return int(lv["id"])
 	return fallback_id
 
@@ -713,9 +729,14 @@ static func clone_chapter_state(st: Dictionary) -> Dictionary:
 
 
 ## 內凹石台轉角安全微滑檢測：若中心點已於安全地面，允許向內微滑 <= 7.5px 即可順暢拾起，消滅卡角挫折
+static func _is_on_solid_stone(level: Dictionary, state: Dictionary, p: Vector2) -> bool:
+	if point_in_any_rect(p, level.get("floors", [])):
+		return true
+	return level.has("turntable") and SpatialRulesReactions.eval_turntable_point(level, state, p) == 1
+
+
 static func find_safe_pickup_pos(level: Dictionary, test_state: Dictionary, p: Vector2, require_solid_floor: bool = false) -> Dictionary:
-	var floors: Array = level.get("floors", [])
-	if is_body_valid(level, test_state, p) and (not require_solid_floor or point_in_any_rect(p, floors)):
+	if is_body_valid(level, test_state, p) and (not require_solid_floor or _is_on_solid_stone(level, test_state, p)):
 		return {"ok": true, "pos": p}
 	if not is_point_walkable(level, test_state, p):
 		return {"ok": false, "pos": p}
@@ -723,7 +744,7 @@ static func find_safe_pickup_pos(level: Dictionary, test_state: Dictionary, p: V
 		for i in range(8):
 			var ang := float(i) * PI * 0.25
 			var cand := p + Vector2(cos(ang), sin(ang)) * float(dist)
-			if is_body_valid(level, test_state, cand) and (not require_solid_floor or point_in_any_rect(cand, floors)):
+			if is_body_valid(level, test_state, cand) and (not require_solid_floor or _is_on_solid_stone(level, test_state, cand)):
 				return {"ok": true, "pos": cand}
 	return {"ok": false, "pos": p}
 
@@ -789,6 +810,21 @@ static func perform_primary_action(level: Dictionary, state: Dictionary) -> Dict
 	var cid: String = str(state.get("carrying_id", ""))
 	var p: Vector2 = state["player_pos"]
 	var mode: String = str(level["mode"])
+	var rx: String = str(level.get("reaction", ""))
+	if rx == "push_monoliths" and cid == "":
+		var push_res := SpatialRulesReactions.try_push_monolith(level, state)
+		if bool(push_res.get("ok", false)):
+			_refresh_goal_state(level, state)
+		return push_res
+	if rx == "echo_anti_tide" and cid == "":
+		var prev_tl := bool(state.get("tide_low", false))
+		state["tide_low"] = not prev_tl
+		if not is_body_valid(level, state, p):
+			state["tide_low"] = prev_tl
+			return {"ok": false, "msg": "潮汐切換後真身或分身將落水，請先移至交會石台。"}
+		state["actions"] = int(state.get("actions", 0)) + 1
+		_refresh_goal_state(level, state)
+		return {"ok": true, "msg": "潮汐已切換（真身與分身互為反相潮汐）。"}
 	if mode == "wormhole_fold":
 		return SpatialRulesExt.perform_wormhole_primary(level, state)
 
@@ -890,6 +926,13 @@ static func perform_primary_action(level: Dictionary, state: Dictionary) -> Dict
 static func perform_secondary_action(level: Dictionary, state: Dictionary) -> Dictionary:
 	var mode: String = str(level["mode"])
 	var p: Vector2 = state["player_pos"]
+	if level.has("turntable"):
+		var sw_p: Vector2 = (level["turntable"] as Dictionary).get("switch_pos", Vector2(-9999.0, -9999.0))
+		if p.distance_to(sw_p) <= 56.0:
+			var tt_res := SpatialRulesReactions.rotate_turntable_90(level, state)
+			if bool(tt_res.get("ok", false)):
+				_refresh_goal_state(level, state)
+			return tt_res
 
 	match mode:
 		"fang_yuan":
@@ -969,7 +1012,15 @@ static func _refresh_goal_state(level: Dictionary, state: Dictionary) -> void:
 	var mode: String = str(level["mode"])
 	var gpos: Vector2 = level["goal_pos"]
 
-	if mode == "fang_yuan":
+	if str(level.get("reaction", "")) == "push_monoliths":
+		if SpatialRulesReactions.are_mirror_plates_satisfied(level, state):
+			state["gate_open"] = true
+		state["goal_unlocked"] = bool(state.get("gate_open", false))
+	elif str(level.get("reaction", "")) in ["echo_yin_yang", "echo_anti_tide"]:
+		if SpatialRulesExt.are_plates_satisfied(level, state):
+			state["gate_open"] = true
+		state["goal_unlocked"] = bool(state.get("gate_open", false))
+	elif mode == "fang_yuan":
 		var cid: String = str(state.get("carrying_id", ""))
 		var gui := find_artifact(state, "gui")
 		var ju := find_artifact(state, "ju")

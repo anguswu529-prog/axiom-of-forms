@@ -117,7 +117,7 @@ static func draw_summit_stele_prompt(canvas: CanvasItem, gp: Vector2, pal: Dicti
 	var k_sp := keycap_for("Space")
 	var gs := _gs()
 	var all_sec := gs != null and int(gs.call("get_secrets_count")) >= GameState.TOTAL_CHAPTERS
-	var txt := LocKit.tr_text("展讀五十頁合卷" if all_sec else "重溫終卷碑銘")
+	var txt := LocKit.tr_text("展讀三十頁合卷" if all_sec else "重溫終卷碑銘")
 	ArtifactDrawKit.draw_world_key_prompt(canvas, c + Vector2(0.0, -34.0), k_sp, txt, pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, false)
 
 
@@ -141,7 +141,8 @@ static func draw_contextual_prompts(
 	vis_well_r: float,
 	vis_wu_blend: float
 ) -> void:
-	var p_local: Vector2 = probe.get("p_local", SpatialRules.to_local(gp, lv))
+	var probe_match := bool(probe.get("valid", false)) and int(probe.get("chapter_id", -1)) == int(lv.get("id", 0))
+	var p_local: Vector2 = (probe.get("p_local", Vector2.ZERO) as Vector2) if probe_match else SpatialRules.to_local(gp, lv)
 	if not (lv["bounds"] as Rect2).has_point(p_local):
 		return
 	var pal: Dictionary = lv["palette"]
@@ -159,6 +160,10 @@ static func draw_contextual_prompts(
 	var explicit_mode := gs_ctx != null and str(gs_ctx.get("rule_hint_mode")) == "explicit"
 	match mode:
 		"fang_yuan", "grand_synthesis":
+			if lv.has("turntable"):
+				var tt_sw: Vector2 = (lv["turntable"] as Dictionary).get("switch_pos", (lv["turntable"] as Dictionary).get("center", Vector2(480, 280)))
+				if p_local.distance_to(tt_sw) <= 64.0:
+					q_prompts.append({"pos": tt_sw + off_y + Vector2(0.0, -24.0), "key": k_q, "txt": "轉動石盤"})
 			var ju_rot_on := bool(st.get("ju_rotated", false))
 			var ju_a := SpatialRules.find_artifact(st, "ju")
 			var gpos_l: Vector2 = lv["goal_pos"]
@@ -167,7 +172,7 @@ static func draw_contextual_prompts(
 				q_prompts.append({"pos": gpos_l + off_y + Vector2(0.0, 14.0), "key": k_q, "txt": "轉 45°"})
 			elif carry_id == "ju":
 				q_prompts.append({"pos": gp + Vector2(0.0, -24.0), "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
-			elif not ju_a.is_empty() and (mode == "grand_synthesis" or p_local.distance_to(ju_a["pos"] as Vector2) <= 92.0):
+			elif not ju_a.is_empty() and (mode == "grand_synthesis" or p_local.distance_to(ju_a["pos"] as Vector2) <= 112.0):
 				var j_anchor := (ju_a["pos"] as Vector2) + off_y + Vector2(0.0, -34.0)
 				q_prompts.append({"pos": j_anchor, "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
 		"well_sky":
@@ -188,11 +193,19 @@ static func draw_contextual_prompts(
 					q_prompts.append({"pos": tr_l.get_center() + off_y + Vector2(0.0, dy_th), "key": k_q, "txt": "翻轉", "dark": false})
 					on_any_th = true
 					break
-			if not on_any_th and (explicit_mode or q_uses == 0) and carry_id == "":
+			if not on_any_th and carry_id == "":
 				var ths: Array = lv.get("thresholds", [])
 				if not ths.is_empty():
-					var th0: Rect2 = ths[0]
-					q_prompts.append({"pos": th0.get_center() + off_y + Vector2(0.0, 94.0), "key": k_q, "txt": "踏此翻轉", "dark": false})
+					var best_th: Rect2 = ths[0]
+					var best_td := 999999.0
+					for th_c in ths:
+						var rc_t: Rect2 = th_c
+						var td := p_local.distance_to(rc_t.get_center())
+						if td < best_td:
+							best_td = td
+							best_th = rc_t
+					if explicit_mode or q_uses == 0 or best_td <= 150.0:
+						q_prompts.append({"pos": best_th.get_center() + off_y + Vector2(0.0, 94.0), "key": k_q, "txt": "踏此翻轉", "dark": false})
 		"leaf_blind":
 			var is_east := str(st.get("sun_side", "east")) == "east"
 			var sun_anchor := SpatialRulesExt.get_sun_pos(st) + off_y + Vector2(-46.0 if is_east else 46.0, -28.0)
@@ -236,7 +249,19 @@ static func draw_contextual_prompts(
 			return
 
 	var suppress_space := (mode == "yin_yang" and SpatialRules.point_in_any_rect(p_local, lv.get("thresholds", [])))
-	if not suppress_space:
+	if not suppress_space and str(lv.get("reaction", "")) == "push_monoliths":
+		var near_m: Dictionary = {}
+		var best_md := 64.0
+		for a_m in st.get("artifacts", []):
+			if not bool(a_m.get("pushable", false)):
+				continue
+			var md := p_local.distance_to(a_m["pos"] as Vector2)
+			if md < best_md:
+				best_md = md
+				near_m = a_m
+		if not near_m.is_empty():
+			sp_prompt = {"pos": (near_m["pos"] as Vector2) + off_y, "key": k_sp, "txt": "推碑", "hi": true}
+	elif not suppress_space:
 		if carry_id == "":
 			var best_art: Dictionary = probe.get("pickable_art", {})
 			if not best_art.is_empty():

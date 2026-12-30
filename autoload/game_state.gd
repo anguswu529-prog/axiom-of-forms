@@ -2,7 +2,7 @@ extends Node
 ## 全域進度、商業標配設定、12 枚文境成就印鑑與原子安全存檔單例（持久化至 user://axiom_save_v2.json）
 
 const SAVE_PATH := "user://axiom_save_v2.json"
-const TOTAL_CHAPTERS := 50
+const TOTAL_CHAPTERS := 30
 const DEMO_MAX_CHAPTER := 4
 const IS_DEMO_BUILD := false
 const MAX_SAVE_BYTES := 131072

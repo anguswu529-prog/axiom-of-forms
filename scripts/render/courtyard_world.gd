@@ -211,7 +211,13 @@ func was_undo_used_in_chapter(cid: int = -1) -> bool:
 
 
 func get_frame_probe() -> Dictionary:
+	if _probe_dirty or _frame_probe.is_empty():
+		_refresh_frame_probe_now()
 	return _frame_probe
+
+
+func mark_probe_dirty() -> void:
+	_probe_dirty = true
 
 
 func _mount_water_shader(cid: int, lv: Dictionary) -> void:
@@ -1904,9 +1910,11 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 				_time_sec, _vis_ju_rot, _vis_tide_blend, _vis_facing, _walk_phase, y_items, vis_extra
 			)
 
-	# 雙法則耦合視覺層（well_walls 顯示玉樞光環與陶青雙色壁；mirror_leaf 顯示水平鏡軸與北岸鏡影虛葉）
+	CourtyardRenderReactions.draw_reactions(self, lv, st, pal, off_y, mist_col, _time_sec, y_items)
+
+	# 雙法則耦合視覺層（well_walls / mirror_well 顯示玉樞光環與陶青雙色壁；mirror_leaf 顯示水平鏡軸與北岸鏡影虛葉）
 	var dual_law: String = str(lv.get("dual_law", ""))
-	if dual_law == "well_walls":
+	if dual_law == "well_walls" or dual_law == "mirror_well":
 		var wc_d := SpatialRules.get_well_center(st)
 		var wr_d := SpatialRules.get_well_radius(st)
 		if wc_d.x > -1000.0:
@@ -1916,7 +1924,7 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 		for w_d in lv.get("walls", []):
 			var wr_r: Rect2 = w_d["rect"]
 			var wt_s: String = str(w_d["wall_type"])
-			var in_w := wr_r.get_center().distance_to(wc_d) <= wr_d
+			var in_w := SpatialRulesReactions.is_point_in_mirror_well(lv, st, wr_r.get_center()) if dual_law == "mirror_well" else (wr_r.get_center().distance_to(wc_d) <= wr_d)
 			var solid_w := (wt_s == "solid") or (wt_s == "terracotta" and not in_w) or (wt_s == "indigo" and in_w)
 			var w_top: Color = Color("#D68F72") if wt_s == "terracotta" else Color("#5F8EA6")
 			var w_front: Color = Color("#A86048") if wt_s == "terracotta" else Color("#3D647A")

@@ -475,9 +475,9 @@ func set_summit_mode(enabled: bool) -> void:
 		clear_banner()
 		snap_hud_now()
 		_lbl_chapter.text = LocKit.tr_text("終章・雲頂藏經閣　《文境・方圓》")
-		_lbl_poem.text = LocKit.tr_text("「五十境俱通，方圓自成。」")
-		_lbl_rule.text = LocKit.tr_text("五十卷散墨重歸雲頂，步入中央登高壇封存全卷。")
-		_lbl_status.text = LocKit.tr_text("五十境俱通，晨曦雲海豁然開朗。")
+		_lbl_poem.text = LocKit.tr_text("「三十境俱通，方圓自成。」")
+		_lbl_rule.text = LocKit.tr_text("三十卷散墨重歸雲頂，步入中央登高壇封存全卷。")
+		_lbl_status.text = LocKit.tr_text("三十境俱通，晨曦雲海豁然開朗。")
 		_lbl_state_badge.text = LocKit.tr_text("雲頂登高台・萬象合璧")
 		_lbl_actions.text = ""
 		UiStyleKit.apply_transparent_keycap_style(_cap_move, false, true)
@@ -781,7 +781,7 @@ func show_epilogue(total_actions: int, master_count: int = 0) -> void:
 	elif GameState.locale == "ja":
 		_epilogue_stats.text = "全%d境踏破　｜　操作 %d 回　｜　隠し残頁 %d／%d" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), sec_cnt, GameState.TOTAL_CHAPTERS]
 	elif GameState.show_par_challenge:
-		_epilogue_stats.text = "五十頁手札已歸雲海之巔　｜　全旅操作 %d 次　｜　妙手 %d／%d 境%s%s" % [maxi(1, total_actions), master_count, GameState.TOTAL_CHAPTERS, sec_suffix, sr_suffix]
+		_epilogue_stats.text = "三十頁手札已歸雲海之巔　｜　全旅操作 %d 次　｜　妙手 %d／%d 境%s%s" % [maxi(1, total_actions), master_count, GameState.TOTAL_CHAPTERS, sec_suffix, sr_suffix]
 	else:
 		_epilogue_stats.text = "風吹散的手札悉數找回・雲海長橋已連成一卷%s%s" % [sec_suffix, sr_suffix]
 	if _epilogue_true_panel != null:
@@ -789,9 +789,9 @@ func show_epilogue(total_actions: int, master_count: int = 0) -> void:
 	if _btn_epilogue_challenge != null:
 		_btn_epilogue_challenge.visible = GameState.show_par_challenge and master_count < GameState.TOTAL_CHAPTERS
 	if _epilogue_title != null:
-		_epilogue_title.text = LocKit.tr_text("五十境俱通・方圓自成")
+		_epilogue_title.text = LocKit.tr_text("三十境俱通・方圓自成")
 	if _epilogue_true_lbl != null:
-		_epilogue_true_lbl.text = LocKit.tr_text("◆ 合卷真結局・師長回信：「風並未吹散手札——是我將五十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」")
+		_epilogue_true_lbl.text = LocKit.tr_text("◆ 合卷真結局・師長回信：「風並未吹散手札——是我將三十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」")
 	if _epilogue_cred != null:
 		_epilogue_cred.text = LocKit.tr_text("《文境・方圓》AXIOM OF FORMS　｜　原創東方幾何空間解謎・感謝一路同行")
 	_apply_input_device_prompts()
@@ -1262,7 +1262,7 @@ func _build_epilogue_overlay() -> void:
 	_epilogue_overlay.add_child(top_band)
 
 	_epilogue_title = Label.new()
-	_epilogue_title.text = LocKit.tr_text("五十境俱通・方圓自成")
+	_epilogue_title.text = LocKit.tr_text("三十境俱通・方圓自成")
 	_epilogue_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_epilogue_title.add_theme_font_override("font", FontKit.kai())
 	_epilogue_title.add_theme_font_size_override("font_size", 34)
@@ -1291,7 +1291,7 @@ func _build_epilogue_overlay() -> void:
 	_epilogue_true_panel.visible = false
 	_epilogue_true_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_epilogue_true_panel.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0.985, 0.960, 0.895, 0.88), UiStyleKit.GOLD, 18, 9, 12))
-	_epilogue_true_lbl = FontKit.make_label(LocKit.tr_text("◆ 合卷真結局・師長回信：「風並未吹散手札——是我將五十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」"), 12, UiStyleKit.INK, true)
+	_epilogue_true_lbl = FontKit.make_label(LocKit.tr_text("◆ 合卷真結局・師長回信：「風並未吹散手札——是我將三十頁留給肯替舊規留白的人。\n此後山雲方圓，便交由你提筆造景。」"), 12, UiStyleKit.INK, true)
 	_epilogue_true_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_epilogue_true_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_epilogue_true_panel.add_child(_epilogue_true_lbl)

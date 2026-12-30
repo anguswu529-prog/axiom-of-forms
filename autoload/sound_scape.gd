@@ -144,9 +144,9 @@ func set_environment_context(in_gameplay: bool, has_water: bool) -> void:
 
 
 func set_realm_mood(chapter_id: int) -> void:
-	if chapter_id >= 49 or chapter_id in [19, 20, 29, 30, 39, 40]:
+	if chapter_id >= 29 or chapter_id in [19, 20]:
 		_mood_key = "celestial"
-	elif chapter_id >= 31:
+	elif chapter_id >= 26:
 		_mood_key = "act4_void"
 	elif chapter_id >= 21:
 		_mood_key = "act3_mist"
