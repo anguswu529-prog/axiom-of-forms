@@ -187,11 +187,22 @@ static func try_push_monolith(level: Dictionary, state: Dictionary) -> Dictionar
 	if best_idx < 0:
 		return {"ok": false, "msg": "請面向稜鏡石碑貼近後再按 Space 推動。"}
 	var mono: Dictionary = arts[best_idx]
-	var target: Vector2 = (mono["pos"] as Vector2) + push_dir * step_dist
-	if not SpatialRules.point_in_any_rect(target, level.get("floors", [])):
+	var old_pos: Vector2 = mono["pos"]
+	var target: Vector2 = old_pos + push_dir * step_dist
+	var mid_p: Vector2 = (old_pos + target) * 0.5
+	var floors_m: Array = level.get("floors", [])
+	# 保留四向 16px 邊距並檢核路徑中點，杜絕推至崖邊死角或穿透薄隙
+	var target_safe := SpatialRules.point_in_any_rect(mid_p, floors_m)
+	if target_safe:
+		for mo in [Vector2.ZERO, Vector2(16.0, 0.0), Vector2(-16.0, 0.0), Vector2(0.0, 16.0), Vector2(0.0, -16.0)]:
+			if not SpatialRules.point_in_any_rect(target + mo, floors_m):
+				target_safe = false
+				break
+	if not target_safe:
 		return {"ok": false, "msg": "前方已無石台可承托石碑。", "blocked_pos": target}
 	for pil in level.get("pillars", []):
-		if (pil as Rect2).grow(12.0).has_point(target):
+		var pil_g: Rect2 = (pil as Rect2).grow(12.0)
+		if pil_g.has_point(target) or pil_g.has_point(mid_p):
 			return {"ok": false, "msg": "前方墨柱阻擋，無法推動石碑。", "blocked_pos": target}
 	for j in range(arts.size()):
 		if j == best_idx:
@@ -201,7 +212,7 @@ static func try_push_monolith(level: Dictionary, state: Dictionary) -> Dictionar
 	mono["pos"] = target
 	state["actions"] = int(state.get("actions", 0)) + 1
 	state["carry_uses"] = int(state.get("carry_uses", 0)) + 1
-	return {"ok": true, "msg": "已推動稜鏡石碑，水中倒影隨之滑移。", "dropped_pos": target}
+	return {"ok": true, "msg": "已推動稜鏡石碑，水中倒影隨之滑移。", "dropped_pos": target, "pushed": true, "pushed_id": str(mono["id"]), "pushed_from": old_pos}
 
 
 ## 檢查所有陣眼是否被實碑或鏡像倒影碑（或真身／分身）完全覆蓋

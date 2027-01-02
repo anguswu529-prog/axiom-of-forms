@@ -265,6 +265,10 @@ static func get_tools_for_mode(mode: String, dual_law: String = "") -> Array[Dic
 
 
 static func get_entity_display_name(cat: String, mode: String, bp: Dictionary, idx: int) -> String:
+	return LocForge.tr_f(_get_entity_display_name_zh(cat, mode, bp, idx))
+
+
+static func _get_entity_display_name_zh(cat: String, mode: String, bp: Dictionary, idx: int) -> String:
 	match cat:
 		"start":
 			return "旅人起點"
@@ -319,6 +323,16 @@ static func get_entity_display_name(cat: String, mode: String, bp: Dictionary, i
 			return "雙鎖紅門"
 		"extra:plates":
 			return "共鳴石台"
+		"extra:sun_bridges":
+			return "日光金橋"
+		"extra:inner_gates":
+			return "雙影內門"
+		"extra:portal_blockers":
+			return "禁躍星屏"
+		"extra:star_switch":
+			return "星樞機關"
+		"extra:star_gate_blocker":
+			return "星閘禁屏"
 	return "物件"
 
 
@@ -977,6 +991,11 @@ static func _build_engine_artifact(atype: String, idx: int, pos: Vector2) -> Dic
 
 ## 統一可玩性前置驗證（供編輯器試玩、自證與外部短碼匯入共用，杜絕出生點卡牆／缺核心器物／起終點重疊）
 static func validate_playable(raw_bp: Dictionary) -> String:
+	var msg := _validate_playable_zh(raw_bp)
+	return "" if msg == "" else LocForge.tr_f(msg)
+
+
+static func _validate_playable_zh(raw_bp: Dictionary) -> String:
 	var bp := sanitize_blueprint(raw_bp)
 	var mode: String = str(bp["mode"])
 	var sp := Vector2(float(bp["start"][0]), float(bp["start"][1]))
@@ -1024,4 +1043,6 @@ static func format_time_ms(ms: int) -> String:
 	var rem := secs - float(mins * 60)
 	if mins > 0:
 		return "%d:%04.1f" % [mins, rem]
+	if LocKit.get_locale() == "en":
+		return "%.1fs" % rem
 	return "%.1f 秒" % rem

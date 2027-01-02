@@ -286,7 +286,8 @@ func is_chapter_cleared(chapter_id: int) -> bool:
 
 
 func get_continue_chapter() -> int:
-	for i in range(1, TOTAL_CHAPTERS + 1):
+	var max_ch := get_playable_max_chapter()
+	for i in range(1, max_ch + 1):
 		if not is_chapter_cleared(i):
 			return i
 	return 1

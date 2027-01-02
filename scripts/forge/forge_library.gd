@@ -44,10 +44,19 @@ static func get_all_entries() -> Array[Dictionary]:
 	return out
 
 
+static func get_official_total_count() -> int:
+	_ensure_loaded()
+	if _builtin_blueprints_cache.is_empty():
+		_builtin_blueprints_cache = _build_builtin_blueprints()
+	return _builtin_blueprints_cache.size()
+
+
 static func get_official_cleared_count() -> int:
 	_ensure_loaded()
+	if _builtin_blueprints_cache.is_empty():
+		_builtin_blueprints_cache = _build_builtin_blueprints()
 	var cnt := 0
-	for b in get_builtin_entries():
+	for b in _builtin_blueprints_cache:
 		var bid := str(b["id"])
 		var rec: Dictionary = _builtin_records.get(bid, {})
 		if int(rec.get("player_best_time_ms", 0)) > 0:
@@ -866,7 +875,7 @@ static func _build_builtin_blueprints() -> Array[Dictionary]:
 		"mode": "grand_synthesis",
 		"title": "太虛合璧",
 		"author": "文境工坊・終極宗師",
-		"quote": "五十境終章，方圓天鏡同歸太虛。",
+		"quote": "三十境終章，方圓天鏡同歸太虛。",
 		"start": [480, 466],
 		"goal": [480, 96],
 		"floors": [
@@ -880,7 +889,7 @@ static func _build_builtin_blueprints() -> Array[Dictionary]:
 		"pillars": [[298, 476, 22, 22], [640, 476, 22, 22]],
 		"lanterns": [[360, 428], [600, 428], [360, 134], [600, 134]],
 		"trees": [[122, 454, "plum"], [832, 454, "pine"]],
-		"secret": [764, 118, "終極《太虛》", "五十關盡破，方圓之道已在掌中。"],
+		"secret": [764, 118, "終極《太虛》", "全境盡破，方圓之道已在掌中。"],
 		"extra": {},
 	}, 10, 22500, true)
 

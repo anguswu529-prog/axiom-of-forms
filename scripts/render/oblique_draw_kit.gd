@@ -5,6 +5,7 @@ extends RefCounted
 static var _unit_circle_18: PackedVector2Array = PackedVector2Array()
 static var _terrace_mesh_cache: Dictionary = {}
 static var _box_mesh_cache: Dictionary = {}
+static var _bridge_mesh_cache: Dictionary = {}
 const MAX_MESH_CACHE := 384
 
 
@@ -142,6 +143,10 @@ static func draw_terrace(
 		_emit_terrace_cliff_mesh(dverts, dcols, rect, side_col, deep_col, mist_col, cliff_h, ink_col)
 		_emit_terrace_top_mesh(dverts, dcols, rect, top_col, ink_col, shade_col)
 		_draw_dynamic_arrays(canvas, dverts, dcols)
+		if rect.size.x >= 44.0 and rect.size.y >= 36.0:
+			var d_stone := SpriteKit.get_tex("tile_courtyard_stone")
+			if d_stone != null:
+				SpriteKit.draw_tiled_rect(canvas, d_stone, rect.grow(-6.0), 208.0, Color(top_col.r, top_col.g, top_col.b, 0.38))
 		return
 	var key := "T|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d|%d|%d" % [
 		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
@@ -159,6 +164,10 @@ static func draw_terrace(
 			_terrace_mesh_cache.clear()
 		_terrace_mesh_cache[key] = mesh
 	canvas.draw_mesh(mesh, null)
+	if rect.size.x >= 44.0 and rect.size.y >= 36.0:
+		var stone_tex := SpriteKit.get_tex("tile_courtyard_stone")
+		if stone_tex != null:
+			SpriteKit.draw_tiled_rect(canvas, stone_tex, rect.grow(-6.0), 208.0, Color(top_col.r, top_col.g, top_col.b, 0.38))
 
 
 static func _emit_terrace_cliff_mesh(
@@ -182,17 +191,17 @@ static func _emit_terrace_cliff_mesh(
 		Vector2(rect.position.x, rect.end.y + cliff_h),
 		side_col, deep_col, mist_fade, mist_fade
 	)
-	var ao_h := minf(7.0, cliff_h * 0.25)
-	_append_rect(verts, cols, Rect2(rect.position.x, rect.end.y, rect.size.x, ao_h), Color(ink_col.r, ink_col.g, ink_col.b, 0.22))
+	var ao_h := minf(11.0, cliff_h * 0.30)
+	_append_rect(verts, cols, Rect2(rect.position.x, rect.end.y, rect.size.x, ao_h), Color(ink_col.r, ink_col.g, ink_col.b, 0.34))
 	if cliff_h >= 24.0:
-		var band_y := rect.end.y + 12.0
-		_append_rect(verts, cols, Rect2(rect.position.x + 2.0, band_y - 0.65, maxf(0.0, rect.size.x - 4.0), 1.3), Color(1.0, 0.99, 0.95, 0.34))
-		_append_rect(verts, cols, Rect2(rect.position.x + 2.0, band_y + 1.5, maxf(0.0, rect.size.x - 4.0), 1.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14))
+		var band_y := rect.end.y + 13.0
+		_append_rect(verts, cols, Rect2(rect.position.x + 2.0, band_y - 0.8, maxf(0.0, rect.size.x - 4.0), 1.8), Color(1.0, 0.99, 0.93, 0.44))
+		_append_rect(verts, cols, Rect2(rect.position.x + 2.0, band_y + 1.6, maxf(0.0, rect.size.x - 4.0), 1.6), Color(ink_col.r, ink_col.g, ink_col.b, 0.22))
 	var div_count := maxi(2, int(rect.size.x / 56.0))
-	var rib_h1 := maxf(0.0, cliff_h * 0.58 - ao_h)
-	var rib_h2 := maxf(0.0, cliff_h * 0.42 - ao_h)
-	var c_rib1 := Color(ink_col.r, ink_col.g, ink_col.b, 0.10)
-	var c_rib2 := Color(1.0, 1.0, 1.0, 0.14)
+	var rib_h1 := maxf(0.0, cliff_h * 0.62 - ao_h)
+	var rib_h2 := maxf(0.0, cliff_h * 0.46 - ao_h)
+	var c_rib1 := Color(ink_col.r, ink_col.g, ink_col.b, 0.16)
+	var c_rib2 := Color(1.0, 1.0, 1.0, 0.20)
 	for i in range(1, div_count):
 		var lx := rect.position.x + rect.size.x * (float(i) / float(div_count))
 		_append_rect(verts, cols, Rect2(lx - 0.55, rect.end.y + ao_h, 1.1, rib_h1), c_rib1)
@@ -207,12 +216,12 @@ static func _emit_terrace_top_mesh(
 	ink_col: Color,
 	shade_col: Color
 ) -> void:
-	var s_col := top_col.darkened(0.055) if shade_col.r < 0.0 else shade_col
-	var mid_col := top_col.lerp(s_col, 0.48)
+	var s_col := top_col.darkened(0.105) if shade_col.r < 0.0 else shade_col
+	var mid_col := top_col.lerp(s_col, 0.46)
 	_append_quad(
 		verts, cols,
 		rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y),
-		top_col.lightened(0.03), mid_col, s_col, mid_col
+		top_col.lightened(0.05), mid_col, s_col, mid_col
 	)
 	if rect.size.x >= 56.0 and rect.size.y >= 46.0:
 		var inner := rect.grow(-8.0)
@@ -220,9 +229,11 @@ static func _emit_terrace_top_mesh(
 		var ch := 38.0
 		var cols_n := int(inner.size.x / cw)
 		var rows_n := int(inner.size.y / ch)
-		var c_dark := Color(ink_col.r, ink_col.g, ink_col.b, 0.022)
-		var c_lite := Color(1.0, 0.99, 0.95, 0.16)
-		var c_row := Color(ink_col.r, ink_col.g, ink_col.b, 0.048)
+		var c_dark := Color(ink_col.r, ink_col.g, ink_col.b, 0.052)
+		var c_lite := Color(1.0, 0.99, 0.94, 0.24)
+		var c_row := Color(ink_col.r, ink_col.g, ink_col.b, 0.095)
+		var c_vseam := Color(ink_col.r, ink_col.g, ink_col.b, 0.070)
+		var c_bevel := Color(1.0, 0.99, 0.95, 0.22)
 		for r_idx in range(rows_n):
 			var sy := inner.position.y + float(r_idx) * ch
 			var sh := minf(ch, inner.end.y - sy)
@@ -234,15 +245,19 @@ static func _emit_terrace_top_mesh(
 				if x1 - x0 < 6.0:
 					continue
 				var hash_v := fmod(sin(float(c_idx * 17 + r_idx * 31)) * 43758.5, 1.0)
-				if hash_v > 0.56:
+				if hash_v > 0.54:
 					_append_rect(verts, cols, Rect2(x0 + 1.0, sy + 1.0, x1 - x0 - 2.0, sh - 2.0), c_dark)
-				elif hash_v < 0.22:
+				elif hash_v < 0.24:
 					_append_rect(verts, cols, Rect2(x0 + 1.0, sy + 1.0, x1 - x0 - 2.0, sh - 2.0), c_lite)
+				if x0 > inner.position.x + 1.0:
+					_append_rect(verts, cols, Rect2(x0 - 0.5, sy, 1.0, sh), c_vseam)
 			if r_idx > 0:
 				_append_rect(verts, cols, Rect2(inner.position.x, sy - 0.5, inner.size.x, 1.0), c_row)
-	_append_rect(verts, cols, Rect2(rect.position.x, rect.position.y - 0.9, rect.size.x, 1.8), Color(1.0, 0.99, 0.96, 0.84))
-	_append_rect(verts, cols, Rect2(rect.position.x - 0.65, rect.position.y, 1.3, rect.size.y), Color(1.0, 0.99, 0.96, 0.52))
-	_append_rect(verts, cols, Rect2(rect.position.x, rect.end.y - 0.7, rect.size.x, 1.4), Color(ink_col.r, ink_col.g, ink_col.b, 0.28))
+				_append_rect(verts, cols, Rect2(inner.position.x, sy + 0.6, inner.size.x, 1.0), c_bevel)
+	_append_rect(verts, cols, Rect2(rect.position.x, rect.position.y - 1.0, rect.size.x, 2.2), Color(1.0, 0.99, 0.94, 0.90))
+	_append_rect(verts, cols, Rect2(rect.position.x - 0.8, rect.position.y, 1.8, rect.size.y), Color(1.0, 0.99, 0.94, 0.60))
+	_append_rect(verts, cols, Rect2(rect.position.x, rect.end.y - 1.4, rect.size.x, 2.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.36))
+	_append_rect(verts, cols, Rect2(rect.end.x - 1.6, rect.position.y, 1.6, rect.size.y), Color(ink_col.r, ink_col.g, ink_col.b, 0.24))
 	if rect.size.x >= 52.0 and rect.size.y >= 46.0:
 		var inset := rect.grow(-7.0)
 		_append_rect_outline(verts, cols, inset, Color(ink_col.r, ink_col.g, ink_col.b, 0.12), 1.0)
@@ -277,9 +292,10 @@ static func draw_terrace_cliff(
 	cliff_h: float = 64.0,
 	ink_col: Color = Color("#20323A")
 ) -> void:
+	var mist_q: int = mist_col.to_rgba32() & 0xF8F8F8FF
 	var key := "C|%.1f,%.1f,%.1f,%.1f|%.1f|%d|%d|%d|%d" % [
 		rect.position.x, rect.position.y, rect.size.x, rect.size.y, cliff_h,
-		side_col.to_rgba32(), deep_col.to_rgba32(), mist_col.to_rgba32(), ink_col.to_rgba32()
+		side_col.to_rgba32(), deep_col.to_rgba32(), mist_q, ink_col.to_rgba32()
 	]
 	var mesh: ArrayMesh = _terrace_mesh_cache.get(key, null)
 	if mesh == null:
@@ -314,6 +330,10 @@ static func draw_terrace_top(
 			_terrace_mesh_cache.clear()
 		_terrace_mesh_cache[key] = mesh
 	canvas.draw_mesh(mesh, null)
+	if rect.size.x >= 44.0 and rect.size.y >= 36.0:
+		var stone_tex_top := SpriteKit.get_tex("tile_courtyard_stone")
+		if stone_tex_top != null:
+			SpriteKit.draw_tiled_rect(canvas, stone_tex_top, rect.grow(-6.0), 208.0, Color(top_col.r, top_col.g, top_col.b, 0.38))
 
 
 ## 精雕 2.5D 立體牆體與高柱（單一 ArrayMesh 保留式快取；半透明或動態高度轉場時自動走零批次中斷路徑）
@@ -350,12 +370,28 @@ static func draw_extruded_box(
 				_box_mesh_cache.clear()
 			_box_mesh_cache[key] = mesh
 		canvas.draw_mesh(mesh, null)
+		if footprint.size.x >= 20.0 and footprint.size.y >= 14.0:
+			var w_stone := SpriteKit.get_tex("tile_courtyard_stone")
+			if w_stone != null:
+				var top_r_w := Rect2(footprint.position + Vector2(0.0, -height_px), footprint.size)
+				SpriteKit.draw_tiled_rect(canvas, w_stone, top_r_w, 160.0, Color(top_col.r, top_col.g, top_col.b, 0.22))
+				if height_px >= 12.0:
+					var front_r_w := Rect2(footprint.position.x, footprint.end.y - height_px, footprint.size.x, height_px)
+					SpriteKit.draw_tiled_rect(canvas, w_stone, front_r_w, 160.0, Color(front_col.r, front_col.g, front_col.b, 0.15))
 		return
 
 	var dverts := PackedVector2Array()
 	var dcols := PackedColorArray()
 	_emit_extruded_box_mesh(dverts, dcols, footprint, height_px, top_col, front_col, ink_col, with_window, alpha, with_tiles)
 	_draw_dynamic_arrays(canvas, dverts, dcols)
+	if alpha > 0.25 and footprint.size.x >= 20.0 and footprint.size.y >= 14.0:
+		var dw_stone := SpriteKit.get_tex("tile_courtyard_stone")
+		if dw_stone != null:
+			var top_r_dw := Rect2(footprint.position + Vector2(0.0, -height_px), footprint.size)
+			SpriteKit.draw_tiled_rect(canvas, dw_stone, top_r_dw, 160.0, Color(top_col.r, top_col.g, top_col.b, 0.22 * alpha))
+			if height_px >= 12.0:
+				var front_r_dw := Rect2(footprint.position.x, footprint.end.y - height_px, footprint.size.x, height_px)
+				SpriteKit.draw_tiled_rect(canvas, dw_stone, front_r_dw, 160.0, Color(front_col.r, front_col.g, front_col.b, 0.15 * alpha))
 
 
 static func _emit_extruded_box_mesh(
@@ -478,8 +514,96 @@ static func draw_seamless_bridge_chain(
 
 	var cliff_h := 44.0
 	var mist_fade := Color(mist_col.r, mist_col.g, mist_col.b, 0.0)
+	var s_col := top_col.darkened(0.05)
+	var mid_col := top_col.lerp(s_col, 0.48)
+	var north_cut := (north_lip_y + 4.0) if north_lip_y > -900000.0 else (min_y + 18.0)
+	var south_cut := max_y - 16.0
+	var rail_top := top_col.lightened(0.05)
 
-	# Pass 1：僅於「外側未與他段重疊」的南側邊緣繪製融霧石崖立面（杜絕折角橋段石崖壓蓋橫向橋面！）
+	# 靜態已開通雲橋快取路徑：單次 ArrayMesh 繪製全橋石崖＋橋面＋玉帶＋台階，零每幀 16px 切片與 6px 欄杆步進！
+	if not revealing:
+		var mist_q: int = mist_col.to_rgba32() & 0xF8F8F8FF
+		var bkey := "BR|%d|%.1f,%.1f|%.1f|%d|%d|%d|%d|%d|%d" % [
+			typed_rects.size(), min_y, max_y, north_lip_y,
+			top_col.to_rgba32(), side_col.to_rgba32(), deep_col.to_rgba32(),
+			mist_q, gold_col.to_rgba32(), ink_col.to_rgba32()
+		]
+		var cached: Dictionary = _bridge_mesh_cache.get(bkey, {})
+		if cached.is_empty():
+			var bverts := PackedVector2Array()
+			var bcols := PackedColorArray()
+			for r in typed_rects:
+				var segs_c := maxi(1, ceili(r.size.x / 16.0))
+				for i in range(segs_c):
+					var sx := r.position.x + r.size.x * (float(i) / float(segs_c))
+					var ex := r.position.x + r.size.x * (float(i + 1) / float(segs_c))
+					if _pt_in_rects(Vector2((sx + ex) * 0.5, r.end.y + 4.0), typed_rects):
+						continue
+					_append_quad(bverts, bcols,
+						Vector2(sx, r.end.y), Vector2(ex + 0.5, r.end.y),
+						Vector2(ex + 0.5, r.end.y + cliff_h), Vector2(sx, r.end.y + cliff_h),
+						side_col, deep_col, mist_fade, mist_fade)
+					_append_rect(bverts, bcols, Rect2(sx, r.end.y, ex - sx + 0.5, 6.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.20))
+			for r in typed_rects:
+				_append_quad(bverts, bcols,
+					r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y),
+					top_col.lightened(0.02), mid_col, s_col, mid_col)
+			for r in typed_rects:
+				var vertical := r.size.y >= r.size.x
+				if vertical:
+					var mid_x := r.get_center().x
+					_append_rect(bverts, bcols, Rect2(mid_x - 12.0, r.position.y + 4.0, 24.0, r.size.y - 8.0), Color(gold_col.r, gold_col.g, gold_col.b, 0.09))
+					var sy := r.position.y + 18.0
+					var step_col := Color(ink_col.r, ink_col.g, ink_col.b, 0.075)
+					while sy < r.end.y - 12.0:
+						_append_rect(bverts, bcols, Rect2(r.position.x + 12.0, sy - 0.5, r.size.x - 24.0, 1.0), step_col)
+						sy += 24.0
+				else:
+					var mid_y := r.get_center().y
+					_append_rect(bverts, bcols, Rect2(r.position.x + 36.0, mid_y - 12.0, r.size.x - 72.0, 24.0), Color(gold_col.r, gold_col.g, gold_col.b, 0.09))
+					var sx := r.position.x + 24.0
+					var step_col_h := Color(ink_col.r, ink_col.g, ink_col.b, 0.075)
+					while sx < r.end.x - 20.0:
+						if not _pt_in_rects(Vector2(sx, r.position.y - 6.0), typed_rects) and not _pt_in_rects(Vector2(sx, r.end.y + 6.0), typed_rects):
+							_append_rect(bverts, bcols, Rect2(sx - 0.5, r.position.y + 12.0, 1.0, r.size.y - 24.0), step_col_h)
+						sx += 24.0
+			if north_lip_y > -900000.0:
+				for r in typed_rects:
+					if absf(r.position.y - clip_top_y) < 4.0:
+						_append_rect(bverts, bcols, Rect2(r.position.x + 2.0, north_lip_y - 2.0, r.size.x - 4.0, 4.0), Color(gold_col.r, gold_col.g, gold_col.b, 0.22))
+						_append_rect(bverts, bcols, Rect2(r.position.x + 2.0, north_lip_y + 1.5, r.size.x - 4.0, 1.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.14))
+			var static_y_rails: Array[Dictionary] = []
+			var static_draw_rails: Array[Rect2] = []
+			for r in typed_rects:
+				var vertical := r.size.y >= r.size.x
+				if vertical:
+					var y0 := maxf(r.position.y + 2.0, north_cut)
+					var y1 := minf(r.end.y - 2.0, south_cut)
+					if y1 > y0 + 4.0:
+						_collect_vertical_rail_runs(typed_rects, r.position.x + 2.0, r.position.x - 6.0, y0, y1, static_draw_rails)
+						_collect_vertical_rail_runs(typed_rects, r.end.x - 8.0, r.end.x + 6.0, y0, y1, static_draw_rails)
+				else:
+					_collect_horizontal_rail_runs(typed_rects, r.position.y + 2.0, r.position.y - 6.0, r.position.x + 2.0, r.end.x - 2.0, rail_top, side_col, ink_col, static_draw_rails, static_y_rails, false)
+					_collect_horizontal_rail_runs(typed_rects, r.end.y - 8.0, r.end.y + 6.0, r.position.x + 2.0, r.end.x - 2.0, rail_top, side_col, ink_col, static_draw_rails, static_y_rails, true)
+					_collect_vertical_rail_runs(typed_rects, r.position.x + 2.0, r.position.x - 6.0, r.position.y + 2.0, r.end.y - 2.0, static_draw_rails)
+					_collect_vertical_rail_runs(typed_rects, r.end.x - 8.0, r.end.x + 6.0, r.position.y + 2.0, r.end.y - 2.0, static_draw_rails)
+			for rr_b in static_draw_rails:
+				_emit_extruded_box_mesh(bverts, bcols, rr_b, 10.0, rail_top, side_col, ink_col, false, 1.0, false)
+			var bmesh := _build_mesh_from_arrays(bverts, bcols)
+			if _bridge_mesh_cache.size() >= 64:
+				_bridge_mesh_cache.clear()
+			cached = {"mesh": bmesh, "y_rails": static_y_rails}
+			_bridge_mesh_cache[bkey] = cached
+		canvas.draw_mesh(cached["mesh"] as ArrayMesh, null)
+		var br_stone_c := SpriteKit.get_tex("tile_courtyard_stone")
+		if br_stone_c != null:
+			for r in typed_rects:
+				SpriteKit.draw_tiled_rect(canvas, br_stone_c, r, 180.0, Color(top_col.r, top_col.g, top_col.b, 0.30))
+		for yr in cached["y_rails"]:
+			y_items.append(yr)
+		return
+
+	# Pass 1：開橋動畫中（revealing == true）即時動態繪製
 	for r in typed_rects:
 		var segs := maxi(1, ceili(r.size.x / 16.0))
 		for i in range(segs):
@@ -498,13 +622,14 @@ static func draw_seamless_bridge_chain(
 			canvas.draw_rect(Rect2(sx, r.end.y, ex - sx + 0.5, 6.0), Color(ink_col.r, ink_col.g, ink_col.b, 0.20), true)
 
 	# Pass 2：統一平坦青石橋面（全段齊平無內縫、中央淡金玉帶與橫／縱青石板台階）
-	var s_col := top_col.darkened(0.05)
-	var mid_col := top_col.lerp(s_col, 0.48)
 	for r in typed_rects:
 		var top_pts := PackedVector2Array([
 			r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y),
 		])
 		canvas.draw_polygon(top_pts, PackedColorArray([top_col.lightened(0.02), mid_col, s_col, mid_col]))
+		var br_stone := SpriteKit.get_tex("tile_courtyard_stone")
+		if br_stone != null:
+			SpriteKit.draw_tiled_rect(canvas, br_stone, r, 180.0, Color(top_col.r, top_col.g, top_col.b, 0.30))
 
 	# 橋面台階細紋與淡金中軸玉帶
 	for r in typed_rects:
@@ -528,11 +653,6 @@ static func draw_seamless_bridge_chain(
 				sx += 24.0
 
 	# Pass 3：僅沿真實暴露於外部之橋緣繪製 3D 石欄干與望柱（北端齊平止於北境南門唇緣外側 4px，徹底根絕橋欄刺入北庭院地面！）
-	var north_cut := (north_lip_y + 4.0) if north_lip_y > -900000.0 else (min_y + 18.0)
-	var south_cut := max_y - 16.0
-	var rail_top := top_col.lightened(0.05)
-
-	# 若北端已接齊北境南門唇緣，鋪設極細齊平石檻過渡線，令雲橋與北境庭院如一體石階
 	if north_lip_y > -900000.0 and not revealing:
 		for r in typed_rects:
 			if absf(r.position.y - clip_top_y) < 4.0:
@@ -575,6 +695,61 @@ static func _pt_in_rects(p: Vector2, rects: Array[Rect2]) -> bool:
 		if r.has_point(p):
 			return true
 	return false
+
+
+static func _collect_vertical_rail_runs(
+	all_rects: Array[Rect2], rail_x: float, probe_x: float, y0: float, y1: float,
+	out_rects: Array[Rect2]
+) -> void:
+	var step := 6.0
+	var count := maxi(1, ceili((y1 - y0) / step))
+	var in_run := false
+	var run_start := y0
+	for i in range(count):
+		var seg_y0 := y0 + float(i) * step
+		var seg_y1 := minf(y1, seg_y0 + step)
+		var exposed := not _pt_in_rects(Vector2(probe_x, (seg_y0 + seg_y1) * 0.5), all_rects)
+		if exposed and not in_run:
+			in_run = true
+			run_start = seg_y0
+		elif not exposed and in_run:
+			if seg_y0 - run_start >= 6.0:
+				out_rects.append(Rect2(rail_x, run_start, 6.0, seg_y0 - run_start))
+			in_run = false
+	if in_run and y1 - run_start >= 6.0:
+		out_rects.append(Rect2(rail_x, run_start, 6.0, y1 - run_start))
+
+
+static func _collect_horizontal_rail_runs(
+	all_rects: Array[Rect2], rail_y: float, probe_y: float, x0: float, x1: float,
+	rail_top: Color, side_col: Color, ink_col: Color,
+	out_rects: Array[Rect2], out_y_items: Array[Dictionary], push_to_y: bool
+) -> void:
+	var step := 6.0
+	var count := maxi(1, ceili((x1 - x0) / step))
+	var in_run := false
+	var run_start := x0
+	for i in range(count):
+		var seg_x0 := x0 + float(i) * step
+		var seg_x1 := minf(x1, seg_x0 + step)
+		var exposed := not _pt_in_rects(Vector2((seg_x0 + seg_x1) * 0.5, probe_y), all_rects)
+		if exposed and not in_run:
+			in_run = true
+			run_start = seg_x0
+		elif not exposed and in_run:
+			if seg_x0 - run_start >= 6.0:
+				var r_run := Rect2(run_start, rail_y, seg_x0 - run_start, 6.0)
+				if push_to_y:
+					out_y_items.append({"y": r_run.end.y, "kind": "box", "rect": r_run, "h": 10.0, "top": rail_top, "front": side_col, "ink": ink_col, "win": false, "tiles": false})
+				else:
+					out_rects.append(r_run)
+			in_run = false
+	if in_run and x1 - run_start >= 6.0:
+		var r_end := Rect2(run_start, rail_y, x1 - run_start, 6.0)
+		if push_to_y:
+			out_y_items.append({"y": r_end.end.y, "kind": "box", "rect": r_end, "h": 10.0, "top": rail_top, "front": side_col, "ink": ink_col, "win": false, "tiles": false})
+		else:
+			out_rects.append(r_end)
 
 
 static func _emit_vertical_rail_runs(
@@ -657,6 +832,16 @@ static func draw_archway_pillars(
 
 	var lx := pos.x - 56.0
 	var rx := pos.x + 42.0
+	var pil_tex := SpriteKit.get_tex("env_arch_pillars")
+	if pil_tex != null:
+		draw_ellipse(canvas, Vector2(pos.x - 46.0, pos.y + 8.0), 16.0, 6.5, Color(ink.r, ink.g, ink.b, 0.16))
+		draw_ellipse(canvas, Vector2(pos.x + 46.0, pos.y + 8.0), 16.0, 6.5, Color(ink.r, ink.g, ink.b, 0.16))
+		SpriteKit.draw_sprite_quad(canvas, pil_tex, pos + Vector2(0.0, -40.0), Vector2(156.0, 108.0), 0.0, false, Color.WHITE)
+		if not unlocked:
+			var pulse_s := 0.22 + 0.12 * sin(time_sec * 2.4)
+			canvas.draw_rect(Rect2(lx + 14.0, pos.y - 44.0, rx - lx - 14.0, 44.0), Color(gold.r, gold.g, gold.b, pulse_s), true)
+			draw_dashed_line(canvas, Vector2(lx + 14.0, pos.y - 20.0), Vector2(rx, pos.y - 20.0), Color(gold.r, gold.g, gold.b, 0.72), 1.6, 6.0)
+		return
 	draw_ellipse(canvas, Vector2(lx + 9.0, pos.y + 8.0), 14.0, 6.5, Color(ink.r, ink.g, ink.b, 0.13))
 	draw_ellipse(canvas, Vector2(rx + 9.0, pos.y + 8.0), 14.0, 6.5, Color(ink.r, ink.g, ink.b, 0.13))
 	for px_c in [lx, rx]:
@@ -689,6 +874,22 @@ static func draw_archway_roof(
 	var pillar_front: Color = pal.get("floor_side", pal.get("you_front", Color("#A8BCBF")))
 	var lx := pos.x - 56.0
 	var rx := pos.x + 42.0
+	var roof_tex := SpriteKit.get_tex("env_arch_roof")
+	if roof_tex != null:
+		SpriteKit.draw_sprite_quad(canvas, roof_tex, pos + Vector2(0.0, -40.0), Vector2(156.0, 108.0), 0.0, false, Color.WHITE)
+		var emblem_c := pos + Vector2(0.0, -61.5)
+		ArtifactDrawKit.draw_chapter_emblem(canvas, emblem_c, mode, 7.6, pal, unlocked, time_sec, {"gui_ok": unlocked, "ju_ok": unlocked})
+		var sway_r := sin(time_sec * 1.9) * 2.2
+		for side_xr in [pos.x - 64.0, pos.x + 64.0]:
+			var anchor_r := Vector2(side_xr, pos.y - 68.0)
+			var lpos_r := anchor_r + Vector2(sway_r, 15.0)
+			canvas.draw_line(anchor_r, lpos_r - Vector2(0.0, 5.0), Color(ink.r, ink.g, ink.b, 0.45), 1.0, true)
+			if unlocked:
+				canvas.draw_circle(lpos_r, 22.0, Color(1.0, 0.86, 0.56, 0.16))
+				canvas.draw_circle(lpos_r, 11.0, Color(1.0, 0.88, 0.62, 0.30))
+			canvas.draw_circle(lpos_r, 4.6, Color("#F6C973") if unlocked else Color(accent.r, accent.g, accent.b, 0.68))
+			canvas.draw_arc(lpos_r, 4.6, 0.0, TAU, 16, accent, 1.2, true)
+		return
 
 	var lintel_y := pos.y - 54.0
 	canvas.draw_rect(Rect2(lx - 4.0, lintel_y, rx - lx + 22.0, 10.0), Color(accent.r, accent.g, accent.b, 0.90), true)
@@ -740,8 +941,15 @@ static func draw_stone_lantern(canvas: CanvasItem, pos: Vector2, ink_col: Color,
 		canvas.draw_circle(pos, 30.0 * flicker, Color(1.0, 0.88, 0.62, 0.115))
 		canvas.draw_circle(pos, 14.0 * flicker, Color(1.0, 0.93, 0.74, 0.18))
 
-	# 地面柔影與石墩
-	canvas.draw_circle(pos + Vector2(3.0, 4.0), 7.5, Color(ink_col.r, ink_col.g, ink_col.b, 0.18))
+	# 地面柔影與精繪石燈籠（縮為裝飾小比例並疊加暖金燈暈，與曲徑玉柱清晰區隔）
+	canvas.draw_circle(pos + Vector2(3.0, 4.0), 8.5, Color(ink_col.r, ink_col.g, ink_col.b, 0.22))
+	var lan_tex := SpriteKit.get_tex("env_lantern")
+	if lan_tex != null:
+		var l_mod := Color.WHITE if lit else Color(0.76, 0.80, 0.84, 1.0)
+		SpriteKit.draw_sprite_quad(canvas, lan_tex, pos + Vector2(0.0, -15.0), Vector2(23.0, 38.0), 0.0, false, l_mod)
+		if lit:
+			canvas.draw_circle(pos + Vector2(0.0, -18.0), 7.5 * flicker, Color(1.0, 0.90, 0.58, 0.30))
+		return
 	canvas.draw_rect(Rect2(pos.x - 5.5, pos.y - 4.0, 11.0, 8.0), Color("#CFC9BE"), true)
 	canvas.draw_rect(Rect2(pos.x - 3.0, pos.y - 16.0, 6.0, 13.0), Color("#DCD6CB"), true)
 	# 發光火袋
@@ -759,14 +967,32 @@ static func draw_stone_lantern(canvas: CanvasItem, pos: Vector2, ink_col: Color,
 	canvas.draw_circle(Vector2(pos.x, pos.y - 32.0), 2.0, gold_col)
 
 
-## 宋畫級畫意東方植栽（P0-4 徹底重繪：太湖石蒼松、折枝疏密紅梅、多段弧垂柔葉垂柳——根絕水母貼紙感）
-static func draw_botanical(canvas: CanvasItem, pos: Vector2, kind: String, scale_f: float, pal: Dictionary, time_sec: float) -> void:
+## 宋畫級畫意東方植栽（支援石台接地影與浮空微型石嶼托底，杜絕樹木憑空浮於雲海）
+static func draw_botanical(canvas: CanvasItem, pos: Vector2, kind: String, scale_f: float, pal: Dictionary, time_sec: float, on_ground: bool = true) -> void:
 	var ink: Color = pal["ink"]
 	var sway := sin(time_sec * 1.25 + pos.x * 0.02 + pos.y * 0.01) * 2.8 * scale_f
 
-	# 雙層柔和地面樹影
-	draw_ellipse(canvas, pos + Vector2(10.0 * scale_f, 7.0 * scale_f), 24.0 * scale_f, 10.0 * scale_f, Color(ink.r, ink.g, ink.b, 0.08))
-	draw_ellipse(canvas, pos + Vector2(6.0 * scale_f, 5.0 * scale_f), 15.0 * scale_f, 6.8 * scale_f, Color(ink.r, ink.g, ink.b, 0.11))
+	if on_ground:
+		# 雙層柔和地面樹影
+		draw_ellipse(canvas, pos + Vector2(10.0 * scale_f, 7.0 * scale_f), 26.0 * scale_f, 10.5 * scale_f, Color(ink.r, ink.g, ink.b, 0.10))
+		draw_ellipse(canvas, pos + Vector2(6.0 * scale_f, 5.0 * scale_f), 16.0 * scale_f, 7.0 * scale_f, Color(ink.r, ink.g, ink.b, 0.13))
+	else:
+		# 浮空樹改配微型雲崖石嶼托底，取代虛空落地影
+		var f_top: Color = pal.get("floor_top", Color("#F0ECE2"))
+		var f_side: Color = pal.get("floor_side", Color("#8FA4AA"))
+		draw_ellipse(canvas, pos + Vector2(0.0, 12.0 * scale_f), 28.0 * scale_f, 10.0 * scale_f, Color(f_side.r, f_side.g, f_side.b, 0.24))
+		draw_ellipse(canvas, pos + Vector2(0.0, 6.0 * scale_f), 22.0 * scale_f, 8.5 * scale_f, f_side.darkened(0.06))
+		draw_ellipse(canvas, pos + Vector2(0.0, 2.5 * scale_f), 21.0 * scale_f, 7.5 * scale_f, f_top)
+		draw_ellipse(canvas, pos + Vector2(2.0 * scale_f, 3.0 * scale_f), 12.0 * scale_f, 4.5 * scale_f, Color(ink.r, ink.g, ink.b, 0.14))
+
+	var tree_key := "env_pine" if kind == "pine" else ("env_plum" if kind == "plum" else "env_willow")
+	var tree_tex := SpriteKit.get_tex(tree_key)
+	if tree_tex != null:
+		var tw := 88.0 * scale_f
+		var th := 84.0 * scale_f
+		var wind_tilt := sin(time_sec * 1.25 + pos.x * 0.02 + pos.y * 0.01) * 0.028
+		SpriteKit.draw_sprite_quad(canvas, tree_tex, pos + Vector2(0.0, -th * 0.44), Vector2(tw, th), wind_tilt, false, Color.WHITE)
+		return
 
 	if kind == "pine":
 		# 樹根點綴一塊冷灰太湖石

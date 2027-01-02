@@ -33,7 +33,7 @@ static func is_point_in_leaf_shadow(state: Dictionary, p: Vector2, ignore_id: St
 	var cid: String = str(state.get("carrying_id", ""))
 	for a in state.get("artifacts", []):
 		var aid: String = str(a["id"])
-		if aid == cid or aid == ignore_id:
+		if aid == cid or aid == ignore_id or aid.begins_with("taiji"):
 			continue
 		var lp: Vector2 = a["pos"]
 		var v_l := lp - sun
@@ -332,11 +332,11 @@ static func is_point_walkable_ext(level: Dictionary, state: Dictionary, p: Vecto
 			return SpatialRules.point_in_any_rect(p, level.get("high_tide_rafts", []))
 
 		"split_unite":
-			if not _is_split_single_point_free(level, state, p):
+			if not _is_split_single_point_free(level, state, p, false):
 				return false
 			if bool(state.get("split_active", false)):
 				var ep := compute_echo_pos(p)
-				if not _is_split_single_point_free(level, state, ep):
+				if not _is_split_single_point_free(level, state, ep, true):
 					return false
 			return true
 
@@ -409,10 +409,14 @@ static func is_inner_gate_open(level: Dictionary, state: Dictionary, gate: Dicti
 	return false
 
 
-static func _is_split_single_point_free(level: Dictionary, state: Dictionary, p: Vector2) -> bool:
+static func _is_split_single_point_free(level: Dictionary, state: Dictionary, p: Vector2, is_echo: bool = false) -> bool:
 	if not (level["bounds"] as Rect2).has_point(p):
 		return false
-	if not SpatialRules.point_in_any_rect(p, level.get("floors", [])):
+	var rx_s: String = str(level.get("reaction", ""))
+	if rx_s == "echo_yin_yang" or rx_s == "echo_anti_tide":
+		if not SpatialRulesReactions.is_echo_reaction_walkable(level, state, p, is_echo):
+			return false
+	elif not SpatialRules.point_in_any_rect(p, level.get("floors", [])):
 		return false
 	for pil in level.get("pillars", []):
 		if (pil as Rect2).has_point(p):
@@ -462,6 +466,10 @@ static func is_split_body_valid_fast(level: Dictionary, state: Dictionary, pos: 
 				if (dw as Rect2).has_point(pt): return false
 			for pil in pillars:
 				if (pil as Rect2).has_point(pt): return false
+			for tr in trees:
+				if pt.distance_to(tr["pos"] as Vector2) <= 7.0: return false
+			for ci_r in closed_inner:
+				if ci_r.has_point(pt): return false
 		else:
 			if not _is_split_point_free_precomp(pt, bounds, floors, pillars, trees, dividers, closed_inner, gate_open, gate_r):
 				return false
@@ -476,6 +484,10 @@ static func is_split_body_valid_fast(level: Dictionary, state: Dictionary, pos: 
 					if (dw as Rect2).has_point(ep): return false
 				for pil in pillars:
 					if (pil as Rect2).has_point(ep): return false
+				for tr in trees:
+					if ep.distance_to(tr["pos"] as Vector2) <= 7.0: return false
+				for ci_r in closed_inner:
+					if ci_r.has_point(ep): return false
 			else:
 				if not _is_split_point_free_precomp(ep, bounds, floors, pillars, trees, dividers, closed_inner, gate_open, gate_r):
 					return false

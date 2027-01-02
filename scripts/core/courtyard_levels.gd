@@ -371,7 +371,7 @@ static func _build_ch2() -> Dictionary:
 		"trees": [
 			{"pos": Vector2(174, 258), "kind": "plum", "scale": 0.90},
 			{"pos": Vector2(792, 372), "kind": "pine", "scale": 0.84},
-			{"pos": Vector2(326, 468), "kind": "willow", "scale": 0.84},
+			{"pos": Vector2(296, 488), "kind": "willow", "scale": 0.72},
 			{"pos": Vector2(634, 468), "kind": "willow", "scale": 0.84},
 		],
 		"walls": [

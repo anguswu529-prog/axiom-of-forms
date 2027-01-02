@@ -705,7 +705,7 @@ func cycle_selected_property(delta: int = 1) -> Dictionary:
 			zrs[idx][2] = nr
 			invalidate_verification()
 			return {"ok": true, "msg": "已調整太湖奇岩半徑為 %dpx。" % nr}
-	return {"ok": false, "msg": "此物件無額外可切換屬性。"}
+	return {"ok": false, "msg": LocForge.tr_f("此物件無額外可切換屬性。")}
 
 
 func get_selected_property_label() -> String:
@@ -713,11 +713,11 @@ func get_selected_property_label() -> String:
 		return ""
 	var cat := str(sel["cat"])
 	if cat == "walls":
-		return "切換牆色 (T)"
+		return LocForge.tr_f("切換牆色 (T)")
 	if cat == "trees":
-		return "更換樹種 (T)"
+		return LocForge.tr_f("更換樹種 (T)")
 	if cat == "extra:zen_rocks":
-		return "岩徑調整 (±)"
+		return LocForge.tr_f("岩徑調整 (±)")
 	return ""
 
 

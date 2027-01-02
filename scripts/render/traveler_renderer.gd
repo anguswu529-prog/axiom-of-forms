@@ -15,7 +15,8 @@ static func draw_traveler(
 	ink_col: Color,
 	time_sec: float,
 	is_reflection: bool = false,
-	is_echo: bool = false
+	is_echo: bool = false,
+	cast_pulse: float = 0.0
 ) -> void:
 	var alpha := 0.88 if is_echo else (0.46 if is_reflection else 1.0)
 	var f := facing.normalized() if facing.length_squared() > 0.01 else Vector2(0.0, 1.0)
@@ -50,26 +51,49 @@ static func draw_traveler(
 			var tr_c := Color(0.94, 0.72, 0.34, a) if is_echo else Color(0.32, 0.48, 0.56, a)
 			canvas.draw_line(p0, p1, tr_c, w, true)
 
-	# 3. 高對比主角色票：真身「深墨靛藍披風＋素白內衫＋長曳硃砂飄帶」；第捌章分影「流光暖琥珀金袍」
+	# 3. 優先以精繪三視圖精靈渲染行者（支援四向鏡射、步行微傾彈性呼吸、分身鎏金光暈與水鏡倒影），缺檔時自動回退程式剪影
 	var carry_lean := 1.8 if is_carrying else 0.0
 	var body_c := pos + Vector2(0.0, -12.4 - bob + breath * 0.45 + carry_lean)
-	var robe_hi := Color(0.99, 0.90, 0.62, alpha) if is_echo else Color(0.24, 0.35, 0.44, alpha)
-	var robe_mid := Color(0.90, 0.72, 0.38, alpha) if is_echo else Color(0.16, 0.24, 0.33, alpha)
-	var robe_lo := Color(0.76, 0.54, 0.24, alpha) if is_echo else Color(0.11, 0.17, 0.24, alpha)
-	var inner_col := Color(1.0, 0.96, 0.85, alpha) if is_echo else Color(0.95, 0.92, 0.85, alpha)
-	var sash_col := Color(0.92, 0.35, 0.24, 0.98 * alpha) if not is_echo else Color(accent_col.r, accent_col.g, accent_col.b, 0.96 * alpha)
-	var skin_col := Color(0.985, 0.940, 0.880, alpha)
-	var hair_col := Color(0.10, 0.12, 0.16, 0.98 * alpha)
-	var outline_c := Color(0.08, 0.11, 0.15, 0.62 * alpha if is_echo else 0.72 * alpha)
-	var gold_a := Color(gold_col.r, gold_col.g, gold_col.b, 0.94 * alpha)
+	var sprite_key := "traveler_back" if view_mode == "back" else ("traveler_front" if view_mode == "front" else "traveler_side")
+	var tr_tex := SpriteKit.get_tex(sprite_key)
+	if tr_tex != null:
+		# 精繪 PNG 尺寸 256x256（頭頂 y=12, 腳底 y=244），拉升至 68px 清晰呈現髮簪、切面與紅腰帶細節
+		var base_sz := 68.0
+		var walk_squash := absf(sin(walk_phase * 5.2))
+		var cast_lift := sin(clampf(cast_pulse, 0.0, 1.0) * PI)
+		var sx := base_sz * (1.0 - walk_squash * 0.045 + breath * 0.012 - cast_lift * 0.06)
+		var sy := base_sz * (1.0 + walk_squash * 0.055 - breath * 0.012 + cast_lift * 0.08)
+		var tilt := step_sway * 0.055 if view_mode != "side" else (step_sway * 0.045 * dir_x)
+		# traveler_side.png 原始面向左側（-X），故面向右側（dir_x > 0）時水平翻轉
+		var flip_x := (view_mode == "side" and dir_x > 0.0)
+		var spr_center := pos + Vector2(0.0, -sy * 0.43 - bob * 1.15 - cast_lift * 5.5 + breath * 0.35 + carry_lean * 0.5)
+		var spr_mod := Color(1.04 + cast_lift * 0.14, 1.03 + cast_lift * 0.10, 1.01, alpha)
+		if is_echo:
+			spr_mod = Color(1.24, 0.96, 0.52, alpha)
+		elif is_reflection:
+			spr_mod = Color(0.84, 0.94, 0.99, alpha)
+		SpriteKit.draw_sprite_quad(canvas, tr_tex, spr_center, Vector2(sx, sy), tilt, flip_x, spr_mod)
+		# 施法／執器瞬間衣袂流光弧與金墨環
+		if cast_lift > 0.05 and not is_reflection:
+			canvas.draw_arc(spr_center + Vector2(0.0, 6.0), lerpf(18.0, 32.0, cast_pulse), -PI * 0.85, -PI * 0.15, 16, Color(gold_col.r, gold_col.g, gold_col.b, 0.72 * cast_lift), 2.2, true)
+	else:
+		var robe_hi := Color(0.99, 0.90, 0.62, alpha) if is_echo else Color(0.24, 0.35, 0.44, alpha)
+		var robe_mid := Color(0.90, 0.72, 0.38, alpha) if is_echo else Color(0.16, 0.24, 0.33, alpha)
+		var robe_lo := Color(0.76, 0.54, 0.24, alpha) if is_echo else Color(0.11, 0.17, 0.24, alpha)
+		var inner_col := Color(1.0, 0.96, 0.85, alpha) if is_echo else Color(0.95, 0.92, 0.85, alpha)
+		var sash_col := Color(0.92, 0.35, 0.24, 0.98 * alpha) if not is_echo else Color(accent_col.r, accent_col.g, accent_col.b, 0.96 * alpha)
+		var skin_col := Color(0.985, 0.940, 0.880, alpha)
+		var hair_col := Color(0.10, 0.12, 0.16, 0.98 * alpha)
+		var outline_c := Color(0.08, 0.11, 0.15, 0.62 * alpha if is_echo else 0.72 * alpha)
+		var gold_a := Color(gold_col.r, gold_col.g, gold_col.b, 0.94 * alpha)
 
-	match view_mode:
-		"back":
-			_draw_back_pose(canvas, pos, body_c, bob, step_sway, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, hair_col, outline_c, gold_a)
-		"front":
-			_draw_front_pose(canvas, pos, body_c, bob, step_sway, idle_tilt, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, skin_col, hair_col, outline_c, gold_a)
-		_:
-			_draw_side_pose(canvas, pos, body_c, dir_x, bob, step_sway, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, skin_col, hair_col, outline_c, gold_a)
+		match view_mode:
+			"back":
+				_draw_back_pose(canvas, pos, body_c, bob, step_sway, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, hair_col, outline_c, gold_a)
+			"front":
+				_draw_front_pose(canvas, pos, body_c, bob, step_sway, idle_tilt, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, skin_col, hair_col, outline_c, gold_a)
+			_:
+				_draw_side_pose(canvas, pos, body_c, dir_x, bob, step_sway, time_sec, robe_hi, robe_mid, robe_lo, inner_col, sash_col, skin_col, hair_col, outline_c, gold_a)
 
 	# 4. 手持古器時身側懸浮之純符號微圖騰＋暖金共鳴絲線＋環繞靈塵微粒
 	if is_carrying and not is_reflection:

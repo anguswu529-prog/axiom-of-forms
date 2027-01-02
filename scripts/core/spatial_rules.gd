@@ -47,6 +47,72 @@ const BODY_OFFSETS: Array[Vector2] = [
 	Vector2(6.066976, -6.066976),
 ]
 
+const GRID_CELL := 8.0
+const GRID_W := 120
+const GRID_H := 70
+const G_FLOOR_IN := 1
+const G_FLOOR_OUT := 2
+const G_NO_OBS := 4
+const G_NO_WALL := 8
+static var _static_grid_cache: Dictionary = {} # cid (1..30) -> PackedByteArray (8.4KB L1)
+
+
+static func _get_static_grid(level: Dictionary) -> PackedByteArray:
+	var cid: int = int(level.get("id", -1))
+	if cid < 1 or cid > 30:
+		return PackedByteArray()
+	if _static_grid_cache.has(cid):
+		return _static_grid_cache[cid] as PackedByteArray
+	var grid := PackedByteArray()
+	grid.resize(GRID_W * GRID_H)
+	var floors: Array = level.get("floors", [])
+	var pillars: Array = level.get("pillars", [])
+	var trees: Array = level.get("trees", [])
+	var walls: Array = level.get("walls", [])
+	for gy in range(GRID_H):
+		var cy := float(gy) * GRID_CELL
+		var row_off := gy * GRID_W
+		for gx in range(GRID_W):
+			var cx := float(gx) * GRID_CELL
+			var cell_r := Rect2(cx, cy, GRID_CELL, GRID_CELL)
+			var flags := G_NO_OBS | G_NO_WALL
+			# 1. Floors 3-state (strictly inside / strictly outside / boundary)
+			var all_in := false
+			var any_hit := false
+			for fr in floors:
+				var f_r: Rect2 = fr
+				if f_r.intersects(cell_r, true):
+					any_hit = true
+					if f_r.position.x <= cx and f_r.position.y <= cy and f_r.end.x >= cx + GRID_CELL and f_r.end.y >= cy + GRID_CELL:
+						all_in = true
+						break
+			if all_in:
+				flags |= G_FLOOR_IN
+			elif not any_hit:
+				flags |= G_FLOOR_OUT
+			# 2. Pillars & Trees (radius 7px)
+			var obs_hit := false
+			for pr in pillars:
+				if (pr as Rect2).intersects(cell_r, true):
+					obs_hit = true
+					break
+			if not obs_hit:
+				var cell_exp := cell_r.grow(7.5)
+				for tr in trees:
+					if cell_exp.has_point(tr["pos"] as Vector2):
+						obs_hit = true
+						break
+			if obs_hit:
+				flags &= ~G_NO_OBS
+			# 3. Dual-law / well walls
+			for w in walls:
+				if (w["rect"] as Rect2).intersects(cell_r, true):
+					flags &= ~G_NO_WALL
+					break
+			grid[row_off + gx] = flags
+	_static_grid_cache[cid] = grid
+	return grid
+
 
 static func create_initial_state(level: Dictionary) -> Dictionary:
 	var artifacts: Array = []
@@ -147,25 +213,33 @@ static func reflect_rect(r: Rect2, axis: String) -> Rect2:
 	return Rect2(Vector2(nx, r.position.y), r.size)
 
 
-## 單章局部座標單點通行判定（含石柱與樹幹防穿模碰撞）
+## 單章局部座標單點通行判定（含 8.4KB L1 三態位元格網 $O(1)$ 快速剔除與石柱／樹幹防穿模碰撞）
 static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, ignore_artifact_id: String = "") -> bool:
 	var bounds: Rect2 = level["bounds"]
 	if not bounds.has_point(p):
 		return false
-	for pillar in level.get("pillars", []):
-		if (pillar as Rect2).has_point(p):
-			return false
-	for tr in level.get("trees", []):
-		var tpos: Vector2 = tr["pos"]
-		if p.distance_squared_to(tpos) <= 49.0:
-			return false
+	var cell_flags := 0
+	var grid := _get_static_grid(level)
+	if not grid.is_empty():
+		var gx := int(p.x * 0.125)
+		var gy := int(p.y * 0.125)
+		if gx >= 0 and gx < GRID_W and gy >= 0 and gy < GRID_H:
+			cell_flags = grid[gy * GRID_W + gx]
+	if (cell_flags & G_NO_OBS) == 0:
+		for pillar in level.get("pillars", []):
+			if (pillar as Rect2).has_point(p):
+				return false
+		for tr in level.get("trees", []):
+			var tpos: Vector2 = tr["pos"]
+			if p.distance_squared_to(tpos) <= 49.0:
+				return false
 
 	if level.has("turntable"):
 		var tt_v := SpatialRulesReactions.eval_turntable_point(level, state, p)
 		if tt_v == -1:
 			return false
 		if tt_v == 1:
-			if level.has("dual_law") and _dual_law_blocks(level, state, p):
+			if (cell_flags & G_NO_WALL) == 0 and level.has("dual_law") and _dual_law_blocks(level, state, p):
 				return false
 			return true
 	var mid: int = int(level.get("mode_id", -1))
@@ -174,20 +248,20 @@ static func is_point_walkable(level: Dictionary, state: Dictionary, p: Vector2, 
 	var ok := false
 	match mid:
 		ModeId.FANG_YUAN:
-			ok = _walkable_fang_yuan(level, state, p, ignore_artifact_id)
+			ok = ((cell_flags & G_FLOOR_IN) != 0) or _walkable_fang_yuan(level, state, p, ignore_artifact_id)
 		ModeId.WELL_SKY:
-			ok = _walkable_well_sky(level, state, p)
+			ok = ((cell_flags & G_FLOOR_OUT) == 0) and _walkable_well_sky(level, state, p)
 		ModeId.MIRROR_MOON:
-			ok = _walkable_mirror_moon(level, state, p, ignore_artifact_id)
+			ok = ((cell_flags & G_FLOOR_IN) != 0) or _walkable_mirror_moon(level, state, p, ignore_artifact_id)
 		ModeId.YIN_YANG:
 			ok = _walkable_yin_yang(level, state, p, ignore_artifact_id)
 		ModeId.LEAF_BLIND, ModeId.WINDING_PATH, ModeId.TIDE_STONES, ModeId.SPLIT_UNITE, ModeId.WORMHOLE_FOLD, ModeId.GRAND_SYNTHESIS:
 			ok = SpatialRulesExt.is_point_walkable_ext(level, state, p, ignore_artifact_id)
 		_:
-			ok = point_in_any_rect(p, level.get("floors", []))
+			ok = ((cell_flags & G_FLOOR_IN) != 0) or (((cell_flags & G_FLOOR_OUT) == 0) and point_in_any_rect(p, level.get("floors", [])))
 	if not ok:
 		return false
-	if level.has("dual_law") and _dual_law_blocks(level, state, p):
+	if (cell_flags & G_NO_WALL) == 0 and level.has("dual_law") and _dual_law_blocks(level, state, p):
 		return false
 	return true
 
@@ -1017,6 +1091,8 @@ static func _refresh_goal_state(level: Dictionary, state: Dictionary) -> void:
 			state["gate_open"] = true
 		state["goal_unlocked"] = bool(state.get("gate_open", false))
 	elif str(level.get("reaction", "")) in ["echo_yin_yang", "echo_anti_tide"]:
+		if bool(state.get("split_active", false)):
+			state["echo_pos"] = SpatialRulesExt.compute_echo_pos(state["player_pos"] as Vector2)
 		if SpatialRulesExt.are_plates_satisfied(level, state):
 			state["gate_open"] = true
 		state["goal_unlocked"] = bool(state.get("gate_open", false))

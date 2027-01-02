@@ -86,8 +86,16 @@ func refresh_library(emit_preview: bool = true) -> void:
 
 	if _lbl_trial_prog != null:
 		var off_clr := ForgeLibrary.get_official_cleared_count()
-		_lbl_trial_prog.text = ("Trials %d/10" % off_clr) if GameState.locale == "en" else ("十法宗師試煉 %d／10" % off_clr)
-		_lbl_trial_prog.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP if off_clr >= 10 else UiStyleKit.JADE_DEEP)
+		var off_tot := ForgeLibrary.get_official_total_count()
+		if GameState.locale == "en":
+			_lbl_trial_prog.text = "Master Trials %d/%d" % [off_clr, off_tot]
+		elif GameState.locale == "ja":
+			_lbl_trial_prog.text = "宗師試練 %d／%d" % [off_clr, off_tot]
+		elif GameState.locale == "zh_CN":
+			_lbl_trial_prog.text = "宗师试炼 %d／%d" % [off_clr, off_tot]
+		else:
+			_lbl_trial_prog.text = "宗師試煉 %d／%d" % [off_clr, off_tot]
+		_lbl_trial_prog.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP if off_clr >= off_tot else UiStyleKit.JADE_DEEP)
 	if has_meta("_loc_refresh_cb"):
 		(get_meta("_loc_refresh_cb") as Callable).call()
 
@@ -133,16 +141,16 @@ func refresh_library(emit_preview: bool = true) -> void:
 
 		var badge := LocKit.tr_text("宗師試煉" if is_builtin else ("好友分享" if is_imp else ("自造已證" if is_ver else "草稿待證")))
 		var loc_m := LocLore.get_mode_name(str(bp.get("mode", "grand_synthesis")), str(m_info["name"]))
-		var head_str := "%s · %s · %s" % [badge, loc_m, str(bp.get("author", "Traveler" if GameState.locale == "en" else "旅人"))]
+		var head_str := "%s · %s · %s" % [badge, loc_m, str(bp.get("author", LocForge.tr_f("旅人")))]
 		if beat_author:
-			head_str += " ◆青出於藍"
+			head_str += (" ◆ Outdid Par" if GameState.locale == "en" else (" ◆ 師超え" if GameState.locale == "ja" else (" ◆ 青出于蓝" if GameState.locale == "zh_CN" else " ◆ 青出於藍")))
 		var head_meta := FontKit.make_label(head_str, int(round(10.5 * fs)), UiStyleKit.ACCENT_DEEP if beat_author else UiStyleKit.INK_SUB, false)
 		head_meta.clip_text = true
 		head_meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		info.add_child(head_meta)
 
 		var title_lbl := Label.new()
-		title_lbl.text = str(bp.get("title", "未命名庭院"))
+		title_lbl.text = str(bp.get("title", LocForge.tr_f("未命名庭院")))
 		title_lbl.clip_text = true
 		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		title_lbl.add_theme_font_override("font", FontKit.kai())
@@ -327,7 +335,7 @@ func _clear_pending_delete() -> void:
 	if _pending_del_id != "" and _del_btns.has(_pending_del_id):
 		var old_b: Button = _del_btns[_pending_del_id]
 		if is_instance_valid(old_b):
-			old_b.text = "刪"
+			old_b.text = LocKit.tr_text("刪")
 			old_b.custom_minimum_size = Vector2(24, 25)
 			UiStyleKit.apply_seal_chip_state(old_b, false, 5)
 	_pending_del_id = ""
@@ -342,17 +350,17 @@ func _on_delete_clicked(entry_id: String) -> void:
 		_pending_del_timer = 5.0
 		if _del_btns.has(entry_id):
 			var b: Button = _del_btns[entry_id]
-			b.text = "確認"
+			b.text = LocForge.tr_f("確認")
 			b.custom_minimum_size = Vector2(36, 25)
 			UiStyleKit.apply_seal_chip_state(b, true, 5)
-		_set_feedback("請於 5 秒內再點一次「確認」以永久移除此自訂庭院。", UiStyleKit.ACCENT_DEEP)
+		_set_feedback(LocForge.tr_f("請於 5 秒內再點一次「確認」以永久移除此自訂庭院。"), UiStyleKit.ACCENT_DEEP)
 		if SoundScape != null:
 			SoundScape.play_ui_move()
 		return
 	if ForgeLibrary.delete_entry(entry_id):
 		if SoundScape != null:
 			SoundScape.play_undo()
-		_set_feedback("已自本機書架移除該自訂庭院。", UiStyleKit.INK_SUB)
+		_set_feedback(LocForge.tr_f("已自本機書架移除該自訂庭院。"), UiStyleKit.INK_SUB)
 		refresh_library(true)
 
 
@@ -435,11 +443,11 @@ func _build_layout() -> void:
 	_corrupt_panel.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0.99, 0.93, 0.89, 0.96), UiStyleKit.ACCENT, 10, 6, 8))
 	var cor_row := HBoxContainer.new()
 	cor_row.add_theme_constant_override("separation", 8)
-	var cor_lbl := FontKit.make_label("偵測到本機工坊書架檔異常，已鎖定唯讀以保護原始資料。", 11, UiStyleKit.ACCENT_DEEP, false)
+	var cor_lbl := FontKit.make_label(LocForge.tr_f("偵測到本機工坊書架檔異常，已鎖定唯讀以保護原始資料。"), 11, UiStyleKit.ACCENT_DEEP, false)
 	cor_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cor_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cor_row.add_child(cor_lbl)
-	var btn_reset_lib := UiStyleKit.make_seal_chip("重建書架", true, 8)
+	var btn_reset_lib := UiStyleKit.make_seal_chip(LocForge.tr_f("重建書架"), true, 8)
 	btn_reset_lib.custom_minimum_size = Vector2(68, 24)
 	btn_reset_lib.add_theme_font_size_override("font_size", 11)
 	btn_reset_lib.pressed.connect(func():
@@ -447,7 +455,7 @@ func _build_layout() -> void:
 		ForgeLibrary.reset_corrupted_library()
 		if SoundScape != null:
 			SoundScape.play_ui_confirm()
-		_set_feedback("已重建潔淨本機書架，可恢復正常存檔與匯入。", UiStyleKit.JADE_DEEP)
+		_set_feedback(LocForge.tr_f("已重建潔淨本機書架，可恢復正常存檔與匯入。"), UiStyleKit.JADE_DEEP)
 		refresh_library(true)
 	)
 	cor_row.add_child(btn_reset_lib)
@@ -458,7 +466,7 @@ func _build_layout() -> void:
 	var imp_row := HBoxContainer.new()
 	imp_row.add_theme_constant_override("separation", 6)
 	_code_edit = LineEdit.new()
-	_code_edit.placeholder_text = "貼上 AXF1: 短碼或整段邀請文案即可匯入……"
+	_code_edit.placeholder_text = LocForge.tr_f("貼上 AXF1: 短碼或整段邀請文案即可匯入……")
 	_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_edit.custom_minimum_size = Vector2(0, 28)
 	_code_edit.add_theme_font_override("font", FontKit.sans())
@@ -506,7 +514,7 @@ func _build_layout() -> void:
 	var sp_f := Control.new()
 	sp_f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filt_row.add_child(sp_f)
-	_lbl_trial_prog = FontKit.make_label("十法宗師試煉 0／10", 11, UiStyleKit.JADE_DEEP, true)
+	_lbl_trial_prog = FontKit.make_label("宗師試煉 0／20", 11, UiStyleKit.JADE_DEEP, true)
 	filt_row.add_child(_lbl_trial_prog)
 	var filt_pad := Control.new()
 	filt_pad.custom_minimum_size = Vector2(4, 1)

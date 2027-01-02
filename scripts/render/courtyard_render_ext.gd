@@ -814,7 +814,12 @@ static func draw_taihu_zen_rock(canvas: CanvasItem, pos: Vector2, rad: float, pa
 		pos + Vector2(rad * 0.42, rad * 0.86),
 		pos + Vector2(-rad * 0.54, rad * 0.66),
 	])
-	canvas.draw_colored_polygon(shadow, Color(ink.r, ink.g, ink.b, 0.16))
+	canvas.draw_colored_polygon(shadow, Color(ink.r, ink.g, ink.b, 0.18))
+	var rock_tex := SpriteKit.get_tex("env_taihu_rock")
+	if rock_tex != null:
+		var rsz := rad * 2.55
+		SpriteKit.draw_sprite_quad(canvas, rock_tex, pos + Vector2(0.0, -rad * 0.25), Vector2(rsz, rsz), 0.0, false, Color.WHITE)
+		return
 
 	# 皺瘦漏透多折峰廓
 	var body := PackedVector2Array([

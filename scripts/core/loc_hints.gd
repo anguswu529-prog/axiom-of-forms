@@ -1,23 +1,26 @@
 class_name LocHints
 extends RefCounted
-## 全二十境四語系法則摘要（rule_short）與三階漸進點撥（hints）在地化模組
-## 確保切換 English / 日本語 / 简体中文 時，左上法則與 H 鍵三階提示皆為 100% 目標語言、零繁中殘留。
+## 全三十境四語系法則摘要（rule_short）與三階漸進點撥（hints）在地化模組（完整涵蓋 v3.0.0 第二、三幕九大跨法則引擎新機制）
 
 
 static func get_rule_short(cid: int, mode: String, dual_law: String, fallback: String) -> String:
 	var loc := LocKit.get_locale()
 	if loc == "zh_TW":
 		return fallback
+	if cid >= 11 and cid <= 30:
+		var slot := ((cid - 1) % 10) + 1
+		var v3_tbl: Dictionary = _V3_RULE_EN if loc == "en" else (_V3_RULE_JA if loc == "ja" else _V3_RULE_CN)
+		if v3_tbl.has(slot):
+			return str(v3_tbl[slot])
 	var table: Dictionary = _RULE_EN if loc == "en" else (_RULE_JA if loc == "ja" else _RULE_ZH_CN)
 	var base: String = str(table.get(mode, fallback))
 	if dual_law == "well_walls":
-		var is_dual_pol := cid in [33, 36, 37, 43, 46, 47]
 		if loc == "en":
-			base += " + Dual-Polarity Well: Drop the Well Orb mid-way to melt terracotta while leaving the northern indigo wall outside." if is_dual_pol else " + Dual Law: Carry the Well Orb to dissolve terracotta walls."
+			base += " + Dual Law: Carry the Well Orb to dissolve terracotta walls."
 		elif loc == "ja":
-			base += " ＋双極井壁：中盤で玉枢を置き、陶壁を融かしつつ北の青壁を円外に保て。" if is_dual_pol else " ＋二法複合：玉枢を携えて陶壁を融かせ。"
+			base += " ＋二法複合：玉枢を携えて陶壁を融かせ。"
 		else:
-			base += " ＋双极井壁：于中途卸下玉枢融化陶壁，并令北侧青壁留在井圈之外。" if is_dual_pol else " ＋双法耦合：携玉枢同行以融化陶壁。"
+			base += " ＋双法耦合：携玉枢同行以融化陶壁。"
 	elif dual_law == "mirror_leaf":
 		if loc == "en":
 			base += " + Dual Law: South leaf casts a mirrored shadow onto north peaks."
@@ -32,18 +35,23 @@ static func get_hint_stage(cid: int, mode: String, dual_law: String, stage_idx: 
 	var loc := LocKit.get_locale()
 	if loc == "zh_TW":
 		return fallback
+	if cid >= 11 and cid <= 30:
+		var slot := ((cid - 1) % 10) + 1
+		var v3_htbl: Dictionary = _V3_HINTS_EN if loc == "en" else (_V3_HINTS_JA if loc == "ja" else _V3_HINTS_CN)
+		var v3_arr: Array = v3_htbl.get(slot, [])
+		if stage_idx >= 0 and stage_idx < v3_arr.size():
+			return str(v3_arr[stage_idx])
 	var table: Dictionary = _HINTS_EN if loc == "en" else (_HINTS_JA if loc == "ja" else _HINTS_ZH_CN)
 	var arr: Array = table.get(mode, [])
 	if stage_idx >= 0 and stage_idx < arr.size():
 		var txt := str(arr[stage_idx])
 		if stage_idx == 2 and dual_law == "well_walls":
-			var is_dual_pol_h := cid in [33, 36, 37, 43, 46, 47]
 			if loc == "en":
-				txt += " Anchor the Well Orb on the middle island/raft to dissolve the terracotta gate, then proceed empty-handed through the northern indigo wall." if is_dual_pol_h else " Remember to carry the Well Orb across the bridge to dissolve the northern terracotta wall."
+				txt += " Remember to carry the Well Orb across the bridge to dissolve the northern terracotta wall."
 			elif loc == "ja":
-				txt += " 中継島・浮筏に玉枢を置いて陶壁を融かし、手ぶらで北の青壁を抜けよう。" if is_dual_pol_h else " 北の陶壁を抜けるため、玉枢を忘れずに運ぶこと。"
+				txt += " 北の陶壁を抜けるため、玉枢を忘れずに運ぶこと。"
 			else:
-				txt += " 于中继岛或浮筏放下玉枢融化陶壁后，空手穿过北侧青壁。" if is_dual_pol_h else " 切记将玉枢带过桥梁以融化北侧陶壁。"
+				txt += " 切记将玉枢带过桥梁以融化北侧陶壁。"
 		elif stage_idx == 2 and dual_law == "mirror_leaf":
 			if loc == "en":
 				txt += " Use the horizontal mirror shadow to erase the northern mountain wall."
@@ -54,6 +62,84 @@ static func get_hint_stage(cid: int, mode: String, dual_law: String, stage_idx: 
 		return txt
 	return fallback
 
+
+const _V3_RULE_EN: Dictionary = {
+	1: "Mirror-Refracted Well: Place the Well Orb south so its horizontal water reflection projects a virtual well ring onto the north shore.",
+	2: "Inverted-Polarity Echo: Press Q to split. You walk solid YOU stone while your Echo strides through WU walls to press both plates.",
+	3: "Weighted Tide Raft: Anchor the bronze censer on a raft so it defies Low Tide and stays afloat across both tide phases.",
+	4: "Well-Powered Arcs: Carry the Well Orb to power dormant pylons within its rim, then press Q to bend curves around scholar rocks.",
+	5: "Sun-Through-Portal: Anchor the Sun Ring in southern daylight, cast the Moon Ring into the dark north canopy to ignite Sun Bridges.",
+	6: "Polarity-Stamped Peak: Place the Solar Taiji on a mountain wall to invert it into a walkable jade bridge (no leaf needed).",
+	7: "Rotating Courtyard: Stand on the central bronze dial and press Q to rotate the stone disc 90° clockwise, carrying artifacts across.",
+	8: "Anti-Phase Tide Echo: Press Q to split; press Space to flip tides. Your tide and your Echo's tide are always opposite.",
+	9: "Prism Monolith Array: Face a monolith and press Space to push it 48px. Align its mirror reflections onto the northern plates.",
+	10: "Symphony of Forms: Rotate the central turntable (Q on center), bend the Celestial Mirror (Q off center), and unite Compass & Square.",
+}
+
+const _V3_RULE_JA: Dictionary = {
+	1: "鏡中虚井：南岸に玉枢を置き、水平水鏡の反射で北岸へ虚井の環を投影して北壁を融かせ。",
+	2: "反極性分身：Qで分身。本体は有域を歩み、分身は無域の玄壁をすり抜けて双盤を同時に踏め。",
+	3: "鼎鎮浮筏：青銅香鼎を浮筏に置いて鎮めれば、干潮になっても沈まず中継できる。",
+	4: "井繋曲径：玉枢を抱えて固定玉柱を井環で通電させ、Qで弧を反転し奇岩を迂回せよ。",
+	5: "星海穿陽：南庭の日向に陽環を定め、北の暗穹へ月環を投じて陽光を引き込み金陽橋を灯せ。",
+	6: "墨印改日：改日太極石を山障の上に置くと、山岩が通行可能な青玉の橋へ反転する。",
+	7: "中央転盤：中央の銅印に立ちQで石盤を時計回りに90°回転させ、器物を北壇へ運べ。",
+	8: "反相潮汐分身：Qで分身、Spaceで潮汐切替。本体と分身は常に逆の潮位を歩む。",
+	9: "推碑築陣：稜鏡碑に向かいSpaceで押し、北岸の水鏡倒影を二つの陣盤へ合わせよ。",
+	10: "万象交響：中央でQを押して転盤を回し、天鏡と方円を合流させて雲頂へ至れ。",
+}
+
+const _V3_RULE_CN: Dictionary = {
+	1: "镜中虚井：南岸安置玉枢，借水平水镜折射虚井之环至北岸融化陶壁。",
+	2: "反极性分身：按 Q 分身；本体行于有域，分身独步无域玄墙并齐踏双盘开闸。",
+	3: "鼎镇浮筏：以青铜香鼎镇压浮筏，使其退潮亦不沉隐，串接南北渡口。",
+	4: "井系曲径：携玉枢同行以井环唤醒沉睡玉柱，按 Q 反转弯弧绕过太湖奇岩。",
+	5: "星海穿阳：于向阳南庭定阳环、投月环入北庭暗穹，引光重燃金阳桥。",
+	6: "墨印改日：以改日太极石直接覆压山障，令其反转为青玉通途。",
+	7: "中央转盘：立于中庭铜印按 Q 顺时针旋盘 90°，携双器渡向北坛。",
+	8: "反相潮汐分身：按 Q 分身、按 Space 切换反相潮汐，本体与分身潮位相逆。",
+	9: "推碑筑阵：面向棱镜石碑按 Space 推步，令北岸镜影精准镇压双阵眼。",
+	10: "万象交响：中庭按 Q 转盘、离枢按 Q 切天镜，方圆合璧直通云顶。",
+}
+
+const _V3_HINTS_EN: Dictionary = {
+	1: ["Notice the dashed virtual well ring projected across the horizontal water mirror.", "Position the Well Orb on the south shore so its reflected ring covers the northern terracotta seal.", "Drop the Well Orb aligned with the north wall, then carry the Mirror Flower to bridge the water."],
+	2: ["Press Q to split—your Echo walks straight through dark WU corridors while you stay in YOU stone.", "Guide your real body around pillars so your mirrored Echo lands squarely on the eastern plate.", "Once both plates light up and the north gate opens, press Q to reunite and walk to the altar."],
+	3: ["At High Tide, carry the bronze censer onto the floating raft and drop it there.", "A weighted raft defies Low Tide—flip Q to Low Tide and the anchored raft remains walkable!", "Cross the anchored raft during Low Tide (or relay a Tide Pier north) to reach the altar."],
+	4: ["Dormant pylons only weave a curved bridge while inside your Well Orb's glowing rim.", "Carry the Well Orb close to the south pylon and press Q to bend the arc around the scholar rock.", "Cross to the middle island with the Well Orb still carried, flip Q again, and ascend north."],
+	5: ["The northern canopy blocks sunlight, extinguishing the Sun Bridge.", "Anchor the Sun Ring (Space) on the sunlit south island, then cast the Moon Ring (Q) onto the middle island.", "Southern daylight shines through the Moon Ring, lighting the Sun Bridge—warp across and walk north."],
+	6: ["Place the Solar Taiji overlapping a mountain wall to invert solid rock into a jade bridge.", "Keep the Solar Taiji clear of the Sun Bridge so it doesn't invert your sunlit walkway.", "Step across the inverted mountain bridge (and use the leaf on the second peak if present) to reach the altar."],
+	7: ["Walk onto the central bronze dial and press Q to rotate the stone turntable 90° clockwise.", "Drop one artifact on the turntable disc so it rides the rotation with you toward the north.", "Deliver both Compass and Square to the north altar, step off the turntable, and press Q to rotate Square 45°."],
+	8: ["Press Q to split, then use Space (not Q!) to toggle the anti-phase tide.", "When your west lane has High Tide rafts, your Echo's east lane has Low Tide reefs.", "Step onto overlapping reef/raft zones, press Space to flip tides, and align both bodies on the twin plates."],
+	9: ["Face a prism monolith closely and press Space to push it one 48px step.", "Watch its teal mirror reflection slide across the north shore toward the golden plates.", "Steer both monoliths around the ink pillars so their reflections lock both north plates and open the gate."],
+	10: ["Carry Compass onto the turntable, drop it, fetch Square, and press Q on the center dial to rotate 90°.", "Drop Square on the north arm, carry Compass north to melt the terracotta wall and cover the goal.", "Bring Square onto the goal, step off the turntable, and press Q to engage the 45° Horizontal Celestial Mirror."],
+}
+
+const _V3_HINTS_JA: Dictionary = {
+	1: ["水平水鏡の向こう側（北岸）に投影される破線の「虚井の環」に注目せよ。", "南岸で玉枢の位置を合わせ、北岸の陶壁を鏡中虚井の環で融かそう。", "玉枢を置いた後、鏡月花で水路を渡り北壇へ至れ。"],
+	2: ["Qで分身すると、本体は有域、分身は無域の玄壁内を独立して歩ける。", "石柱をかわしながら、本体と鏡映の分身が同時に東西の盤へ乗るよう誘導せよ。", "北門が開いたらQで合一し、北壇へ歩み出せ。"],
+	3: ["満潮時に青銅香鼎を浮筏の上へ運び、そのまま置いて鎮めよ。", "香鼎で鎮めた浮筏はQで干潮に切り替えても沈まず残る。", "干潮時の暗礁と鎮めた浮筏を繋ぎ（必要なら石墩も中継し）北壇へ渡れ。"],
+	4: ["眠る玉柱は、玉枢の井環に照らされている間だけ曲径を織る。", "玉枢を抱えたまま南の玉柱へ近づき、Qで弧の向きを反転させて奇岩を避けよ。", "中島へ渡ったら再びQで弧を反転させ、玉枢ごと北壇へ登れ。"],
+	5: ["北の暗穹が陽光を遮り、金陽橋が消えている。", "日向の南庭でSpaceにより陽環を定め、中島へQで月環を投じて転移せよ。", "南庭の陽光が月環から北へ差し込み金陽橋が灯る。そのまま北壇へ渡れ。"],
+	6: ["改日太極石を山障に重なるよう置くと、山岩が通れる青玉の橋へ反転する。", "金陽橋に太極石が重ならない位置へ置くのが鍵だ。", "反転した山橋を渡り（北峰がある場合は青葉の影で隠して）北壇へ至れ。"],
+	7: ["中央の八角銅印に立ち、Qで石盤を時計回りに90°回転させよ。", "器物を一つ石盤へ置いてから回せば、方円を一緒に北側へ運べる。", "北壇へ規矩を揃えたら、転盤から降りてQで曲尺を45°回転せよ。"],
+	8: ["Qで分身した後、Spaceキーで反相潮汐を切り替えられる。", "本体側が満潮（筏）のとき、分身側は干潮（暗礁）となる。", "筏と暗礁の重なりでSpaceを押し潮位を反転させ、双盤を同時に踏め。"],
+	9: ["稜鏡碑に近づき正面を向いてSpaceを押すと48pxずつ押せる。", "北岸に映る青緑の鏡影が二つの金色陣盤へ重なるよう位置を合わせよ。", "墨柱をかわして双碑を押し、北門玉鎖を開いて北壇へ進め。"],
+	10: ["円規を転盤に置き、曲尺を携えて中央でQを押し90°回転せよ。", "曲尺を北腕に置いてから円規で北の陶壁を融かし、ゴールを覆え。", "曲尺を北壇へ運び、転盤から離れてQで45°横天鏡を発動せよ。"],
+}
+
+const _V3_HINTS_CN: Dictionary = {
+	1: ["留意水镜对岸（北岸）折射出的青绿色虚线「镜中虚井」。", "在南岸调整玉枢位置，让北岸折射井环刚好覆盖北侧陶壁。", "放好玉枢后，再以镜月花架桥渡水直抵北坛。"],
+	2: ["按 Q 分身后，本体走有域石台，分身可直接穿行无域玄墙。", "绕开交错石柱，让本体与分身同时踏上东西双共鸣盘。", "北门开启后按 Q 合二为一，径直步上北坛。"],
+	3: ["涨潮时携青铜香鼎走上浮筏并将其放下镇压。", "被香鼎镇住的浮筏在按 Q 退潮后依然稳稳浮在水面。", "趁退潮踏礁石接力被镇浮筏（高阶关再携石墩补北隙）直抵北坛。"],
+	4: ["沉睡的固定玉柱唯有落入玉枢井环光域内，才会织出弧桥。", "抱紧玉枢走近南玉柱，按 Q 调整弯弧绕开太湖奇岩。", "渡至中岛后再次按 Q 反转弯弧，携玉枢直登北坛。"],
+	5: ["北庭遮日天幕挡住了阳光，令金阳桥熄灭。", "在向阳南庭按 Space 定阳环，再按 Q 投月环至中岛并折跃。", "南庭日光经星门照亮北庭金阳桥，沿亮起之金桥登顶即可。"],
+	6: ["将改日太极石放于山障处，可将实心山岩直接反转为青玉通桥。", "注意勿让太极石重叠金阳桥，以免把金阳桥反转为障碍。", "踏过被反转的山桥（双峰关再以青叶遮隐北峰）直抵北坛。"],
+	7: ["踏上中央八角铜印按 Q，可将石盘顺时针旋转 90°。", "先把一件器物放于转盘上，再携另一件立于中枢一并转往北方。", "将圆规与曲尺送抵北坛后，离开中枢按 Q 将曲尺转 45° 即通关。"],
+	8: ["按 Q 分身后，改按 Space 切换反相潮汐。", "本体西岸涨潮浮筏浮起时，分身东岸恰为退潮礁石显现。", "立于浮筏与礁石重叠处按 Space 切潮，令双身齐踏北侧双盘。"],
+	9: ["近身面向棱镜石碑按 Space，可将其沿四向推步 48 像素。", "观察北岸同步移动的青色镜影，令其落入北岸金色阵盘。", "绕开墨柱推齐双碑开启北门玉闸，即可步入北坛。"],
+	10: ["先将圆规置于转盘，再携曲尺立于中央铜印按 Q 顺旋 90°。", "将曲尺暂放北臂，携圆规北行融化陶壁并覆盖终坛。", "再取曲尺安放终坛，离开转盘按 Q 启 45° 横天镜即大圆满。"],
+}
 
 const _RULE_EN: Dictionary = {
 	"fang_yuan": "Stand on solid stone to reclaim tools. Press Q to toggle Square 0° (diagonal reach) and Diamond 45° (cardinal reach).",

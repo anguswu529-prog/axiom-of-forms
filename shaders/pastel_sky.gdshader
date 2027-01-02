@@ -68,24 +68,24 @@ void fragment() {
 
 	// 4. 第一層遠山峰巒（遙嶺淡黛＋山腳嵐氣融散）
 	float h1 = shanshui_ridge(uv.x + py * 0.15, 1.7);
-	float y_peak1 = 0.61 - h1 * 0.19;
+	float y_peak1 = 0.60 - h1 * 0.20;
 	float m1 = smoothstep(y_peak1 - 0.004, y_peak1 + 0.006, uv.y);
-	float mist1 = 1.0 - smoothstep(y_peak1 + 0.08, 0.82, uv.y);
-	vec3 m1_col = mix(sky_top.rgb * 0.80, sky_mid.rgb * 0.95, clamp((uv.y - y_peak1) * 4.5, 0.0, 1.0));
+	float mist1 = 1.0 - smoothstep(y_peak1 + 0.10, 0.84, uv.y);
+	vec3 m1_col = mix(sky_top.rgb * 0.72, sky_mid.rgb * 0.90, clamp((uv.y - y_peak1) * 4.5, 0.0, 1.0));
 	// 山巔微受暖陽金邊
-	float rim1 = smoothstep(0.012, 0.0, abs(uv.y - y_peak1)) * smoothstep(0.75, 0.05, uv.x);
-	m1_col = mix(m1_col, sun_tint.rgb, rim1 * 0.24);
-	col = mix(col, m1_col, m1 * mist1 * 0.40);
+	float rim1 = smoothstep(0.013, 0.0, abs(uv.y - y_peak1)) * smoothstep(0.78, 0.05, uv.x);
+	m1_col = mix(m1_col, sun_tint.rgb, rim1 * 0.34);
+	col = mix(col, m1_col, m1 * mist1 * 0.54);
 
 	// 5. 第二層中景青綠疊嶂（主峰雄渾起伏＋山腰橫嵐雲帶）
 	float h2 = shanshui_ridge(uv.x * 1.15 - py * 0.22, 5.3);
-	float y_peak2 = 0.72 - h2 * 0.18;
+	float y_peak2 = 0.71 - h2 * 0.19;
 	float m2 = smoothstep(y_peak2 - 0.003, y_peak2 + 0.005, uv.y);
-	float mist2 = 1.0 - smoothstep(y_peak2 + 0.09, 0.92, uv.y);
-	vec3 m2_col = mix(sky_top.rgb * 0.66, sky_mid.rgb * 0.88, clamp((uv.y - y_peak2) * 5.2, 0.0, 1.0));
-	float rim2 = smoothstep(0.010, 0.0, abs(uv.y - y_peak2)) * smoothstep(0.85, 0.05, uv.x);
-	m2_col = mix(m2_col, sun_tint.rgb, rim2 * 0.26);
-	col = mix(col, m2_col, m2 * mist2 * 0.44);
+	float mist2 = 1.0 - smoothstep(y_peak2 + 0.11, 0.93, uv.y);
+	vec3 m2_col = mix(sky_top.rgb * 0.56, sky_mid.rgb * 0.82, clamp((uv.y - y_peak2) * 5.2, 0.0, 1.0));
+	float rim2 = smoothstep(0.011, 0.0, abs(uv.y - y_peak2)) * smoothstep(0.88, 0.05, uv.x);
+	m2_col = mix(m2_col, sun_tint.rgb, rim2 * 0.36);
+	col = mix(col, m2_col, m2 * mist2 * 0.60);
 
 	// 6. 山腰柔綿水彩雲海帶（托起浮空庭院）
 	float valley_mist = smoothstep(0.66, 0.94, uv.y) * (0.55 + 0.45 * c2);
@@ -97,9 +97,9 @@ void fragment() {
 	float rays = smoothstep(0.45, 0.78, ray_n) * (1.0 - smoothstep(0.18, 0.94, uv.y)) * smoothstep(0.0, 0.22, uv.x);
 	col += sun_tint.rgb * rays * 0.09;
 
-	// 8. 柔美空間暗角（宣紙纖維肌理已收斂至 atmosphere_overlay 單層渲染，避免雙重雜訊疊加）
-	float vig = smoothstep(0.54, 1.10, length((uv - 0.5) * vec2(1.18, 1.0)));
-	col = mix(col, sky_top.rgb * 0.74, vig * 0.18);
+	// 8. 柔美空間暗角（強化天光層次，令淺石庭院自背景立體浮出）
+	float vig = smoothstep(0.48, 1.06, length((uv - 0.5) * vec2(1.16, 1.0)));
+	col = mix(col, sky_top.rgb * 0.62, vig * 0.26);
 
 	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

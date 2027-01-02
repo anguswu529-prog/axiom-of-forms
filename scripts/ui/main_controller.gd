@@ -234,6 +234,9 @@ func enter_title_screen() -> void:
 	if forge_ui != null:
 		forge_ui.hide_forge()
 	world.focus_chapter(1, false, false, true, 0)
+	if SoundScape != null:
+		SoundScape.set_realm_mood(1)
+		SoundScape.set_environment_context(false, false)
 	title_ui.show_title()
 
 
@@ -297,6 +300,7 @@ func _on_game_progress_reset() -> void:
 	world.focus_chapter(1, false, false, true, 0)
 	world.set_side_pan(272.0, true, 0.67)
 	if SoundScape != null:
+		SoundScape.set_realm_mood(1)
 		SoundScape.set_environment_context(false, false)
 
 
@@ -309,6 +313,9 @@ func _open_forge_library() -> void:
 	world.suppress_inworld_prompts = false
 	if forge_ui != null:
 		forge_ui.hide_forge()
+	if SoundScape != null:
+		SoundScape.set_realm_mood(1)
+		SoundScape.set_environment_context(false, false)
 	title_ui.show_forge()
 
 
@@ -382,6 +389,8 @@ func _pause_to_drawer() -> void:
 	world.interactive = false
 	world.set_overview_preview(false)
 	hud.visible = false
+	if SoundScape != null:
+		SoundScape.set_environment_context(false, false)
 	if forge_ui != null:
 		forge_ui.hide_forge()
 	var lv := world.get_active_level()
@@ -829,5 +838,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toggle_hint()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("act_menu"):
-		_on_hud_menu_requested()
+		if hud.has_method("is_hint_open") and bool(hud.call("is_hint_open")):
+			hud.call("hide_hint")
+		else:
+			_on_hud_menu_requested()
 		get_viewport().set_input_as_handled()

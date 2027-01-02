@@ -118,6 +118,45 @@ func _apply_font_scale_live() -> void:
 		_lbl_play_mode.add_theme_font_size_override("font_size", int(round(15.0 * fs)))
 	if _lbl_play_timer != null:
 		_lbl_play_timer.add_theme_font_size_override("font_size", int(round(13.0 * fs)))
+	# 切換語系時原地即時刷新工坊編輯器按鈕、佔位字與工具庫
+	if _btn_undo != null:
+		_btn_undo.text = LocKit.tr_text("復原")
+		_btn_undo.tooltip_text = LocForge.tr_f("復原上一步（Ctrl+Z）")
+	if _btn_redo != null:
+		_btn_redo.text = LocKit.tr_text("重做")
+		_btn_redo.tooltip_text = LocForge.tr_f("重做步驟（Ctrl+Y）")
+	if _btn_q_prev != null:
+		_btn_q_prev.text = LocForge.tr_f("法則預覽：開" if _preview_q_overlay else "法則預覽")
+	if _btn_playtest != null:
+		_btn_playtest.text = LocKit.tr_text("實機自證")
+	if _btn_save != null:
+		_btn_save.text = LocKit.tr_text("存書架")
+	if _btn_back != null and not _pending_exit_confirm:
+		_btn_back.text = LocKit.tr_text("返回")
+	if _btn_grid != null:
+		_btn_grid.text = LocForge.tr_f("格線吸附：開" if _show_grid else "格線吸附：關")
+	if _btn_act_rot != null:
+		_btn_act_rot.text = LocForge.tr_f("轉 90°")
+	if _btn_act_dup != null:
+		_btn_act_dup.text = LocForge.tr_f("複製")
+	if _btn_act_mir != null:
+		_btn_act_mir.text = LocForge.tr_f("鏡射")
+	if _title_edit != null:
+		_title_edit.placeholder_text = LocForge.tr_f("庭院題名……")
+	if _author_edit != null:
+		_author_edit.placeholder_text = LocForge.tr_f("作者署名")
+	if _quote_edit != null:
+		_quote_edit.placeholder_text = LocForge.tr_f("輸入庭院詩句題詞……")
+	if _btn_res_copy != null:
+		_btn_res_copy.text = LocForge.tr_f("複製碼 (C)")
+	if _btn_res_card != null:
+		_btn_res_card.text = LocForge.tr_f("匯出名片 (E)")
+	if _btn_res_remix != null:
+		_btn_res_remix.text = LocForge.tr_f("改編此境")
+	if _editing_active and _tool_list_box != null and not _ctrl.bp.is_empty():
+		_refresh_verify_pill()
+		_rebuild_tool_palette()
+		_refresh_selection_readout()
 
 
 func _process(delta: float) -> void:
@@ -337,7 +376,7 @@ func _clear_pending_exit_confirm() -> void:
 	_pending_exit_confirm = false
 	_pending_exit_timer = 0.0
 	if _btn_back != null and is_instance_valid(_btn_back):
-		_btn_back.text = "返回"
+		_btn_back.text = LocKit.tr_text("返回")
 		UiStyleKit.apply_seal_chip_state(_btn_back, false)
 
 
@@ -358,6 +397,8 @@ func _release_all_text_focus() -> void:
 func handle_key(keycode: Key, ctrl_pressed: bool = false) -> bool:
 	if not visible:
 		return false
+	if _exporting_card:
+		return true
 	var focused_ed := _any_text_edit_focused()
 	if focused_ed != null:
 		if keycode == KEY_ESCAPE or keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
@@ -611,13 +652,13 @@ func _sync_header_from_bp() -> void:
 func _refresh_verify_pill() -> void:
 	var ok := bool(_ctrl.bp.get("author_verified", false))
 	if ok:
-		_lbl_verify_pill.text = "已自證・%d 步・%s" % [int(_ctrl.bp["author_actions"]), ForgeSchema.format_time_ms(int(_ctrl.bp["author_time_ms"]))]
+		_lbl_verify_pill.text = LocForge.fmt("已自證・%d 步・%s", [int(_ctrl.bp["author_actions"]), ForgeSchema.format_time_ms(int(_ctrl.bp["author_time_ms"]))])
 		_lbl_verify_pill.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 		_verify_pill_panel.add_theme_stylebox_override("panel", UiStyleKit.paper_box(Color(0.86, 0.95, 0.93, 0.96), UiStyleKit.JADE, 9, 4, 8))
 		_btn_export.text = LocKit.tr_text("複製碼")
 		UiStyleKit.apply_seal_chip_state(_btn_export, true)
 		_btn_export.modulate.a = 1.0
-		_btn_export.tooltip_text = "複製 AXF1 離線分享短碼至剪貼簿"
+		_btn_export.tooltip_text = LocForge.tr_f("複製 AXF1 離線分享短碼至剪貼簿")
 	else:
 		_lbl_verify_pill.text = LocKit.tr_text("待自證")
 		_lbl_verify_pill.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
@@ -625,7 +666,7 @@ func _refresh_verify_pill() -> void:
 		_btn_export.text = LocKit.tr_text("待自證")
 		UiStyleKit.apply_seal_chip_state(_btn_export, false)
 		_btn_export.modulate.a = 0.72
-		_btn_export.tooltip_text = "請先點選「實機自證」親手通關一次以解鎖分享碼"
+		_btn_export.tooltip_text = LocForge.tr_f("請先點選「實機自證」親手通關一次以解鎖分享碼")
 
 
 func _rebuild_tool_palette() -> void:
@@ -635,7 +676,7 @@ func _rebuild_tool_palette() -> void:
 	_tool_meta.clear()
 	var ex_p: Dictionary = _ctrl.bp.get("extra", {}) if typeof(_ctrl.bp.get("extra", {})) == TYPE_DICTIONARY else {}
 	var tools := ForgeSchema.get_tools_for_mode(str(_ctrl.bp.get("mode", "grand_synthesis")), str(ex_p.get("dual_law", "")))
-	var group_titles := {"core": "核心點位", "mechanic": "空間機關", "decor": "庭院景致"}
+	var group_titles := {"core": LocForge.tr_f("核心點位"), "mechanic": LocForge.tr_f("空間機關"), "decor": LocForge.tr_f("庭院景致")}
 	var last_group := ""
 	for td in tools:
 		var grp := str(td.get("group", "core"))
@@ -655,12 +696,12 @@ func _rebuild_tool_palette() -> void:
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.add_theme_font_override("font", FontKit.sans())
 		btn.add_theme_font_size_override("font_size", 12)
-		btn.pressed.connect(func(): _select_tool(tid, str(td.get("hint", "在右側庭院畫布點按放置物件"))))
+		btn.pressed.connect(func(): _select_tool(tid, LocForge.tr_f(str(td.get("hint", "在右側庭院畫布點按放置物件")))))
 		_tool_list_box.add_child(btn)
 		_tool_buttons[tid] = btn
 		_tool_meta[tid] = td
 	_refresh_tool_quotas()
-	_select_tool("select", "點選拖曳或拉四角縮放\nR 旋轉・M 鏡射・Ctrl+D 複製")
+	_select_tool("select", LocForge.tr_f("點選拖曳或拉四角縮放\nR 旋轉・M 鏡射・Ctrl+D 複製"))
 
 
 func _refresh_tool_quotas() -> void:
@@ -668,7 +709,7 @@ func _refresh_tool_quotas() -> void:
 		var tid := str(tid_k)
 		var btn: Button = _tool_buttons[tid]
 		var td: Dictionary = _tool_meta.get(tid, {})
-		var base_lbl := str(td.get("label", tid))
+		var base_lbl := LocForge.tr_f(str(td.get("label", tid)))
 		if tid in ["select", "start", "goal", "erase", "gate"]:
 			btn.text = base_lbl
 		elif tid == "secret":
@@ -718,16 +759,16 @@ func _refresh_selection_readout() -> void:
 	var dname := ForgeSchema.get_entity_display_name(cat, str(_ctrl.bp.get("mode", "")), _ctrl.bp, idx)
 	if is_rect:
 		var r := _ctrl.get_selected_rect()
-		_lbl_sel_info.text = "已選：%s（%d×%d）" % [dname, int(round(r.size.x)), int(round(r.size.y))]
+		_lbl_sel_info.text = LocForge.fmt("已選：%s（%d×%d）", [dname, int(round(r.size.x)), int(round(r.size.y))])
 	else:
 		var pt := _ctrl.get_selected_origin()
-		_lbl_sel_info.text = "已選：%s（%d, %d）" % [dname, int(round(pt.x)), int(round(pt.y))]
+		_lbl_sel_info.text = LocForge.fmt("已選：%s（%d, %d）", [dname, int(round(pt.x)), int(round(pt.y))])
 	_lbl_sel_info.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
 
 	if _btn_act_rot != null:
 		_btn_act_rot.visible = is_rect
 	if _btn_act_dup != null:
-		_btn_act_dup.visible = not (cat in ["start", "goal", "secret", "extra:gate_rect"])
+		_btn_act_dup.visible = not (cat in ["start", "goal", "secret", "extra:gate_rect", "extra:star_switch", "extra:star_gate_blocker"])
 	var prop_lbl := _ctrl.get_selected_property_label()
 	if _btn_act_prop != null:
 		_btn_act_prop.visible = prop_lbl != ""
@@ -742,7 +783,7 @@ func _on_mode_changed(idx: int) -> void:
 	var new_mode := str(ForgeSchema.MODE_CATALOG[idx]["mode"])
 	if _ctrl.switch_mode(new_mode):
 		_after_blueprint_mutated(true)
-		show_toast("已切換至「%s」起始畫布（按 Ctrl+Z 可還原原設計）。" % str(ForgeSchema.get_mode_info(new_mode)["name"]), 3.4)
+		show_toast(LocForge.fmt("已切換至「%s」起始畫布（按 Ctrl+Z 可還原原設計）。", [LocLore.get_mode_name(new_mode, str(ForgeSchema.get_mode_info(new_mode)["name"]))]), 3.4)
 
 
 func _on_dual_law_changed(idx: int) -> void:
@@ -758,9 +799,8 @@ func _on_dual_law_changed(idx: int) -> void:
 	else:
 		ex["dual_law"] = dl
 	_ctrl.bp["extra"] = ex
-	_ctrl.bp["author_verified"] = false
-	_ctrl.bp["verified_hash"] = ""
-	_ctrl.bp["bench_seal"] = ""
+	_ctrl.sel = {}
+	_ctrl.invalidate_verification()
 	_after_blueprint_mutated(true)
 	show_toast(LocKit.tr_text("雙法・井壁") if dl == "well_walls" else (LocKit.tr_text("雙法・鏡葉") if dl == "mirror_leaf" else LocKit.tr_text("單法則")), 2.2)
 
@@ -838,11 +878,11 @@ func _on_save_pressed() -> void:
 	if ForgeLibrary.is_load_corrupted():
 		if SoundScape != null:
 			SoundScape.play_drop(false)
-		show_toast("警告：本機書架存檔受損處於唯讀護盾，尚未寫入磁碟；請至工坊書架點選「重建書架」後再存檔。", 5.0)
+		show_toast(LocForge.tr_f("警告：本機書架存檔受損處於唯讀護盾，尚未寫入磁碟；請至工坊書架點選「重建書架」後再存檔。"), 5.0)
 	else:
 		if SoundScape != null:
 			SoundScape.play_ui_confirm()
-		show_toast("已將《%s》存入本機工坊書架。" % str(_ctrl.bp["title"]))
+		show_toast(LocForge.fmt("已將《%s》存入本機工坊書架。", [str(_ctrl.bp["title"])]))
 
 
 func _on_export_pressed() -> void:
@@ -857,7 +897,7 @@ func _on_export_pressed() -> void:
 	DisplayServer.clipboard_set(str(res["code"]))
 	if SoundScape != null:
 		SoundScape.play_ui_confirm()
-	show_toast("已複製 AXF1 分享短碼至剪貼簿（%d 字元），轉傳給好友即可匯入挑戰。" % str(res["code"]).length(), 4.2)
+	show_toast(LocForge.fmt("已複製 AXF1 分享短碼至剪貼簿（%d 字元），轉傳給好友即可匯入挑戰。", [str(res["code"]).length()]), 4.2)
 
 
 func _on_export_card_pressed() -> void:
@@ -899,7 +939,7 @@ func _on_remix_pressed() -> void:
 	var remixed := ForgeBlueprintController.create_remix_blueprint(_ctrl.bp)
 	_set_result_modal_visible(false)
 	open_editor(remixed, false)
-	show_toast("已建立改編副本《%s》，可自由修改並自證成為你的專屬版本。" % str(remixed["title"]), 3.8)
+	show_toast(LocForge.fmt("已建立改編副本《%s》，可自由修改並自證成為你的專屬版本。", [str(remixed["title"])]), 3.8)
 
 
 func _on_exit_editor() -> void:
@@ -910,11 +950,11 @@ func _on_exit_editor() -> void:
 			_pending_exit_confirm = true
 			_pending_exit_timer = 5.0
 			if _btn_back != null:
-				_btn_back.text = "捨棄離"
+				_btn_back.text = LocForge.tr_f("捨棄離")
 				UiStyleKit.apply_seal_chip_state(_btn_back, true)
 			if SoundScape != null:
 				SoundScape.play_ui_move()
-			show_toast("此庭院原已通過自證！請按「存書架」覆蓋，或於 5 秒內再按「捨棄離／Esc」捨棄本次修改並保留已證原版。", 5.0)
+			show_toast(LocForge.tr_f("此庭院原已通過自證！請按「存書架」覆蓋，或於 5 秒內再按「捨棄離／Esc」捨棄本次修改並保留已證原版。"), 5.0)
 			return
 		_clear_pending_exit_confirm()
 		_ctrl.dirty = false
@@ -922,6 +962,13 @@ func _on_exit_editor() -> void:
 		exit_to_library_requested.emit()
 		return
 	if _ctrl.dirty:
+		if ForgeLibrary.is_load_corrupted() and not _pending_exit_confirm:
+			_pending_exit_confirm = true
+			_pending_exit_timer = 5.0
+			_btn_back.text = LocForge.tr_f("捨棄離")
+			UiStyleKit.apply_seal_chip_state(_btn_back, true)
+			show_toast(LocForge.tr_f("本機書架檔目前為損毀唯讀保護模式，離場不會寫入磁碟；5 秒內再按一次即捨棄離開。"), 5.0)
+			return
 		var saved := ForgeLibrary.save_entry(_ctrl.bp, false)
 		_ctrl.bp = saved["blueprint"]
 		_ctrl.dirty = false
@@ -954,7 +1001,7 @@ func _toggle_grid() -> void:
 	_release_all_text_focus()
 	_show_grid = not _show_grid
 	_grid_snap = _show_grid
-	_btn_grid.text = "格線吸附：開" if _show_grid else "格線吸附：關"
+	_btn_grid.text = LocForge.tr_f("格線吸附：開" if _show_grid else "格線吸附：關")
 	if _canvas_overlay != null:
 		_canvas_overlay.queue_redraw()
 
@@ -964,17 +1011,17 @@ func _toggle_q_preview() -> void:
 	_preview_q_overlay = not _preview_q_overlay
 	if _btn_q_prev != null:
 		UiStyleKit.apply_seal_chip_state(_btn_q_prev, _preview_q_overlay)
-		_btn_q_prev.text = "法則預覽：開" if _preview_q_overlay else "法則預覽"
+		_btn_q_prev.text = LocForge.tr_f("法則預覽：開" if _preview_q_overlay else "法則預覽")
 	if _canvas_overlay != null:
 		_canvas_overlay.queue_redraw()
-	show_toast("已開啟編輯期空間法則／射程幾何預覽（按 P 切換）。" if _preview_q_overlay else "已關閉空間法則幾何預覽。", 2.2)
+	show_toast(LocForge.tr_f("已開啟編輯期空間法則／射程幾何預覽（按 P 切換）。" if _preview_q_overlay else "已關閉空間法則幾何預覽。"), 2.2)
 
 
 func _snap_v(p: Vector2) -> Vector2:
 	var step := 4.0 if Input.is_key_pressed(KEY_SHIFT) else (ForgeSchema.GRID_STEP if _grid_snap else 1.0)
 	var b := ForgeSchema.SAFE_BOUNDS
-	var x := clampf(roundf(p.x / step) * step, b.position.x + 8.0, b.end.x - 8.0)
-	var y := clampf(roundf(p.y / step) * step, b.position.y + 8.0, b.end.y - 8.0)
+	var x := clampf(roundf(p.x / step) * step, b.position.x, b.end.x)
+	var y := clampf(roundf(p.y / step) * step, b.position.y, b.end.y)
 	return Vector2(x, y)
 
 
@@ -1189,15 +1236,15 @@ func _build_ui() -> void:
 	_dual_law_opt.item_selected.connect(_on_dual_law_changed)
 	tr.add_child(_dual_law_opt)
 
-	_title_edit = _make_paper_line_edit("庭院題名……", 18, 128, true)
+	_title_edit = _make_paper_line_edit(LocForge.tr_f("庭院題名……"), 18, 128, true)
 	tr.add_child(_title_edit)
 
-	_author_edit = _make_paper_line_edit("作者署名", 12, 106, false)
+	_author_edit = _make_paper_line_edit(LocForge.tr_f("作者署名"), 12, 106, false)
 	tr.add_child(_author_edit)
 
 	_verify_pill_panel = PanelContainer.new()
 	_verify_pill_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_lbl_verify_pill = FontKit.make_label("未自證", 11, UiStyleKit.ACCENT_DEEP, false)
+	_lbl_verify_pill = FontKit.make_label(LocForge.tr_f("未自證"), 11, UiStyleKit.ACCENT_DEEP, false)
 	_verify_pill_panel.add_child(_lbl_verify_pill)
 	tr.add_child(_verify_pill_panel)
 
@@ -1207,25 +1254,25 @@ func _build_ui() -> void:
 
 	_btn_undo = UiStyleKit.make_seal_chip(LocKit.tr_text("復原"), false)
 	_btn_undo.custom_minimum_size = Vector2(52, 30)
-	_btn_undo.tooltip_text = "復原上一步（Ctrl+Z）"
+	_btn_undo.tooltip_text = LocForge.tr_f("復原上一步（Ctrl+Z）")
 	_btn_undo.pressed.connect(trigger_undo)
 	tr.add_child(_btn_undo)
 
 	_btn_redo = UiStyleKit.make_seal_chip(LocKit.tr_text("重做"), false)
 	_btn_redo.custom_minimum_size = Vector2(52, 30)
-	_btn_redo.tooltip_text = "重做步驟（Ctrl+Y）"
+	_btn_redo.tooltip_text = LocForge.tr_f("重做步驟（Ctrl+Y）")
 	_btn_redo.pressed.connect(trigger_redo)
 	tr.add_child(_btn_redo)
 
-	_btn_q_prev = UiStyleKit.make_seal_chip(LocKit.tr_text("法則預覽"), false)
+	_btn_q_prev = UiStyleKit.make_seal_chip(LocForge.tr_f("法則預覽"), false)
 	_btn_q_prev.custom_minimum_size = Vector2(82, 30)
-	_btn_q_prev.tooltip_text = "於編輯畫布即時預覽空間射程、鏡映與日影（P）"
+	_btn_q_prev.tooltip_text = LocForge.tr_f("於編輯畫布即時預覽空間射程、鏡映與日影（P）")
 	_btn_q_prev.pressed.connect(_toggle_q_preview)
 	tr.add_child(_btn_q_prev)
 
 	_btn_playtest = UiStyleKit.make_primary_pill_button(LocKit.tr_text("實機自證"), 13)
 	_btn_playtest.custom_minimum_size = Vector2(88, 30)
-	_btn_playtest.tooltip_text = "親手試玩通關以驗證可解性（F5）"
+	_btn_playtest.tooltip_text = LocForge.tr_f("親手試玩通關以驗證可解性（F5）")
 	_btn_playtest.pressed.connect(start_author_verify_playtest)
 	tr.add_child(_btn_playtest)
 
@@ -1299,19 +1346,19 @@ func _build_ui() -> void:
 	_sel_actions_box = HBoxContainer.new()
 	_sel_actions_box.add_theme_constant_override("separation", 3)
 	_sel_actions_box.visible = false
-	_btn_act_rot = UiStyleKit.make_seal_chip("轉 90°", false, 5)
+	_btn_act_rot = UiStyleKit.make_seal_chip(LocForge.tr_f("轉 90°"), false, 5)
 	_btn_act_rot.custom_minimum_size = Vector2(42, 23)
 	_btn_act_rot.add_theme_font_size_override("font_size", 11)
 	_btn_act_rot.pressed.connect(_on_rotate_selected)
-	_btn_act_dup = UiStyleKit.make_seal_chip("複製", false, 5)
+	_btn_act_dup = UiStyleKit.make_seal_chip(LocForge.tr_f("複製"), false, 5)
 	_btn_act_dup.custom_minimum_size = Vector2(36, 23)
 	_btn_act_dup.add_theme_font_size_override("font_size", 11)
 	_btn_act_dup.pressed.connect(_on_duplicate_selected)
-	_btn_act_mir = UiStyleKit.make_seal_chip("鏡射", false, 5)
+	_btn_act_mir = UiStyleKit.make_seal_chip(LocForge.tr_f("鏡射"), false, 5)
 	_btn_act_mir.custom_minimum_size = Vector2(36, 23)
 	_btn_act_mir.add_theme_font_size_override("font_size", 11)
 	_btn_act_mir.pressed.connect(_on_mirror_selected)
-	_btn_act_prop = UiStyleKit.make_seal_chip("屬性", true, 5)
+	_btn_act_prop = UiStyleKit.make_seal_chip(LocForge.tr_f("屬性"), true, 5)
 	_btn_act_prop.custom_minimum_size = Vector2(52, 23)
 	_btn_act_prop.add_theme_font_size_override("font_size", 11)
 	_btn_act_prop.pressed.connect(func(): _on_cycle_prop(1))
@@ -1322,32 +1369,32 @@ func _build_ui() -> void:
 	lv.add_child(_sel_actions_box)
 
 	# 庭院題詞與隱藏殘頁文案欄位
-	var q_lbl := FontKit.make_label("庭院題詞（顯示於名片與開局）", 10, UiStyleKit.INK_SUB, false)
+	var q_lbl := FontKit.make_label(LocForge.tr_f("庭院題詞（顯示於名片與開局）"), 10, UiStyleKit.INK_SUB, false)
 	lv.add_child(q_lbl)
-	_quote_edit = _make_paper_line_edit("輸入庭院詩句題詞……", 28, 0, false)
+	_quote_edit = _make_paper_line_edit(LocForge.tr_f("輸入庭院詩句題詞……"), 28, 0, false)
 	lv.add_child(_quote_edit)
 
 	_sec_box = VBoxContainer.new()
 	_sec_box.add_theme_constant_override("separation", 3)
 	_sec_box.visible = false
-	_sec_box.add_child(FontKit.make_label("隱藏殘頁・題名與詩句", 10, UiStyleKit.JADE_DEEP, false))
-	_sec_title_edit = _make_paper_line_edit("殘頁題名（至多 14 字）", 14, 0, false)
-	_sec_line_edit = _make_paper_line_edit("殘頁詩句（至多 34 字）", 34, 0, false)
+	_sec_box.add_child(FontKit.make_label(LocForge.tr_f("隱藏殘頁・題名與詩句"), 10, UiStyleKit.JADE_DEEP, false))
+	_sec_title_edit = _make_paper_line_edit(LocForge.tr_f("殘頁題名（至多 14 字）"), 14, 0, false)
+	_sec_line_edit = _make_paper_line_edit(LocForge.tr_f("殘頁詩句（至多 34 字）"), 34, 0, false)
 	_sec_box.add_child(_sec_title_edit)
 	_sec_box.add_child(_sec_line_edit)
 	lv.add_child(_sec_box)
 
-	_btn_grid = UiStyleKit.make_seal_chip("格線吸附：開", false)
+	_btn_grid = UiStyleKit.make_seal_chip(LocForge.tr_f("格線吸附：開"), false)
 	_btn_grid.custom_minimum_size = Vector2(0, 24)
 	_btn_grid.add_theme_font_size_override("font_size", 12)
 	_btn_grid.pressed.connect(_toggle_grid)
 	lv.add_child(_btn_grid)
 
-	_lbl_sel_info = FontKit.make_label("Ctrl+Z/Y 復原重做・P 法則預覽・F5 自證", 11, UiStyleKit.INK_SUB, false)
+	_lbl_sel_info = FontKit.make_label(LocForge.tr_f("Ctrl+Z/Y 復原重做・P 法則預覽・F5 自證"), 11, UiStyleKit.INK_SUB, false)
 	_lbl_sel_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lv.add_child(_lbl_sel_info)
 
-	_lbl_tool_hint = FontKit.make_label("點選拖曳，拖曳四角縮放；R 旋轉、M 鏡射、Ctrl+D 複製", 11, UiStyleKit.INK_SUB, false)
+	_lbl_tool_hint = FontKit.make_label(LocForge.tr_f("點選拖曳，拖曳四角縮放；R 旋轉、M 鏡射、Ctrl+D 複製"), 11, UiStyleKit.INK_SUB, false)
 	_lbl_tool_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lv.add_child(_lbl_tool_hint)
 
@@ -1461,19 +1508,19 @@ func _build_ui() -> void:
 	_btn_res_primary.pressed.connect(_on_result_primary)
 	r_btns.add_child(_btn_res_primary)
 
-	_btn_res_copy = UiStyleKit.make_seal_chip("複製碼 (C)", true, 10)
+	_btn_res_copy = UiStyleKit.make_seal_chip(LocForge.tr_f("複製碼 (C)"), true, 10)
 	_btn_res_copy.custom_minimum_size = Vector2(96, 33)
 	_btn_res_copy.add_theme_font_size_override("font_size", 13)
 	_btn_res_copy.pressed.connect(_on_export_pressed)
 	r_btns.add_child(_btn_res_copy)
 
-	_btn_res_card = UiStyleKit.make_seal_chip("匯出名片 (E)", false, 10)
+	_btn_res_card = UiStyleKit.make_seal_chip(LocForge.tr_f("匯出名片 (E)"), false, 10)
 	_btn_res_card.custom_minimum_size = Vector2(106, 33)
 	_btn_res_card.add_theme_font_size_override("font_size", 13)
 	_btn_res_card.pressed.connect(_on_export_card_pressed)
 	r_btns.add_child(_btn_res_card)
 
-	_btn_res_remix = UiStyleKit.make_seal_chip("改編此境", false, 10)
+	_btn_res_remix = UiStyleKit.make_seal_chip(LocForge.tr_f("改編此境"), false, 10)
 	_btn_res_remix.custom_minimum_size = Vector2(78, 33)
 	_btn_res_remix.add_theme_font_size_override("font_size", 13)
 	_btn_res_remix.pressed.connect(_on_remix_pressed)
@@ -1564,11 +1611,12 @@ class _ForgeCanvasOverlay extends Control:
 					var orig := _ed._ctrl.get_selected_rect().get_center() if str(_ed._ctrl.sel["kind"]) == "rect" else _ed._ctrl.get_selected_origin()
 					ObliqueDrawKit.draw_dashed_circle(self, w.world_local_to_screen(orig), 215.0 * sc, gold_c, 1.8, 44)
 			"winding_path":
-				# 顯示所有玉樁與定點玉樞之最大聯橋半徑（依藍圖 max_span 動態對齊）
+				# 顯示所有玉樁與定點玉樞之最大聯橋半徑（僅針對 pylon，排除雙法 well_orb）
 				var max_span := float(bp.get("extra", {}).get("max_span", 268.0))
 				var pts: Array[Vector2] = []
 				for a in bp.get("artifacts", []):
-					pts.append(Vector2(float(a[1]), float(a[2])))
+					if str(a[0]) == "pylon":
+						pts.append(Vector2(float(a[1]), float(a[2])))
 				for fp in bp.get("extra", {}).get("fixed_pylons", []):
 					pts.append(Vector2(float(fp[0]), float(fp[1])))
 				for pt in pts:
@@ -1613,14 +1661,16 @@ class _ForgeCanvasOverlay extends Control:
 						var hs_f := 62.0
 						var rf_s := Rect2(w.world_local_to_screen(hm - Vector2(hs_f, hs_f)), Vector2(hs_f * 2.0, hs_f * 2.0) * sc)
 						ObliqueDrawKit.draw_dashed_rect(self, rf_s, gold_c, 1.6, 6.0)
-					else:
+					elif atype_m != "well_orb":
 						ObliqueDrawKit.draw_dashed_circle(self, w.world_local_to_screen(hm), 124.0 * sc, gold_c, 1.6, 32)
 			"leaf_blind":
-				# 同時顯示西斜日輪（Q 態）長影方向線
+				# 同時顯示西斜日輪（Q 態）長影方向線（僅針對銀杏葉屏）
 				var sun_w := Vector2(30.0, 480.0)
 				var sun_ws := w.world_local_to_screen(sun_w)
 				draw_circle(sun_ws, 9.0, gold_c)
 				for a in bp.get("artifacts", []):
+					if str(a[0]) != "leaf":
+						continue
 					var lp := Vector2(float(a[1]), float(a[2]))
 					var dir := (lp - sun_w).normalized()
 					var far_p := lp + dir * 240.0

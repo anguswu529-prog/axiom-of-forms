@@ -157,10 +157,19 @@ static func export_scroll_card(host: Node, vp: Viewport, raw_bp: Dictionary, cus
 	bot_v.add_child(code_lbl)
 	root.add_child(bot_v)
 
+	if host == null or not is_instance_valid(host) or not host.is_inside_tree():
+		svp.queue_free()
+		return {"ok": false, "path": out_path, "invite": invite, "msg": "卷軸名片離屏擷取環境已中斷，請重試。"}
 	host.add_child(svp)
 	await host.get_tree().process_frame
+	if not is_instance_valid(svp) or not is_instance_valid(host) or not host.is_inside_tree():
+		if is_instance_valid(svp):
+			svp.queue_free()
+		return {"ok": false, "path": out_path, "invite": invite, "msg": "卷軸名片離屏擷取已取消。"}
 	await host.get_tree().process_frame
 	await RenderingServer.frame_post_draw
+	if not is_instance_valid(svp):
+		return {"ok": false, "path": out_path, "invite": invite, "msg": "卷軸名片離屏擷取失敗，請重試。"}
 	var card_tex := svp.get_texture()
 	var card_img: Image = card_tex.get_image() if card_tex != null else null
 	svp.queue_free()

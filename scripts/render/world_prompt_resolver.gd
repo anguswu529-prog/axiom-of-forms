@@ -160,21 +160,24 @@ static func draw_contextual_prompts(
 	var explicit_mode := gs_ctx != null and str(gs_ctx.get("rule_hint_mode")) == "explicit"
 	match mode:
 		"fang_yuan", "grand_synthesis":
+			var on_tt_sw_p := false
 			if lv.has("turntable"):
 				var tt_sw: Vector2 = (lv["turntable"] as Dictionary).get("switch_pos", (lv["turntable"] as Dictionary).get("center", Vector2(480, 280)))
-				if p_local.distance_to(tt_sw) <= 64.0:
+				if p_local.distance_to(tt_sw) <= 56.0:
 					q_prompts.append({"pos": tt_sw + off_y + Vector2(0.0, -24.0), "key": k_q, "txt": "轉動石盤"})
-			var ju_rot_on := bool(st.get("ju_rotated", false))
-			var ju_a := SpatialRules.find_artifact(st, "ju")
-			var gpos_l: Vector2 = lv["goal_pos"]
-			var ju_near_goal := (not ju_rot_on) and carry_id != "ju" and not ju_a.is_empty() and SpatialRules.point_in_rotated_square(gpos_l, ju_a["pos"] as Vector2, float(ju_a["half_size"]), 0.0)
-			if ju_near_goal:
-				q_prompts.append({"pos": gpos_l + off_y + Vector2(0.0, 14.0), "key": k_q, "txt": "轉 45°"})
-			elif carry_id == "ju":
-				q_prompts.append({"pos": gp + Vector2(0.0, -24.0), "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
-			elif not ju_a.is_empty() and (mode == "grand_synthesis" or p_local.distance_to(ju_a["pos"] as Vector2) <= 112.0):
-				var j_anchor := (ju_a["pos"] as Vector2) + off_y + Vector2(0.0, -34.0)
-				q_prompts.append({"pos": j_anchor, "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
+					on_tt_sw_p = true
+			if not on_tt_sw_p:
+				var ju_rot_on := bool(st.get("ju_rotated", false))
+				var ju_a := SpatialRules.find_artifact(st, "ju")
+				var gpos_l: Vector2 = lv["goal_pos"]
+				var ju_near_goal := (not ju_rot_on) and carry_id != "ju" and not ju_a.is_empty() and SpatialRules.point_in_rotated_square(gpos_l, ju_a["pos"] as Vector2, float(ju_a["half_size"]), 0.0)
+				if ju_near_goal:
+					q_prompts.append({"pos": gpos_l + off_y + Vector2(0.0, 14.0), "key": k_q, "txt": "轉 45°"})
+				elif carry_id == "ju":
+					q_prompts.append({"pos": gp + Vector2(0.0, -24.0), "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
+				elif not ju_a.is_empty() and (mode == "grand_synthesis" or p_local.distance_to(ju_a["pos"] as Vector2) <= 112.0):
+					var j_anchor := (ju_a["pos"] as Vector2) + off_y + Vector2(0.0, -34.0)
+					q_prompts.append({"pos": j_anchor, "key": k_q, "txt": "轉 0°" if ju_rot_on else "轉 45°"})
 		"well_sky":
 			var is_wide := bool(st.get("well_wide", false))
 			var wc_l := SpatialRules.get_well_center(st)
@@ -239,6 +242,10 @@ static func draw_contextual_prompts(
 				if p_local.distance_to(st["portal_sun"] as Vector2) <= pr or p_local.distance_to(st["portal_moon"] as Vector2) <= pr:
 					ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_q, LocKit.tr_text("折躍"), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
 					return
+				var cast_re: Dictionary = probe.get("portal_cast", {})
+				if bool(cast_re.get("valid", false)):
+					ArtifactDrawKit.draw_world_key_prompt(canvas, (cast_re["pos"] as Vector2) + off_y, k_q, LocKit.tr_text("投月環"), pal["gold"], pal["accent"], pal["ink"], time_sec, true, false, true)
+					return
 			elif not has_sun:
 				ArtifactDrawKit.draw_world_key_prompt(canvas, gp + Vector2(0.0, -14.0), k_sp, LocKit.tr_text("定陽環"), pal["gold"], pal["accent"], pal["ink"], time_sec, false, true, true)
 				return
@@ -249,18 +256,27 @@ static func draw_contextual_prompts(
 			return
 
 	var suppress_space := (mode == "yin_yang" and SpatialRules.point_in_any_rect(p_local, lv.get("thresholds", [])))
-	if not suppress_space and str(lv.get("reaction", "")) == "push_monoliths":
+	var rx_p: String = str(lv.get("reaction", ""))
+	if not suppress_space and rx_p == "push_monoliths":
+		var f_p: Vector2 = st.get("facing", Vector2(0.0, -1.0))
+		if f_p.length_squared() < 0.01:
+			f_p = Vector2(0.0, -1.0)
+		var push_dir := Vector2(signf(f_p.x), 0.0) if absf(f_p.x) >= absf(f_p.y) else Vector2(0.0, signf(f_p.y))
 		var near_m: Dictionary = {}
 		var best_md := 64.0
 		for a_m in st.get("artifacts", []):
 			if not bool(a_m.get("pushable", false)):
 				continue
-			var md := p_local.distance_to(a_m["pos"] as Vector2)
-			if md < best_md:
+			var to_m := (a_m["pos"] as Vector2) - p_local
+			var md := to_m.length()
+			if md < best_md and md > 0.1 and to_m.normalized().dot(push_dir) > 0.35:
 				best_md = md
 				near_m = a_m
 		if not near_m.is_empty():
 			sp_prompt = {"pos": (near_m["pos"] as Vector2) + off_y, "key": k_sp, "txt": "推碑", "hi": true}
+	elif not suppress_space and rx_p == "echo_anti_tide":
+		var is_lt_p := bool(st.get("tide_low", false))
+		sp_prompt = {"pos": gp + Vector2(0.0, -24.0), "key": k_sp, "txt": "漲潮" if is_lt_p else "退潮", "hi": true}
 	elif not suppress_space:
 		if carry_id == "":
 			var best_art: Dictionary = probe.get("pickable_art", {})

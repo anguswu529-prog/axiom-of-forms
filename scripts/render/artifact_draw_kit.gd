@@ -31,6 +31,36 @@ static func draw_artifact(
 		canvas.draw_arc(pos, pulse_r, 0.0, TAU, 40, Color(gold_col.r, gold_col.g, gold_col.b, 0.86), 2.0, true)
 		ObliqueDrawKit.draw_dashed_circle(canvas, pos, pulse_r + 5.0, Color(accent_col.r, accent_col.g, accent_col.b, 0.45), 1.2, 24)
 
+	# 優先使用精繪 2D 古器精靈，並配搭實體 3D 玉石托盤底台與斜向接地影，令古器穩重釘於石面、不再飄浮單薄
+	var spr_key := SpriteKit.resolve_artifact_sprite_key(art)
+	if spr_key != "":
+		var art_tex := SpriteKit.get_tex(spr_key)
+		if art_tex != null:
+			var is_tall_prop := spr_key in ["art_pier", "art_censer", "art_pylon"]
+			canvas.draw_circle(pos + Vector2(5.5, 9.0), 25.0, Color(ink_col.r, ink_col.g, ink_col.b, 0.26))
+			canvas.draw_circle(c, 30.0, Color(rim_col.r, rim_col.g, rim_col.b, 0.16))
+			if not is_tall_prop:
+				if spr_key == "art_ju":
+					var hs_p := 22.0
+					var b_pts := _rot_rect_pts(c + Vector2(0.0, 5.0), Vector2(-hs_p, -hs_p), Vector2(hs_p * 2.0, hs_p * 2.0), ju_rot)
+					canvas.draw_colored_polygon(b_pts, rim_col.darkened(0.32))
+					var p_pts := _rot_rect_pts(c, Vector2(-hs_p, -hs_p), Vector2(hs_p * 2.0, hs_p * 2.0), ju_rot)
+					canvas.draw_colored_polygon(p_pts, Color(0.985, 0.962, 0.915, 0.96))
+					var p_line := p_pts.duplicate()
+					p_line.append(p_pts[0])
+					canvas.draw_polyline(p_line, rim_col, 2.2, true)
+				else:
+					canvas.draw_circle(c + Vector2(0.0, 5.0), 24.0, rim_col.darkened(0.30))
+					canvas.draw_circle(c, 24.0, Color(0.975, 0.965, 0.935, 0.96))
+					canvas.draw_arc(c, 24.0, 0.0, TAU, 40, rim_col, 2.4, true)
+					canvas.draw_arc(c, 20.0, 0.0, TAU, 36, Color(gold_col.r, gold_col.g, gold_col.b, 0.56), 1.1, true)
+			var spr_rot := ju_rot if spr_key == "art_ju" else (sin(time_sec * 1.8) * 0.05 if spr_key == "art_leaf" else 0.0)
+			var spr_sz := 54.0 if is_tall_prop else 44.0
+			var spr_pos := (c + Vector2(0.0, -4.0)) if is_tall_prop else c
+			var spr_col := Color(0.96, 0.99, 1.0, 1.0) if (spr_key == "art_taiji" and is_inverted_wu) else Color.WHITE
+			SpriteKit.draw_sprite_quad(canvas, art_tex, spr_pos, Vector2(spr_sz, spr_sz), spr_rot, false, spr_col)
+			return
+
 	match shape:
 		"circle":
 			_draw_bronze_compass_gui(canvas, pos, c, rim_col, gold_col, accent_col, ink_col, time_sec)
@@ -436,6 +466,13 @@ static func draw_carried_mini_icon(canvas: CanvasItem, orb_p: Vector2, icon_id: 
 	canvas.draw_circle(orb_p, 15.5, Color(gold_col.r, gold_col.g, gold_col.b, 0.18))
 	canvas.draw_circle(orb_p, 11.8, Color(0.99, 0.975, 0.935, 0.97))
 	canvas.draw_arc(orb_p, 11.8, 0.0, TAU, 24, gold_col, 2.0, true)
+
+	var mini_key := SpriteKit.resolve_carried_sprite_key(icon_id)
+	if mini_key != "":
+		var mini_tex := SpriteKit.get_tex(mini_key)
+		if mini_tex != null:
+			SpriteKit.draw_sprite_quad(canvas, mini_tex, orb_p, Vector2(19.0, 19.0), 0.0, false, Color.WHITE)
+			return
 
 	match icon_id:
 		"gui":

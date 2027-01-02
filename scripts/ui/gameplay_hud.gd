@@ -108,9 +108,14 @@ func _on_settings_changed() -> void:
 	_apply_font_scale_live()
 	_apply_input_device_prompts()
 	_apply_rule_hint_visibility()
-	if not _level.is_empty():
+	if _in_summit:
+		set_summit_mode(true)
+	elif not _level.is_empty():
 		_apply_colophon_content(_level)
+	if not _level.is_empty():
 		_sync_par_and_badge_visibility()
+	if _hint_overlay != null and _hint_overlay.visible:
+		_refresh_hint_text()
 
 
 func _sync_par_and_badge_visibility() -> void:
@@ -335,19 +340,19 @@ func snap_hud_now(faded_immersion: bool = false) -> void:
 
 func _format_calligraphy_poem(raw_quote: String) -> String:
 	if GameState.locale == "en":
-		if raw_quote.length() <= 32:
+		if raw_quote.length() <= 26:
 			return "\"%s\"" % raw_quote
 		var semi_en := raw_quote.find("; ")
 		if semi_en > 0 and semi_en < raw_quote.length() - 3:
 			return "\"%s;\n %s\"" % [raw_quote.substr(0, semi_en), raw_quote.substr(semi_en + 2)]
 		var comma_en := raw_quote.find(", ")
-		if comma_en > 10 and comma_en < raw_quote.length() - 4:
+		if comma_en > 8 and comma_en < raw_quote.length() - 4:
 			return "\"%s,\n %s\"" % [raw_quote.substr(0, comma_en), raw_quote.substr(comma_en + 2)]
-		var sp_en := raw_quote.find(" ", int(raw_quote.length() * 0.48))
+		var sp_en := raw_quote.find(" ", int(raw_quote.length() * 0.46))
 		if sp_en > 0:
 			return "\"%s\n %s\"" % [raw_quote.substr(0, sp_en), raw_quote.substr(sp_en + 1)]
 		return "\"%s\"" % raw_quote
-	if raw_quote.length() <= 17:
+	if raw_quote.length() <= 15:
 		return "「%s」" % raw_quote
 	var semi := raw_quote.find("；")
 	if semi > 0 and semi < raw_quote.length() - 2:
@@ -402,9 +407,9 @@ func _apply_sky_adaptive_tone(lv: Dictionary) -> void:
 	var approx_tl: Color = st_c.lerp(sm_c, 0.22).lerp(sun_c, 0.44)
 	_dark_sky = _relative_luminance(approx_tl) < 0.18
 
-	# 右上遠離日暈（uv≈0.88,0.05）：貼合 pastel_sky 著色器純天幕漸層亮度（中天色 18%，不含暖陽暈）
+	# 右上遠離日暈（uv≈0.88,0.05）：貼合 pastel_sky 著色器純天幕漸層亮度，閾值 0.28 確保中暗天幕（Ch20/Ch30）高對比可讀
 	var approx_tr: Color = st_c.lerp(sm_c, 0.18)
-	_dark_tr = _relative_luminance(approx_tr) < 0.18
+	_dark_tr = _relative_luminance(approx_tr) < 0.28
 
 	# 右側中天（供右側十境登高微星軸自動適應天色極性；中暗暮色如第捌章亦切為月白淨字）
 	var approx_rm: Color = st_c.lerp(sm_c, 0.45)
@@ -435,6 +440,9 @@ func _apply_sky_adaptive_tone(lv: Dictionary) -> void:
 	UiStyleKit.apply_floating_shortcut_tone(_btn_hint, _dark_tr, false)
 	UiStyleKit.apply_floating_shortcut_tone(_btn_reset, _dark_tr, false)
 	UiStyleKit.apply_floating_shortcut_tone(_btn_scroll, _dark_tr, true)
+	if _lbl_speedrun != null:
+		_lbl_speedrun.add_theme_color_override("font_color", Color("#FFE6A6") if _dark_tr else UiStyleKit.ACCENT_DEEP)
+		UiStyleKit.apply_text_halo(_lbl_speedrun, _dark_tr, false)
 	if _ascension_axis != null:
 		_ascension_axis.sync_progress(_active_chapter_id, _in_summit, _dark_right)
 
@@ -636,11 +644,34 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 			cast_cached = fp_cast if not fp_cast.is_empty() else SpatialRulesExt.get_portal_cast_target(_level, state)
 			mode_sig = "%s|%s|%s|%s|%s" % [str(hs_s), str(hm_s), str(on_ring_cached), str(bool(recast_cached.get("recast", false))), str(bool(cast_cached.get("valid", false)))]
 
+	var rx: String = str(_level.get("reaction", ""))
+	var has_tt: bool = _level.has("turntable")
+	var on_tt_sw := false
+	var tt_rot := int(state.get("turntable_rot", 0))
+	if has_tt:
+		var tt_d: Dictionary = _level["turntable"]
+		var sw_p: Vector2 = tt_d.get("switch_pos", tt_d.get("center", Vector2(480, 280)))
+		on_tt_sw = ppos.distance_to(sw_p) <= 56.0
+	var sun_rad := (rx == "sun_portal") and SpatialRulesReactions.is_sun_portal_radiating(_level, state)
+	var raft_w := false
+	if rx == "weighted_raft":
+		for rr_h in _level.get("high_tide_rafts", []):
+			if SpatialRulesReactions.is_raft_weighted(state, rr_h as Rect2):
+				raft_w = true
+				break
+	var near_mono_sig := false
+	if rx == "push_monoliths":
+		for a_ms in state.get("artifacts", []):
+			if bool(a_ms.get("pushable", false)) and ppos.distance_to(a_ms["pos"] as Vector2) <= 64.0:
+				near_mono_sig = true
+				break
 	var on_bridge := not (_level["bounds"] as Rect2).has_point(ppos)
-	var hud_sig := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
+	var hud_sig := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%d|%s|%s|%s|%s|%s" % [
 		mode, cid, str(cleared), str(on_bridge), str(_in_summit), str(GameState.use_gamepad_prompts),
 		str(int(state.get("q_uses", 0)) == 0), str(int(state.get("carry_uses", 0)) == 0),
-		str(pickable.get("id", "")), str(near_blk.get("id", "")), mode_sig
+		str(pickable.get("id", "")), str(near_blk.get("id", "")), mode_sig,
+		rx, str(on_tt_sw), tt_rot, str(bool(state.get("tide_low", false))), str(sun_rad), str(raft_w),
+		str(bool(state.get("gate_open", false))), str(near_mono_sig)
 	]
 	if hud_sig == _last_hud_sig:
 		return
@@ -766,6 +797,42 @@ func _update_state_and_keycaps(state: Dictionary, frame_probe: Dictionary = {}) 
 			_lbl_q_desc.text = LocKit.tr_text("轉尺切豎鏡" if bool(state.get("ju_rotated", false)) else "轉尺切橫鏡")
 			_q_ready = true
 
+	# v3.0.0 九大跨法則反應專屬鍵帽與狀態覆寫
+	if rx == "push_monoliths":
+		var near_mono := false
+		for a_m in state.get("artifacts", []):
+			if bool(a_m.get("pushable", false)) and ppos.distance_to(a_m["pos"] as Vector2) <= 64.0:
+				near_mono = true
+				break
+		_lbl_space_desc.text = LocKit.tr_text("推碑")
+		_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP if near_mono else UiStyleKit.INK)
+		UiStyleKit.apply_jade_keycap_style(_cap_space, near_mono)
+		var g_m := LocKit.tr_text("北門已開" if bool(state.get("gate_open", false)) else "雙樞待鎮")
+		_lbl_state_badge.text = "%s%s%s" % [_lbl_state_badge.text, sep_dot, g_m]
+	elif rx == "echo_anti_tide":
+		var is_lt := bool(state.get("tide_low", false))
+		_lbl_space_desc.text = LocKit.tr_text("漲潮" if is_lt else "退潮")
+		_lbl_space_desc.add_theme_color_override("font_color", UiStyleKit.JADE_DEEP)
+		UiStyleKit.apply_jade_keycap_style(_cap_space, true)
+		var sp_e := LocKit.tr_text("分影同行中" if bool(state.get("split_active", false)) else "真身合一")
+		var td_e := LocKit.tr_text("退潮" if is_lt else "漲潮")
+		var gt_e := LocKit.tr_text("北門已開" if g_open_cached else "雙樞待鎮")
+		_lbl_state_badge.text = "%s%s%s%s%s%s" % [sp_e, sep_dot, td_e, sep_dot, gt_e, gate_suffix]
+	elif rx == "echo_yin_yang":
+		var sp_y := LocKit.tr_text("分影同行中" if bool(state.get("split_active", false)) else "真身合一")
+		var gt_y := LocKit.tr_text("北門已開" if g_open_cached else "雙樞待鎮")
+		_lbl_state_badge.text = "%s%s%s%s" % [sp_y, sep_dot, gt_y, gate_suffix]
+	elif rx == "sun_portal" and sun_rad:
+		_lbl_state_badge.text = "%s%s%s" % [_lbl_state_badge.text, sep_dot, LocKit.tr_text("引陽燃橋")]
+	elif rx == "weighted_raft" and raft_w:
+		_lbl_state_badge.text = "%s%s%s" % [_lbl_state_badge.text, sep_dot, LocKit.tr_text("香鼎鎮筏")]
+	if has_tt:
+		var deg_tt := (tt_rot % 4) * 90
+		_lbl_state_badge.text = "%s%s%d°" % [_lbl_state_badge.text, sep_dot, deg_tt]
+		if on_tt_sw:
+			_lbl_q_desc.text = LocKit.tr_text("轉動石盤")
+			_q_ready = true
+
 	_refresh_q_keycap_pulse()
 
 
@@ -777,9 +844,13 @@ func show_epilogue(total_actions: int, master_count: int = 0) -> void:
 	var sec_suffix := ("　｜　尋得隱藏殘頁 %d／%d" % [sec_cnt, GameState.TOTAL_CHAPTERS]) if sec_cnt > 0 else ""
 	var sr_suffix := ("　｜　全境速通 %s" % ForgeSchema.format_time_ms(_epilogue_speedrun_ms)) if _epilogue_speedrun_ms > 0 else ""
 	if GameState.locale == "en":
-		_epilogue_stats.text = "All %d Realms Cleared · %d Actions · Secrets %d/%d" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), sec_cnt, GameState.TOTAL_CHAPTERS]
+		var par_en := (" · Par %d/%d" % [master_count, GameState.TOTAL_CHAPTERS]) if GameState.show_par_challenge else ""
+		var sr_en := (" · Speedrun %s" % ForgeSchema.format_time_ms(_epilogue_speedrun_ms)) if _epilogue_speedrun_ms > 0 else ""
+		_epilogue_stats.text = "All %d Realms Cleared · %d Actions%s · Secrets %d/%d%s" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), par_en, sec_cnt, GameState.TOTAL_CHAPTERS, sr_en]
 	elif GameState.locale == "ja":
-		_epilogue_stats.text = "全%d境踏破　｜　操作 %d 回　｜　隠し残頁 %d／%d" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), sec_cnt, GameState.TOTAL_CHAPTERS]
+		var par_ja := ("　｜　妙手 %d／%d" % [master_count, GameState.TOTAL_CHAPTERS]) if GameState.show_par_challenge else ""
+		var sr_ja := ("　｜　速通 %s" % ForgeSchema.format_time_ms(_epilogue_speedrun_ms)) if _epilogue_speedrun_ms > 0 else ""
+		_epilogue_stats.text = "全%d境踏破　｜　操作 %d 回%s　｜　隠し残頁 %d／%d%s" % [GameState.TOTAL_CHAPTERS, maxi(1, total_actions), par_ja, sec_cnt, GameState.TOTAL_CHAPTERS, sr_ja]
 	elif GameState.show_par_challenge:
 		_epilogue_stats.text = "三十頁手札已歸雲海之巔　｜　全旅操作 %d 次　｜　妙手 %d／%d 境%s%s" % [maxi(1, total_actions), master_count, GameState.TOTAL_CHAPTERS, sec_suffix, sr_suffix]
 	else:
@@ -844,6 +915,15 @@ func is_modal_open() -> bool:
 	return _epilogue_overlay.visible
 
 
+func is_hint_open() -> bool:
+	return _hint_overlay != null and _hint_overlay.visible
+
+
+func hide_hint() -> void:
+	if _hint_overlay != null:
+		_hint_overlay.visible = false
+
+
 func _build_floating_hud() -> void:
 	_hud_chrome = Control.new()
 	_hud_chrome.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -870,10 +950,12 @@ func _build_floating_hud() -> void:
 	_lbl_chapter.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP)
 	left_v.add_child(_lbl_chapter)
 
-	# 第二列：全作唯一使用真實開源毛筆書法字體之處——本境經典詩詞！
+	# 第二列：全作唯一使用真實開源毛筆書法字體之處——本境經典詩詞（限定寬度防壓北門牌坊）
 	_lbl_poem = Label.new()
+	_lbl_poem.custom_minimum_size = Vector2(448, 0)
+	_lbl_poem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_poem.add_theme_font_override("font", FontKit.calligraphy())
-	_lbl_poem.add_theme_font_size_override("font_size", 23)
+	_lbl_poem.add_theme_font_size_override("font_size", 21)
 	_lbl_poem.add_theme_color_override("font_color", Color("#14222A"))
 	_lbl_poem.add_theme_constant_override("line_spacing", 1)
 	left_v.add_child(_lbl_poem)

@@ -90,6 +90,13 @@ var _pickup_from: Vector2 = Vector2.ZERO
 var _pickup_id: String = ""
 var _drop_bounce_t: float = 1.0
 var _drop_bounce_pos: Vector2 = Vector2.ZERO
+var _tt_anim_t: float = 1.0
+var _tt_anim_cid: int = -1
+var _mono_slide_t: float = 1.0
+var _mono_slide_cid: int = -1
+var _mono_slide_id: String = ""
+var _mono_slide_from: Vector2 = Vector2.ZERO
+var _mono_slide_to: Vector2 = Vector2.ZERO
 var _bridge_reveal: Dictionary = {} # cid (int) -> float [0..1]
 var _in_summit_zone: bool = false
 
@@ -111,6 +118,8 @@ var _summit_epilogue_cam: bool = false
 # 含水域章節（第參章水鏡、第柒章潮汐碧川）實時 GLSL 水域子節點池（隨滑動視窗按需掛載與即時釋放）
 var _water_nodes: Dictionary = {}
 var _bridge_by_from: Dictionary = {}
+var _static_prop_cache: Dictionary = {} # cid -> {"trees_on_g": Array[bool], "stele_on_g": bool}
+var _idle_redraw_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -408,6 +417,7 @@ func focus_chapter(chapter_id: int, is_interactive: bool = true, reset_this_chap
 	wstate["total_actions"] = 0
 
 	var lv := streamer.get_active_level()
+	_static_prop_cache.erase(cid)
 	var cst := streamer.get_active_state()
 	var init_face := Vector2(0.0, 1.0) if (not is_interactive and radius == 0) else Vector2(0.0, -1.0)
 	_reset_avatar_at(lv, cst, init_face)
@@ -449,6 +459,7 @@ func focus_custom_level(lv: Dictionary, is_interactive: bool = false, is_editing
 	wstate["bridge_unlocked_map"] = streamer.preserved_bridges
 	wstate["total_actions"] = 0
 
+	_static_prop_cache.erase(cid)
 	var cst := streamer.get_active_state()
 	cst["custom_secret_found"] = false
 	var init_face := Vector2(0.0, 1.0) if not is_interactive else Vector2(0.0, -1.0)
@@ -459,6 +470,8 @@ func focus_custom_level(lv: Dictionary, is_interactive: bool = false, is_editing
 	_summit_epilogue_cam = false
 	_overview_preview = false
 	_overview_active = false
+	_tt_anim_t = 1.0
+	_mono_slide_t = 1.0
 	_sync_visual_params_now()
 	_sync_camera_target(instant_cam)
 	_update_water_children_transform()
@@ -521,7 +534,10 @@ func reset_active_chapter() -> void:
 	wstate["bridge_unlocked_map"] = streamer.preserved_bridges
 
 	var lv := streamer.get_active_level()
+	_static_prop_cache.erase(cid)
 	var cst := streamer.get_active_state()
+	_tt_anim_t = 1.0
+	_mono_slide_t = 1.0
 	_reset_avatar_at(lv, cst, Vector2(0.0, -1.0))
 	_sync_visual_params_now()
 	_sync_camera_target(false)
@@ -634,6 +650,8 @@ func snap_visuals_now() -> void:
 	_undo_wave_t = 1.0
 	_pickup_fly_t = 1.0
 	_drop_bounce_t = 1.0
+	_tt_anim_t = 1.0
+	_mono_slide_t = 1.0
 	_opening_t = 1.0
 	_celebration_t = 1.0
 	_scatter_pages.clear()
@@ -771,6 +789,8 @@ func trigger_undo() -> bool:
 		PlaytestTelemetry.record_undo(cid)
 	_undo_wave_pos = gp_old
 	_undo_wave_t = 0.0
+	_tt_anim_t = 1.0
+	_mono_slide_t = 1.0
 	_probe_dirty = true
 	if SoundScape != null:
 		SoundScape.play_undo()
@@ -814,6 +834,8 @@ func trigger_redo() -> bool:
 		_trail.append(gp_new)
 	_action_pulse_pos = gp_new
 	_action_pulse_t = 0.0
+	_tt_anim_t = 1.0
+	_mono_slide_t = 1.0
 	_probe_dirty = true
 	if SoundScape != null:
 		SoundScape.play_snap_tick()
@@ -899,9 +921,33 @@ func trigger_primary_action() -> void:
 		elif res.has("dropped_pos"):
 			_drop_bounce_pos = SpatialRules.to_global(res["dropped_pos"] as Vector2, lv)
 			_drop_bounce_t = 0.0
-			_spawn_fx_burst(_drop_bounce_pos, pal_p["gold"], Color("#4A9B91"), 8)
-			if SoundScape != null:
-				SoundScape.play_drop(true)
+			if bool(res.get("pushed", false)):
+				var axis_p: String = str(st.get("mirror_axis", "horizontal"))
+				var ref_p := SpatialRules.to_global(SpatialRules.reflect_point(res["dropped_pos"] as Vector2, axis_p), lv)
+				_mono_slide_cid = cid
+				_mono_slide_id = str(res.get("pushed_id", ""))
+				_mono_slide_from = res.get("pushed_from", res["dropped_pos"]) as Vector2
+				_mono_slide_to = res["dropped_pos"] as Vector2
+				_mono_slide_t = 0.0 if not GameState.reduce_motion else 1.0
+				_spawn_fx_burst(_drop_bounce_pos, pal_p["gold"], Color("#C9B28A"), 12)
+				_spawn_fx_burst(ref_p, Color("#4AA8A0"), pal_p["gold"], 10)
+				if not GameState.reduce_motion:
+					_hitstop_timer = 0.032
+					_cam_kick = (wstate["facing"] as Vector2).normalized() * 2.4
+				if SoundScape != null:
+					SoundScape.play_monolith_slide()
+			else:
+				_spawn_fx_burst(_drop_bounce_pos, pal_p["gold"], Color("#4A9B91"), 8)
+				if SoundScape != null:
+					var rx_d: String = str(lv.get("reaction", ""))
+					if rx_d == "weighted_raft":
+						SoundScape.play_censer_anchor()
+					elif rx_d == "taiji_sun_invert":
+						SoundScape.play_taiji_invert()
+					elif rx_d == "sun_portal" and SpatialRulesReactions.is_sun_portal_radiating(lv, st):
+						SoundScape.play_sun_ignite()
+					else:
+						SoundScape.play_drop(true)
 	else:
 		_trigger_fail_feedback(lv, st, res, false)
 		if SoundScape != null:
@@ -930,6 +976,7 @@ func trigger_secondary_action() -> void:
 	st["player_pos"] = lp
 	st["facing"] = wstate["facing"]
 	var pre_snap := SpatialRules.clone_chapter_state(st)
+	var prev_tt_rot: int = int(st.get("turntable_rot", 0))
 	var old_gp: Vector2 = wstate["player_pos"]
 	var was_cleared := bool(st.get("cleared", false))
 	var res := SpatialRules.perform_secondary_action(lv, st)
@@ -982,9 +1029,22 @@ func trigger_secondary_action() -> void:
 		if not GameState.reduce_motion:
 			_hitstop_timer = 0.042
 			_cam_kick = kick_v
-		_spawn_fx_burst(wstate["player_pos"] as Vector2, col_a, col_b, 16)
-		if SoundScape != null:
-			SoundScape.play_law_action(mode)
+		var tt_rotated := lv.has("turntable") and int(st.get("turntable_rot", 0)) != prev_tt_rot
+		if tt_rotated:
+			_tt_anim_t = 0.0 if not GameState.reduce_motion else 1.0
+			_tt_anim_cid = cid
+			var tt_d: Dictionary = lv["turntable"]
+			var tt_c := SpatialRules.to_global(tt_d["center"] as Vector2, lv)
+			var tt_r := float(tt_d.get("radius", 138.0))
+			for k_tt in range(4):
+				var ang_tt := float(k_tt) * PI * 0.5 + PI * 0.25
+				_spawn_fx_burst(tt_c + Vector2(cos(ang_tt), sin(ang_tt)) * tt_r, pal_q["gold"], Color("#C9B28A"), 5)
+			if SoundScape != null:
+				SoundScape.play_turntable_stone()
+		else:
+			_spawn_fx_burst(wstate["player_pos"] as Vector2, col_a, col_b, 16)
+			if SoundScape != null:
+				SoundScape.play_law_action(mode)
 	else:
 		_trigger_fail_feedback(lv, st, res, true)
 		if SoundScape != null:
@@ -1127,7 +1187,10 @@ func _update_water_children_transform() -> void:
 
 func _process(delta: float) -> void:
 	_time_sec += delta
+	var prev_ov := _overview_active
 	_overview_active = interactive and not _in_summit_zone and (_overview_preview or Input.is_action_pressed("act_overview") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	if _overview_active != prev_ov and SoundScape != null and interactive:
+		SoundScape.set_bgm_muffle("overview" if _overview_active else "normal")
 	if _hitstop_timer > 0.0:
 		_hitstop_timer = maxf(0.0, _hitstop_timer - delta)
 		_cam_kick = _cam_kick.lerp(Vector2.ZERO, 1.0 - exp(-18.0 * delta))
@@ -1191,6 +1254,10 @@ func _process(delta: float) -> void:
 		_pickup_fly_t = minf(1.0, _pickup_fly_t + delta / 0.24)
 	if _drop_bounce_t < 1.0:
 		_drop_bounce_t = minf(1.0, _drop_bounce_t + delta / 0.28)
+	if _tt_anim_t < 1.0:
+		_tt_anim_t = minf(1.0, _tt_anim_t + delta / 0.26)
+	if _mono_slide_t < 1.0:
+		_mono_slide_t = minf(1.0, _mono_slide_t + delta / 0.16)
 	if _opening_t < 1.0:
 		_opening_t = minf(1.0, _opening_t + delta / 3.4)
 	if _celebration_t < 1.0:
@@ -1258,11 +1325,13 @@ func _process(delta: float) -> void:
 		_undo_rep_t = 0.0
 
 	# 統一由 InputMap 驅動鍵盤（WASD／方向鍵）與手把（左搖桿／十字鍵）360° 連續移動（附 65ms 斜向釋放緩衝）
+	var moved_this_frame := false
 	if interactive:
 		var inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if inp.length() > 1.0:
 			inp = inp.normalized()
 		if inp.length_squared() > 0.01:
+			moved_this_frame = true
 			# 65ms 斜向釋放緩衝：僅在剛放開斜向雙鍵之一、且殘留單鍵仍為原斜向分量（dot > 0.55）時保留斜向朝向，改按他向立即切換
 			var inp_dir := inp.normalized()
 			var is_diag := absf(inp.x) > 0.25 and absf(inp.y) > 0.25
@@ -1417,6 +1486,7 @@ func _process(delta: float) -> void:
 			_diag_grace_t = maxf(0.0, _diag_grace_t - delta)
 
 	# 行者朝向角度最短弧平滑插值（主動打破 180° 對極死鎖，確保任意轉身皆順暢不倒退滑步）
+	var prev_vis_face := _vis_facing
 	var tgt_face: Vector2 = wstate.get("facing", Vector2(0.0, -1.0))
 	if tgt_face.length_squared() > 0.01:
 		_vis_facing = step_visual_facing(_vis_facing, tgt_face, delta)
@@ -1431,7 +1501,34 @@ func _process(delta: float) -> void:
 		_trail[i] = _trail[i].lerp(_trail[i + 1], 1.0 - exp(-15.0 * delta))
 
 	_update_water_children_transform()
-	queue_redraw()
+	# 解謎靜止思考期降頻節流：有移動／轉向／動畫／粒子／鏡頭緩動時全速 60+ FPS，完全靜止時降為 ~15 Hz 省電 75%
+	var needs_full_hz := (
+		moved_this_frame or not interactive
+		or prev_vis_face.distance_squared_to(_vis_facing) > 0.0001
+		or _edge_ripple_t < 1.0 or _action_pulse_t < 1.0 or _q_wave_t < 1.0
+		or _unite_t < 1.0 or _warp_t < 1.0 or _fail_pulse_t < 1.0
+		or _cam_shake_t < 1.0 or _undo_wave_t < 1.0 or _pickup_fly_t < 1.0
+		or _drop_bounce_t < 1.0 or _tt_anim_t < 1.0 or _mono_slide_t < 1.0
+		or _opening_t < 1.0 or _celebration_t < 1.0
+		or not _fx_burst.is_empty() or not _footprints.is_empty()
+		or not _bridge_reveal.is_empty() or not _scatter_pages.is_empty()
+		or _cam_kick.length_squared() > 0.01
+		or absf(_vis_scale - _get_desired_scale()) > 0.0008
+		or _cam_center.distance_squared_to(_compute_desired_cam_center()) > 0.25
+		or _vis_blend_dirty
+		or absf(_vis_ju_rot - _tgt_ju_rot) > 0.001 or absf(_vis_well_r - _tgt_well_r) > 0.1
+		or absf(_vis_wu_blend - _tgt_wu_blend) > 0.001 or absf(_vis_sun_t - _tgt_sun_t) > 0.001
+		or absf(_vis_curve_sign - _tgt_curve_sign) > 0.001 or absf(_vis_tide_blend - _tgt_tide_blend) > 0.001
+		or absf(_vis_split_alpha - _tgt_split_alpha) > 0.001
+	)
+	if needs_full_hz:
+		_idle_redraw_accum = 0.0
+		queue_redraw()
+	else:
+		_idle_redraw_accum += delta
+		if _idle_redraw_accum >= 0.066:
+			_idle_redraw_accum = 0.0
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -1439,12 +1536,21 @@ func _draw() -> void:
 	var sky_pal := get_blended_sky_palette()
 	var off := _get_world_origin()
 
-	# 0. 世界底層飄浮微光塵與遠天水墨飛鳥
+	# 0. 三幕差異化活體氛圍微粒（第一幕暖金光塵、第二幕寒月螢火微雪、第三幕天機鎏金星屑）與遠天水墨飛鳥
+	var act_cid_bg: int = int(wstate.get("active_chapter", 1))
+	var act_tier := 3 if act_cid_bg >= 21 else (2 if act_cid_bg >= 11 else 1)
 	for mt in _motes:
-		var mx := float(mt["x"]) * vp.x + sin(_time_sec * 0.42 + float(mt["ph"])) * 16.0
-		var my := fposmod(float(mt["y"]) - _time_sec * float(mt["spd"]), 0.90) * vp.y + vp.y * 0.05
-		var ma := 0.20 + 0.24 * (0.5 + 0.5 * sin(_time_sec * 1.4 + float(mt["ph"])))
-		draw_circle(Vector2(mx, my), float(mt["r"]), Color(1.0, 0.98, 0.90, ma))
+		var ph_m := float(mt["ph"])
+		var mx := float(mt["x"]) * vp.x + sin(_time_sec * (0.65 if act_tier == 2 else 0.42) + ph_m) * (22.0 if act_tier == 2 else 16.0)
+		var my_dir := 1.0 if act_tier == 2 else -1.0
+		var my := fposmod(float(mt["y"]) + my_dir * _time_sec * float(mt["spd"]), 0.90) * vp.y + vp.y * 0.05
+		var ma := 0.20 + 0.28 * (0.5 + 0.5 * sin(_time_sec * (2.1 if act_tier == 2 else 1.4) + ph_m))
+		var m_col := Color(1.0, 0.98, 0.90, ma)
+		if act_tier == 2:
+			m_col = Color(0.74, 0.96, 0.94, ma * 1.15) if fmod(ph_m, 2.0) < 1.0 else Color(0.92, 0.96, 1.0, ma * 0.85)
+		elif act_tier == 3:
+			m_col = Color(1.0, 0.88, 0.56, ma * 1.18)
+		draw_circle(Vector2(mx, my), float(mt["r"]) * (1.15 if act_tier == 3 else 1.0), m_col)
 	var bird_c := Color(0.18, 0.24, 0.29, 0.34)
 	for bd in _birds:
 		var bx := fposmod(float(bd["x"]) + _time_sec * float(bd["vx"]), 1.18) * vp.x - vp.x * 0.09
@@ -1573,17 +1679,11 @@ func _draw() -> void:
 			ObliqueDrawKit.draw_rotated_ellipse(self, Vector2(cx_c, cy_c), rx_c, ry_c, -0.18, cs_col_outer)
 			ObliqueDrawKit.draw_rotated_ellipse(self, Vector2(cx_c + 18.0, cy_c + 4.0), rx_c * 0.62, ry_c * 0.58, -0.18, cs_col_inner)
 
-	# 漫步漸消淡青墨足印（貼地繪製於立體物之下）
+	# 漫步漸消淡青墨足印（貼地繪製於立體物之下，複用預烘焙單位圓零每幀三角重算）
 	for fp in _footprints:
 		var lf := clampf(float(fp["life"]) / float(fp["max_life"]), 0.0, 1.0)
 		var fa := 0.24 * lf * lf
-		var fp_pos: Vector2 = fp["pos"]
-		var ang: float = float(fp["ang"])
-		var fp_pts := PackedVector2Array()
-		for k in range(10):
-			var a := float(k) / 10.0 * TAU
-			fp_pts.append(fp_pos + Vector2(cos(a) * 3.8, sin(a) * 2.1).rotated(ang))
-		draw_colored_polygon(fp_pts, Color(0.24, 0.42, 0.44, fa))
+		ObliqueDrawKit.draw_rotated_ellipse(self, fp["pos"] as Vector2, 3.8, 2.1, float(fp["ang"]), Color(0.24, 0.42, 0.44, fa))
 
 	# 安全霧緣漣漪、操作光環、退墨悔步波、安放落定雙環與受阻空間導引（貼地繪製於立體物之下）
 	var act_lv := get_active_level()
@@ -1625,7 +1725,16 @@ func _draw() -> void:
 	# =========================================================================
 	var cid_carry: String = str(act_st.get("carrying_id", ""))
 	var is_flying_pickup := _pickup_fly_t < 1.0 and cid_carry != "" and cid_carry == _pickup_id
-	var trav_y := gp.y
+	var trav_draw_gp := gp
+	if _tt_anim_t < 1.0 and act_lv.has("turntable") and int(act_lv["id"]) == _tt_anim_cid:
+		var tt_act: Dictionary = act_lv["turntable"]
+		var tt_c_g := (tt_act["center"] as Vector2) + Vector2(0.0, float(act_lv["base_y"]))
+		var tt_r_act := float(tt_act.get("radius", 138.0))
+		if gp.distance_to(tt_c_g) <= tt_r_act + 14.0:
+			var e_tt_p := 1.0 - pow(1.0 - _tt_anim_t, 3.0)
+			var ang_p := -PI * 0.5 * (1.0 - e_tt_p)
+			trav_draw_gp = tt_c_g + (gp - tt_c_g).rotated(ang_p)
+	var trav_y := trav_draw_gp.y
 	if str(act_lv["mode"]) == "yin_yang":
 		var wu_h_t := lerpf(30.0, 0.0, _vis_wu_blend)
 		if wu_h_t > 1.2:
@@ -1634,12 +1743,12 @@ func _draw() -> void:
 				var tr_t: Rect2 = th_t
 				if tr_t.has_point(p_loc_t):
 					var min_ty := float(act_lv["base_y"]) + CourtyardRenderBase.compute_threshold_max_wu_y(act_lv, tr_t, wu_h_t) + 1.0
-					trav_y = maxf(gp.y, min_ty)
+					trav_y = maxf(trav_draw_gp.y, min_ty)
 					break
 	y_items.append({
 		"y": trav_y,
 		"kind": "traveler",
-		"pos": gp,
+		"pos": trav_draw_gp,
 		"facing": _vis_facing,
 		"carry": "" if is_flying_pickup else cid_carry,
 		"pal": act_pal,
@@ -1659,7 +1768,7 @@ func _draw() -> void:
 			"icon_id": _pickup_id,
 			"pal": act_pal,
 		})
-	y_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["y"]) < float(b["y"]))
+	y_items.sort_custom(_cmp_y_item)
 	for item in y_items:
 		_render_y_item(item)
 
@@ -1746,8 +1855,44 @@ func _draw() -> void:
 		]), Color(petal_c.r, petal_c.g, petal_c.b, 0.48))
 
 
+static func _cmp_y_item(a: Dictionary, b: Dictionary) -> bool:
+	return float(a["y"]) < float(b["y"])
+
+
 func _render_y_item(item: Dictionary) -> void:
 	match str(item["kind"]):
+		"wall_box":
+			var wb_r: Rect2 = item["rect"]
+			var wb_h: float = float(item["h"])
+			var wb_a: float = float(item.get("alpha", 1.0))
+			ObliqueDrawKit.draw_extruded_box(
+				self, wb_r, wb_h,
+				item["top"] as Color, item["front"] as Color, item["ink"] as Color,
+				false, wb_a, false
+			)
+			if bool(item.get("hatch", false)):
+				var top_wb := Rect2(wb_r.position - Vector2(0.0, wb_h), wb_r.size)
+				var h_col := Color(0.95, 0.97, 1.0, 0.34 * wb_a)
+				var hx := top_wb.position.x + 12.0
+				while hx < top_wb.end.x - 4.0:
+					draw_line(Vector2(hx, top_wb.position.y + 3.0), Vector2(hx - 6.0, top_wb.end.y - 3.0), h_col, 1.3, true)
+					hx += 16.0
+		"poly_wall":
+			var p_bot: PackedVector2Array = item["poly"]
+			var wh: float = float(item["h"])
+			var p_top := PackedVector2Array()
+			for pt_w in p_bot:
+				p_top.append(pt_w - Vector2(0.0, wh))
+			var col_f: Color = item["front"]
+			var col_t: Color = item["top"]
+			var col_i: Color = item["ink"]
+			for ei in range(p_bot.size()):
+				var ni := (ei + 1) % p_bot.size()
+				var side_q := PackedVector2Array([p_bot[ei], p_bot[ni], p_top[ni], p_top[ei]])
+				draw_colored_polygon(side_q, col_f)
+			draw_colored_polygon(p_top, col_t)
+			var rim_w := p_top.duplicate(); rim_w.append(p_top[0])
+			draw_polyline(rim_w, Color(col_i.r, col_i.g, col_i.b, 0.72), 1.6, true)
 		"box":
 			var br_box: Rect2 = item["rect"]
 			var bh: float = float(item["h"])
@@ -1805,7 +1950,7 @@ func _render_y_item(item: Dictionary) -> void:
 		"lantern":
 			ObliqueDrawKit.draw_stone_lantern(self, item["pos"] as Vector2, item["ink"] as Color, item["gold"] as Color, _time_sec, true)
 		"tree":
-			ObliqueDrawKit.draw_botanical(self, item["pos"] as Vector2, str(item["tree_kind"]), float(item["scale"]), item["pal"] as Dictionary, _time_sec)
+			ObliqueDrawKit.draw_botanical(self, item["pos"] as Vector2, str(item["tree_kind"]), float(item["scale"]), item["pal"] as Dictionary, _time_sec, bool(item.get("on_ground", true)))
 		"zen_rock":
 			CourtyardRenderExt.draw_taihu_zen_rock(self, item["pos"] as Vector2, float(item["radius"]), item["pal"] as Dictionary)
 		"arch_pillars":
@@ -1814,9 +1959,10 @@ func _render_y_item(item: Dictionary) -> void:
 			ObliqueDrawKit.draw_archway_roof(self, item["pos"] as Vector2, str(item["mode"]), bool(item["unlocked"]), item["pal"] as Dictionary, _time_sec)
 		"traveler":
 			var pal: Dictionary = item["pal"]
+			var c_pulse := (1.0 - _action_pulse_t) if _action_pulse_t < 1.0 else 0.0
 			TravelerRenderer.draw_traveler(
 				self, item["pos"] as Vector2, item["facing"] as Vector2, _trail, _walk_phase, str(item["carry"]),
-				pal["accent"], pal["gold"], pal["ink"], _time_sec, false
+				pal["accent"], pal["gold"], pal["ink"], _time_sec, false, false, c_pulse
 			)
 		"echo_traveler":
 			var pal_e: Dictionary = item["pal"]
@@ -1910,7 +2056,14 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 				_time_sec, _vis_ju_rot, _vis_tide_blend, _vis_facing, _walk_phase, y_items, vis_extra
 			)
 
-	CourtyardRenderReactions.draw_reactions(self, lv, st, pal, off_y, mist_col, _time_sec, y_items)
+	var tt_ang := 0.0
+	if _tt_anim_t < 1.0 and int(lv["id"]) == _tt_anim_cid:
+		var e_tt := 1.0 - pow(1.0 - _tt_anim_t, 3.0)
+		tt_ang = -PI * 0.5 * (1.0 - e_tt)
+	var mono_sl := {}
+	if _mono_slide_t < 1.0 and int(lv["id"]) == _mono_slide_cid:
+		mono_sl = {"id": _mono_slide_id, "t": _mono_slide_t, "from": _mono_slide_from, "to": _mono_slide_to}
+	CourtyardRenderReactions.draw_reactions(self, lv, st, pal, off_y, mist_col, _time_sec, y_items, tt_ang, mono_sl)
 
 	# 雙法則耦合視覺層（well_walls / mirror_well 顯示玉樞光環與陶青雙色壁；mirror_leaf 顯示水平鏡軸與北岸鏡影虛葉）
 	var dual_law: String = str(lv.get("dual_law", ""))
@@ -1934,7 +2087,7 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 			else:
 				draw_rect(gr_d, Color(w_top.r, w_top.g, w_top.b, 0.14))
 				draw_rect(gr_d, Color(w_top.r, w_top.g, w_top.b, 0.42), false, 1.3)
-	elif dual_law == "mirror_leaf":
+	elif dual_law == "mirror_leaf" and mode == "leaf_blind":
 		var my_g := 280.0 + off_y.y
 		ObliqueDrawKit.draw_dashed_line(self, Vector2(96.0, my_g), Vector2(864.0, my_g), Color(pal["gold"].r, pal["gold"].g, pal["gold"].b, 0.46), 1.8, 10.0)
 		for a_ml in st.get("artifacts", []):
@@ -2075,6 +2228,12 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 		else:
 			rcol = pal.get("ju_rim", pal["gold"])
 		var art_draw_p := apos + off_y
+		if absf(tt_ang) > 0.002 and lv.has("turntable"):
+			var tt_a_d: Dictionary = lv["turntable"]
+			var tt_a_c := (tt_a_d["center"] as Vector2) + off_y
+			var tt_a_r := float(tt_a_d.get("radius", 138.0))
+			if art_draw_p.distance_to(tt_a_c) <= tt_a_r + 14.0:
+				art_draw_p = tt_a_c + (art_draw_p - tt_a_c).rotated(tt_ang)
 		if _drop_bounce_t < 1.0 and art_draw_p.distance_to(_drop_bounce_pos) < 8.0:
 			var bounce_y := -absf(sin(_drop_bounce_t * PI * 2.0)) * (1.0 - _drop_bounce_t) * 7.5
 			art_draw_p.y += bounce_y
@@ -2105,18 +2264,37 @@ func _draw_sanctuary_ground(lv: Dictionary, st: Dictionary, by: float, mist_col:
 		var rg := Rect2(r.position + off_y, r.size)
 		y_items.append({"y": rg.end.y, "kind": "box", "rect": rg, "h": 38.0, "top": p_top, "front": p_front, "ink": pal["ink"], "win": true, "tiles": false})
 
-	for tr in lv.get("trees", []):
+	var cid_pc: int = int(lv.get("id", -1))
+	var pc_entry: Dictionary = _static_prop_cache.get(cid_pc, {})
+	if pc_entry.is_empty():
+		var fls_pc: Array = lv.get("floors", [])
+		var tr_flags: Array[bool] = []
+		for tr_c in lv.get("trees", []):
+			tr_flags.append(SpatialRules.point_in_any_rect(tr_c["pos"] as Vector2, fls_pc))
+		var st_flag := false
+		var sc_c: Dictionary = lv.get("secret_stele", {})
+		if not sc_c.is_empty():
+			var sl_c: Vector2 = sc_c["pos"]
+			st_flag = SpatialRules.point_in_any_rect(sl_c, fls_pc)
+			if not st_flag and mode == "yin_yang":
+				st_flag = (lv["bounds"] as Rect2).has_point(sl_c)
+		pc_entry = {"trees_on_g": tr_flags, "stele_on_g": st_flag}
+		if not custom_mode:
+			_static_prop_cache[cid_pc] = pc_entry
+	var tr_list: Array = lv.get("trees", [])
+	var tr_flags_use: Array = pc_entry["trees_on_g"]
+	for ti in range(tr_list.size()):
+		var tr: Dictionary = tr_list[ti]
 		var tp := (tr["pos"] as Vector2) + off_y
-		y_items.append({"y": tp.y, "kind": "tree", "pos": tp, "tree_kind": str(tr["kind"]), "scale": float(tr["scale"]), "pal": pal})
+		var tr_on_g: bool = bool(tr_flags_use[ti]) if ti < tr_flags_use.size() else false
+		y_items.append({"y": tp.y, "kind": "tree", "pos": tp, "tree_kind": str(tr["kind"]), "scale": float(tr["scale"]), "pal": pal, "on_ground": tr_on_g})
 
 	# 隱藏裏謎題「失落殘頁墨碑」推入 Y 軸排序佇列（精準區分陸上石座 vs 雲海／鏡面柔暈懸浮）
 	var stele_cfg: Dictionary = lv.get("secret_stele", {})
 	if not stele_cfg.is_empty():
 		var st_local: Vector2 = stele_cfg["pos"]
 		var st_pos := st_local + off_y
-		var st_on_ground := SpatialRules.point_in_any_rect(st_local, lv.get("floors", []))
-		if not st_on_ground and mode == "yin_yang":
-			st_on_ground = (lv["bounds"] as Rect2).has_point(st_local)
+		var st_on_ground: bool = bool(pc_entry["stele_on_g"])
 		var st_found := bool(st.get("custom_secret_found", false)) if custom_mode else GameState.is_secret_found(int(lv["id"]))
 		var st_draw_pos := st_pos
 		var st_sort_y := st_pos.y

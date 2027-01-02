@@ -219,6 +219,7 @@ func _on_settings_changed() -> void:
 	_apply_font_scale_live()
 	_refresh_all_loc_nodes()
 	_refresh_title_labels()
+	_refresh_story_cta()
 	if _active_view in ["story", "chapters", "compendium", "forge", "settings"]:
 		_sync_drawer_header_and_tabs(_active_view)
 	if _active_view == "chapters":
@@ -254,7 +255,7 @@ func show_title() -> void:
 
 	_kill_nav_tween()
 	_view_title.visible = true
-	if was_drawer:
+	if was_drawer and not GameState.reduce_motion:
 		_view_title.modulate.a = 0.0
 		_nav_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_nav_tween.tween_property(_drawer_sheet, "offset_left", DRAWER_LEFT - 42.0, 0.20)
@@ -444,10 +445,25 @@ func handle_menu_key(k: Key) -> bool:
 			_on_drawer_close_triggered()
 			return true
 		return false
+	if _paused_mode and _active_view in DRAWER_TABS and (k == KEY_H or k == KEY_HOME):
+		if SoundScape != null:
+			SoundScape.play_ui_confirm()
+		return_to_title_requested.emit()
+		return true
 
 	if _active_view in DRAWER_TABS:
 		if k == KEY_TAB:
 			return cycle_drawer_tab(1)
+		if _active_view == "chapters" and (k == KEY_Q or k == KEY_E):
+			set_chapters_subtab("trials" if _chapters_subtab == "main" else "main")
+			if SoundScape != null:
+				SoundScape.play_ui_move()
+			return true
+		if _active_view == "compendium" and (k == KEY_Q or k == KEY_E):
+			set_compendium_subtab("seals" if _compendium_subtab == "scrolls" else "scrolls")
+			if SoundScape != null:
+				SoundScape.play_ui_move()
+			return true
 		if _active_view != "settings":
 			if k == KEY_A or k == KEY_LEFT:
 				return cycle_drawer_tab(-1)
@@ -473,6 +489,19 @@ func handle_menu_key(k: Key) -> bool:
 		return false
 
 	if _active_view == "story":
+		if k == KEY_W or k == KEY_UP:
+			var sc_st := _page_story.find_child("*", true, false)
+			for ch_s in _page_story.get_children():
+				if ch_s is ScrollContainer:
+					(ch_s as ScrollContainer).scroll_vertical = maxi(0, (ch_s as ScrollContainer).scroll_vertical - 72)
+					return true
+			return sc_st != null
+		if k == KEY_S or k == KEY_DOWN:
+			for ch_s in _page_story.get_children():
+				if ch_s is ScrollContainer:
+					(ch_s as ScrollContainer).scroll_vertical += 72
+					return true
+			return false
 		if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
 			if _paused_mode:
 				resume_play_requested.emit()
@@ -509,6 +538,13 @@ func handle_menu_key(k: Key) -> bool:
 	elif _active_view == "compendium":
 		active_btns = _compendium_buttons
 	if active_btns.is_empty():
+		if _active_view == "compendium" and _compendium_scroll != null:
+			if k == KEY_W or k == KEY_UP:
+				_compendium_scroll.scroll_vertical = maxi(0, _compendium_scroll.scroll_vertical - 72)
+				return true
+			if k == KEY_S or k == KEY_DOWN:
+				_compendium_scroll.scroll_vertical += 72
+				return true
 		return false
 
 	if k == KEY_W or k == KEY_UP:
@@ -559,7 +595,9 @@ func _apply_keyboard_focus() -> void:
 		if _chapters_subtab == "trials" and _focus_idx < _trial_entries_cache.size():
 			preview_custom_requested.emit(_trial_entries_cache[_focus_idx]["blueprint"] as Dictionary)
 		else:
-			preview_chapter_requested.emit(_focus_idx + 1)
+			var target_cid := _focus_idx + 1
+			if not (GameState.is_demo_build() and target_cid > GameState.DEMO_MAX_CHAPTER):
+				preview_chapter_requested.emit(target_cid)
 	elif _active_view == "compendium":
 		_highlight_compendium_card()
 		if _compendium_scroll != null and _focus_idx < _compendium_cards.size():
@@ -1030,10 +1068,11 @@ func _refresh_story_cta() -> void:
 		_btn_story_begin.text = LocKit.tr_text("返回當前境域")
 		return
 	var cleared := GameState.get_cleared_count()
+	var max_play := GameState.get_playable_max_chapter()
 	if cleared == 0:
 		_btn_story_begin.text = LocKit.tr_text("啟程入初章")
-	elif cleared < GameState.TOTAL_CHAPTERS:
-		var cid := clampi(GameState.get_continue_chapter(), 1, GameState.TOTAL_CHAPTERS)
+	elif cleared < max_play:
+		var cid := clampi(GameState.get_continue_chapter(), 1, max_play)
 		_btn_story_begin.text = ("%s %d" % [LocKit.tr_text("續行遊歷"), cid]) if GameState.locale != "zh_TW" else ("續遊第%s章" % UiStyleKit.ZH_NUMS[cid - 1])
 	else:
 		_btn_story_begin.text = LocKit.tr_text("重訪諸境")
@@ -1045,20 +1084,20 @@ func _build_chapters_page() -> void:
 	(_page_chapters as VBoxContainer).add_theme_constant_override("separation", 8)
 	_tab_host.add_child(_page_chapters)
 
-	# 雙軌 20 境直達切換列：主線十境 ｜ 裏十境・宗師試煉
+	# 雙軌 50 關直達切換列：主線三十境 ｜ 宗師試煉二十選
 	var sub_row := HBoxContainer.new()
 	sub_row.add_theme_constant_override("separation", 6)
-	_btn_chap_main = UiStyleKit.make_seal_chip("主線十境", true, 10)
+	_btn_chap_main = UiStyleKit.make_seal_chip("主線三十境", true, 10)
 	_btn_chap_main.add_theme_font_size_override("font_size", 13)
 	_btn_chap_main.pressed.connect(func(): set_chapters_subtab("main"))
-	_btn_chap_trials = UiStyleKit.make_seal_chip("裏十境・宗師試煉", false, 10)
+	_btn_chap_trials = UiStyleKit.make_seal_chip("宗師試煉", false, 10)
 	_btn_chap_trials.add_theme_font_size_override("font_size", 13)
 	_btn_chap_trials.pressed.connect(func(): set_chapters_subtab("trials"))
 	sub_row.add_child(_btn_chap_main)
 	sub_row.add_child(_btn_chap_trials)
 	_page_chapters.add_child(sub_row)
 
-	# 五幕快速跳轉列（50 境一鍵直達任意一幕，零長列表捲動疲勞）
+	# 三幕快速跳轉列（30 境一鍵直達任意一幕）
 	_act_jump_row = HBoxContainer.new()
 	_act_jump_row.add_theme_constant_override("separation", 5)
 	_act_jump_btns.clear()
@@ -1098,6 +1137,8 @@ func _build_chapters_page() -> void:
 	tip_row.add_child(_reg_loc(FontKit.make_label("直入本境", 12, UiStyleKit.INK_SUB, false), "直入本境"))
 	tip_row.add_child(_make_dyn_cap("A／D", "LB／RB", false))
 	tip_row.add_child(_reg_loc(FontKit.make_label("切換分頁", 12, UiStyleKit.INK_SUB, false), "切換分頁"))
+	tip_row.add_child(_make_dyn_cap("Q／E", "X／Y", false))
+	tip_row.add_child(_reg_loc(FontKit.make_label("宗師試煉", 12, UiStyleKit.INK_SUB, false), "宗師試煉"))
 	_page_chapters.add_child(tip_row)
 
 
@@ -1130,7 +1171,7 @@ func _rebuild_chapters() -> void:
 	if _act_jump_row != null:
 		_act_jump_row.visible = (_chapters_subtab == "main")
 		var act_keys_r := ["第一幕", "第二幕", "第三幕"]
-		var cur_act := clampi(int(_focus_idx / 10), 0, 4)
+		var cur_act := clampi(int(_focus_idx / 10), 0, act_keys_r.size() - 1)
 		for ai in range(_act_jump_btns.size()):
 			_act_jump_btns[ai].text = LocKit.tr_text(act_keys_r[ai])
 			UiStyleKit.apply_seal_chip_state(_act_jump_btns[ai], ai == cur_act)
@@ -1166,12 +1207,13 @@ func _rebuild_chapters() -> void:
 			var info := VBoxContainer.new()
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			info.add_theme_constant_override("separation", 2)
-			var zh_idx := UiStyleKit.ZH_NUMS[mini(idx, 9)]
+			var zh_idx := UiStyleKit.ZH_NUMS[mini(idx, UiStyleKit.ZH_NUMS.size() - 1)]
 			var loc_mname := LocLore.get_mode_name(mode_s, str(minfo["name"]))
 			var trial_meta := ("Trial %d · %s · Par %d" % [idx + 1, loc_mname, auth_a]) if GameState.locale == "en" else ("裏第%s試・%s　｜　宗師基準 %d 步" % [zh_idx, loc_mname, auth_a])
 			info.add_child(FontKit.make_label(trial_meta, int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
 			var t_lbl := Label.new()
-			t_lbl.text = str(bp["title"]) + (" ◆ 青出於藍" if beat_auth else "")
+			var beat_tag := (" ◆ Outdid Par" if GameState.locale == "en" else (" ◆ 師超え" if GameState.locale == "ja" else (" ◆ 青出于蓝" if GameState.locale == "zh_CN" else " ◆ 青出於藍"))) if beat_auth else ""
+			t_lbl.text = str(bp["title"]) + beat_tag
 			t_lbl.add_theme_font_override("font", FontKit.kai())
 			t_lbl.add_theme_font_size_override("font_size", int(round(17.5 * fs)))
 			t_lbl.add_theme_color_override("font_color", UiStyleKit.ACCENT_DEEP if beat_auth else UiStyleKit.INK)
@@ -1236,7 +1278,7 @@ func _rebuild_chapters() -> void:
 		info.add_child(FontKit.make_label(ch_meta, int(round(11.0 * fs)), UiStyleKit.INK_SUB, false))
 		var t_lbl := Label.new()
 		var loc_title := LocKit.get_chapter_text(cid, "title", str(lv["title"]))
-		t_lbl.text = loc_title + (" [Demo Locked]" if (GameState.is_demo_build() and cid > GameState.DEMO_MAX_CHAPTER) else "")
+		t_lbl.text = loc_title + ((" [%s]" % LocKit.tr_text("完整版")) if (GameState.is_demo_build() and cid > GameState.DEMO_MAX_CHAPTER) else "")
 		t_lbl.add_theme_font_override("font", FontKit.kai())
 		t_lbl.add_theme_font_size_override("font_size", int(round(18.0 * fs)))
 		t_lbl.add_theme_color_override("font_color", UiStyleKit.INK)
@@ -1264,18 +1306,23 @@ func _rebuild_chapters() -> void:
 		info.add_child(sub_lbl)
 		row.add_child(info)
 
-		var btn := UiStyleKit.make_seal_chip(LocKit.tr_text("重遊" if cleared else "入境"), true)
-		btn.pressed.connect(func(): start_chapter_requested.emit(cid))
+		var demo_locked := GameState.is_demo_build() and cid > GameState.DEMO_MAX_CHAPTER
+		var btn := UiStyleKit.make_seal_chip(LocKit.tr_text("完整版" if demo_locked else ("重遊" if cleared else "入境")), not demo_locked)
+		btn.disabled = demo_locked
+		if not demo_locked:
+			btn.pressed.connect(func(): start_chapter_requested.emit(cid))
 		var idx_cap := cid - 1
 		btn.mouse_entered.connect(func():
 			_focus_idx = idx_cap
 			_highlight_chapter_card()
-			preview_chapter_requested.emit(cid)
+			if not demo_locked:
+				preview_chapter_requested.emit(cid)
 		)
 		card.mouse_entered.connect(func():
 			_focus_idx = idx_cap
 			_highlight_chapter_card()
-			preview_chapter_requested.emit(cid)
+			if not demo_locked:
+				preview_chapter_requested.emit(cid)
 		)
 		row.add_child(btn)
 		_chapter_buttons.append(btn)
@@ -1463,7 +1510,14 @@ func _rebuild_compendium() -> void:
 	if _compendium_subtab == "seals":
 		_compendium_list.add_child(UiStyleKit.make_divider())
 		var ach_head := Label.new()
-		ach_head.text = "文境印鑑牆（已鑄 %d／%d 枚）" % [ach_total, GameState.ACHIEVEMENT_DEFS.size()]
+		if GameState.locale == "en":
+			ach_head.text = "Seals Wall (%d / %d Forged)" % [ach_total, GameState.ACHIEVEMENT_DEFS.size()]
+		elif GameState.locale == "ja":
+			ach_head.text = "文境印鑑壁（%d／%d 獲得）" % [ach_total, GameState.ACHIEVEMENT_DEFS.size()]
+		elif GameState.locale == "zh_CN":
+			ach_head.text = "文境印鉴墙（已铸 %d／%d 枚）" % [ach_total, GameState.ACHIEVEMENT_DEFS.size()]
+		else:
+			ach_head.text = "文境印鑑牆（已鑄 %d／%d 枚）" % [ach_total, GameState.ACHIEVEMENT_DEFS.size()]
 		ach_head.add_theme_font_override("font", FontKit.kai())
 		ach_head.add_theme_font_size_override("font_size", int(round(16.0 * fs)))
 		ach_head.add_theme_color_override("font_color", UiStyleKit.INK)
@@ -1833,17 +1887,11 @@ func _build_settings_page() -> void:
 				_lbl_reset_confirm.text = "已儲存並複製盲測報表至剪貼簿（user://playtest_report.txt）。"
 				_lbl_reset_confirm.visible = true
 	)
-	var c_pt := _make_setting_card("離線盲測數據匯出", "一鍵複製各境通關耗時與提示使用紀錄至剪貼簿，方便回報試玩體驗（100% 離線）", [btn_export_pt])
-	sv.add_child(c_pt)
-	_settings_cards.append(c_pt)
-	_settings_actions.append(func(): btn_export_pt.emit_signal("pressed"))
+	_add_setting_row(sv, "離線盲測數據匯出", "一鍵複製各境通關耗時與提示使用紀錄至剪貼簿，方便回報試玩體驗（100% 離線）", [btn_export_pt], func(): btn_export_pt.emit_signal("pressed"))
 
 	_btn_reset_save = UiStyleKit.make_seal_chip("清除存檔", false)
 	_btn_reset_save.pressed.connect(_on_reset_pressed)
-	var c_reset := _make_setting_card("重置遊戲進度", "清除所有章節通關、殘頁與印鑑紀錄（二次確認，5 秒自動取消）", [_btn_reset_save])
-	sv.add_child(c_reset)
-	_settings_cards.append(c_reset)
-	_settings_actions.append(_on_reset_pressed)
+	_add_setting_row(sv, "重置遊戲進度", "清除所有章節通關、殘頁與印鑑紀錄（二次確認，5 秒自動取消）", [_btn_reset_save], _on_reset_pressed)
 
 	_lbl_reset_confirm = FontKit.make_label("", 12, UiStyleKit.ACCENT_DEEP, false)
 	_lbl_reset_confirm.visible = false
@@ -1883,7 +1931,7 @@ func _build_settings_page() -> void:
 
 	var krow2 := HBoxContainer.new()
 	krow2.add_theme_constant_override("separation", 8)
-	krow2.add_child(_make_dyn_cap("Z／Y", "B", false))
+	krow2.add_child(_make_dyn_cap("Z／Y", "B／RB", false))
 	krow2.add_child(_reg_loc(_reg_scale(FontKit.make_label("悔步／重做　", 12, UiStyleKit.INK_SUB, false), 12.0), "悔步／重做　"))
 	krow2.add_child(_make_dyn_cap("Tab", "LB", false))
 	krow2.add_child(_reg_loc(_reg_scale(FontKit.make_label("全景俯瞰　", 12, UiStyleKit.INK_SUB, false), 12.0), "全景俯瞰　"))
